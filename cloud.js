@@ -2,12 +2,12 @@
 // Inside Claude the page already has its own storage, so there this file does nothing.
 // The key below is the public one. What each person can reach is decided by the database's rules.
 const Cloud = window.claude ? null : (() => {
-  const REF = 'vzaesavrikstsxwtarcf', sb = supabase.createClient(`https://${REF}.supabase.co`, 'sb_publishable_Wj3izglV-v8JPGrhTddbLQ_48bpo0ad');
+  const REF = 'vzaesavrikstsxwtarcf', KEY = 'sb_publishable_Wj3izglV-v8JPGrhTddbLQ_48bpo0ad', sb = supabase.createClient(`https://${REF}.supabase.co`, KEY);
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const user = load(`sb-${REF}-auth-token`, null)?.user || null, uid = user?.id || null; // read directly, so the app opens without a signal
   const fail = e => { throw { code: e.message && /^[a-z_]+$/.test(e.message) ? e.message : e.code || 'offline', status: e.status }; };
   const rpc = async (f, a) => { const { data, error } = await sb.rpc(f, a); if (error) fail(error); return data; };
-  const C = { uid, email: user?.email || '', load, save };
+  const C = { uid, email: user?.email || (user?.phone ? '+' + user.phone.replace(/^1(\d{3})(\d{3})(\d{4})$/, '1 $1-$2-$3') : ''), load, save };
 
   // ---- Accounts
   const WHY = { invalid_credentials: 'That email and password don’t match.', user_already_exists: 'You already have an account. Sign in instead.', email_exists: 'You already have an account. Sign in instead.', weak_password: 'Choose a longer password.', email_address_invalid: 'Check the email address.', validation_failed: 'Check the email address.', email_not_confirmed: 'Open the link in your confirmation email first, then sign in.', email_address_not_authorized: 'New accounts aren’t open yet. Try again soon.', over_email_send_rate_limit: 'New accounts are busy right now. Try again in an hour.', signup_disabled: 'New accounts aren’t open yet. Try again soon.', over_request_rate_limit: 'Too many tries. Wait a few minutes.' };
@@ -16,6 +16,12 @@ const Cloud = window.claude ? null : (() => {
     if (error) return WHY[error.code] || (error.status >= 400 ? 'That didn’t work. Try again.' : 'Can’t connect. Check your signal and try again.');
     if (!data.session) return 'Check your email to confirm your account, then sign in.';
   };
+  C.texts = load('golf.texts', false); // whether text sign-in is switched on in Supabase; until then the app asks for an email and password
+  C.ways = async () => { const r = await fetch(`https://${REF}.supabase.co/auth/v1/settings`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : null).catch(() => null); if (r) save('golf.texts', C.texts = !!r.external?.phone); };
+  const TEXT = { otp_expired: 'That code isn’t right, or it’s too old. Check it or send a new one.', over_sms_send_rate_limit: 'Wait a minute before asking for another code.', over_request_rate_limit: 'Too many tries. Wait a few minutes.', sms_send_failed: 'We couldn’t text that number. Check it and try again.', validation_failed: 'Check the phone number.', phone_provider_disabled: 'Text sign-in isn’t on yet. Try again soon.' };
+  const said = e => TEXT[e.code] || (e.status === 429 ? TEXT.over_sms_send_rate_limit : e.status >= 400 && e.status < 500 ? 'That didn’t work. Check it and try again.' : 'Can’t connect. Check your signal and try again.');
+  C.text = async phone => { const { error } = await sb.auth.signInWithOtp({ phone }).catch(error => ({ error })); if (error) return said(error); };
+  C.code = async (phone, token) => { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }).catch(error => ({ error })); if (error) return said(error); };
   const forget = () => ['golf.cache.', 'golf.lobby.'].forEach(k => save(k + uid, null));
   C.leave = async () => { forget(); await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
   C.remove = async () => { await rpc('delete_me'); save('golf.pending.' + uid, null); save('golf.live.' + uid, null); await C.leave(); };

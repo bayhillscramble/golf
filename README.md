@@ -14,6 +14,7 @@ Plain HTML, CSS and JavaScript with no build step.
 - `sw.js`, `manifest.webmanifest`: opening without a signal, and the home screen icon
 - `supabase.js`: the Supabase library, unchanged
 - `test.js`, `shot.js`, `audit.js`, `sample.js`: tests, with made-up players (`bash run.sh <output folder>`)
+- `signin.js`: text sign-in, with stand-in replies
 - `live.js`: several phones in one live round, on the real database, with test accounts
 
 No player data, passwords or private keys belong in this repository. It is public.

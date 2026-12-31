@@ -312,3 +312,5 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 .codein{text-align:center;font-weight:600;font-size:22px!important}
 .wel .swap{display:block;width:100%;min-height:48px;margin-top:6px;background:none;border:0;color:#fff;font:600 17px Barlow,sans-serif;text-decoration:underline;text-underline-offset:4px}
 #lobby .btn[disabled]{opacity:.55}#lobby .pl{display:flex;align-items:center;gap:12px}
+.wel .wf .otp{text-align:center;font:600 34px 'Barlow Condensed',sans-serif!important;letter-spacing:.3em;padding-left:calc(16px + .3em)}
+.wel .swap+.swap{margin-top:0}

@@ -533,9 +533,23 @@ function liveTick() { // after each draw
   const code = Cloud.load('golf.join', null); if (code && Store.state === 'ready' && !fresh()) { Cloud.save('golf.join', null); setTimeout(() => join(code)); }
 }
 // Signing in
+const phoneOf = v => { const d = v.replace(/\D/g, ''); return v.trim()[0] === '+' ? d.length >= 8 && d.length <= 15 ? '+' + d : null : d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : null; }; // US and Canada unless it starts with +
+const niceNo = p => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 function signIn() {
+  const page = (id, h, p, body, go, swap) => `<section class="hero first wel" data-rain="none"><form class="say" id="${id}" novalidate><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}<div class="wf">${body}</div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${go}</button>${swap}</form>${scene()}</section>`;
+  if (Cloud.texts) return S.texted ? page('codef', 'Enter your code', `Sent to ${esc(niceNo(S.texted))}`, '<label for="ac">Code<input id="ac" class="otp" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"></label>', 'Sign in', '<button type="button" class="swap" data-act="resend">Send a new code</button><button type="button" class="swap" data-act="renumber">Use a different number</button>')
+    : page('phonef', 'Sign in', Cloud.load('golf.join', null) ? 'Then you’ll join the round.' : '', `<label for="at">Mobile number<input id="at" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" value="${esc(S.typed)}"></label>`, 'Text me a code', '');
   const make = S.make ??= !Cloud.load('golf.known', false), inv = Cloud.load('golf.join', null);
   return `<section class="hero first wel" data-rain="none"><form class="say" id="authf" novalidate><h1>${make ? 'Create your account' : 'Sign in'}</h1>${inv ? '<p>Then you’ll join the round.</p>' : ''}<div class="wf"><label for="ae">Email<input id="ae" type="email" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label for="ap">Password<input id="ap" type="password" maxlength="72" autocomplete="${make ? 'new-password' : 'current-password'}"></label></div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${make ? 'Create account' : 'Sign in'}</button><button type="button" class="swap" data-act="swap">${make ? 'I already have an account' : 'Create an account'}</button></form>${scene()}</section>`;
+}
+const working = async (label, f) => { const b = $('#ago'), t = b.textContent; $('#welerr').textContent = ''; b.disabled = true; b.textContent = label; const bad = await f(); if (b.isConnected) { b.disabled = false; b.textContent = t; } if (bad && $('#welerr')) $('#welerr').textContent = bad; return !bad; };
+async function sendCode() {
+  const n = phoneOf($('#at').value); S.typed = $('#at').value; if (!n) return void ($('#welerr').textContent = 'Enter your mobile number, area code first.');
+  if (await working('Sending', () => Cloud.text(n))) { S.texted = n; render(); $('#ac').focus(); }
+}
+async function useCode() {
+  const v = $('#ac').value.replace(/\D/g, ''); if (v.length !== 6) return void ($('#welerr').textContent = 'The code has six numbers.'); if ($('#ago').disabled) return;
+  if (await working('One moment', () => Cloud.code(S.texted, v))) location.reload();
 }
 async function enter() {
   const e = $('#ae').value.trim(), p = $('#ap').value, say = t => { $('#welerr').textContent = t; }, b = $('#ago'), t = b.textContent;
@@ -716,7 +730,7 @@ const A = {
     editCourse(n); if (c.pars && t.rating && t.slope) saveCourse(); }, // complete: one tap adds it. Otherwise the sheet stays open for the gaps
   cpar: (v, el) => { const p = S.draft.pars; p[v] = p[v] === 5 ? 3 : p[v] + 1; $('b', el).textContent = p[v]; el.setAttribute('aria-label', `Hole ${+v + 1}, par ${p[v]}`); $('#cpt').textContent = G.sum(p); },
   choles: () => { const c = readDraft(); c.pars = c.pars.length === 18 ? c.pars.slice(0, 9) : [...DEF]; c.rating = null; editCourse(c); },
-  settings, lobby: () => lobby(), joincode: () => joinSheet(), phones: v => { S.setup.phones = v; setProfile({ phones: v }); render(); }, swap: () => { S.make = !S.make; const v = $('#ae').value; render(); $('#ae').value = v; },
+  settings, lobby: () => lobby(), joincode: () => joinSheet(), phones: v => { S.setup.phones = v; setProfile({ phones: v }); render(); }, resend: async () => { if (await working('Sending', () => Cloud.text(S.texted))) toast('New code sent'); }, renumber: () => { S.texted = null; render(); $('#at').focus(); }, swap: () => { S.make = !S.make; const v = $('#ae').value; render(); $('#ae').value = v; },
   share: async () => { const url = inviteUrl(); if (navigator.share) try { return await navigator.share({ title: 'Bay Hill Scramble', text: `Join my round at ${S.game.setup.course.name}`, url }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { $('#lerr').textContent = url; } },
   lside: v => { const p = S.game.players.find(p => p.user_id === v), was = p.side; p.side = was ? 0 : 1; lobby(); Cloud.live.side(S.game.id, v, p.side).catch(e => { p.side = was; if ($('#lobby')) { lobby(); $('#lerr').textContent = why(e); } }); }, lfirst: v => { S.firstId = v; lobby(); },
   lvlobby: () => { const id = S.lobby, stop = async () => { try { await Cloud.live.leave(id); setLobby(null); if (dlg.open) dlg.close(); render(); } catch (e) { if ($('#lerr')) $('#lerr').textContent = why(e); else toast(why(e)); } }; S.game && S.game.host === Cloud.uid && S.game.players.length > 1 ? ask('Call off this round?', 'Everyone who joined will be taken out.', [['Call it off', stop]]) : stop(); },
@@ -768,6 +782,7 @@ let nt; const saveNote = el => { const r = round(el.dataset.id); if (r && (r.not
 document.addEventListener('input', e => { const el = e.target, d = el.dataset;
   if (d.wx) { const o = d.wx === 'fc' ? S.fc : S.wr, k = el.id.slice(2); o[k] = +el.value; $('#' + el.id + 'o').textContent = k === 'wind' ? wind(o[k]) : temp(o[k]); if (d.wx === 'fc') { S.fc.mine = wxKey(fcCourse()); forecast(); $('#wxnote').textContent = 'Set by you'; } }
   else if (d.set) { const [a, b] = d.set.split('.'); b ? S.setup[a][b] = el.value : S.setup[a] = el.value; }
+  else if (el.id === 'ac') { if (el.value.replace(/\D/g, '').length === 6) useCode(); }
   else if (el.id === 'q') { S.q = el.value; $('#rlist').innerHTML = roundRows(hist(), S.q.toLowerCase()); }
   else if (el.id === 'notes') { clearTimeout(nt); nt = setTimeout(() => saveNote(el), 500); } });
 document.addEventListener('change', e => { const el = e.target, v = el.value;
@@ -775,7 +790,7 @@ document.addEventListener('change', e => { const el = e.target, v = el.value;
   if (el.id === 'shcp') saveHcp(el);
   if (el.id === 'pdist') { el.blur(); setHole(h => h.dist = v || null); }
   if (el.id === 'notes') { clearTimeout(nt); saveNote(el); } else if (el.id === 'fccourse') { if (v === '+') { el.value = fcCourse().id || ''; finder(); } else { S.fc.cid = v; S.fc.mine = null; render(); } } else if (el.id === 'frange') { S.range = v; render(); } else if (el.id === 'fcourse') { S.fCourse = v; render(); } else if (el.id === 'fwx') { S.fWx = v; render(); } else if (el.id === 'goal') { setProfile({ goal: +v }); render(); } });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'setup') begin(); if (e.target.id === 'hcpf') { const n = $('#hh').value.trim().replace(',', '.'); if (n === '' || !(+n >= -10 && +n <= 54)) $('#hherr').textContent = 'Enter a number up to 54.'; else { $('#hh').blur(); setProfile({ startHcp: +n }); render(true); } } if (e.target.id === 'findf') find(); if (e.target.id === 'mf') saveMate(); if (e.target.id === 'authf') enter(); if (e.target.id === 'jf') join($('#jc').value); if (e.target.id === 'nmf') { const n = $('#nm').value.trim(), f = S.named; if (!n) $('#nmerr').textContent = 'Add your name.'; else { setProfile({ name: n }); S.named = null; f(); } } if (e.target.id === 'welf') startUp(); if (e.target.id === 'cf') saveCourse(); if (e.target.id === 'fixf') fix(); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'setup') begin(); if (e.target.id === 'hcpf') { const n = $('#hh').value.trim().replace(',', '.'); if (n === '' || !(+n >= -10 && +n <= 54)) $('#hherr').textContent = 'Enter a number up to 54.'; else { $('#hh').blur(); setProfile({ startHcp: +n }); render(true); } } if (e.target.id === 'findf') find(); if (e.target.id === 'mf') saveMate(); if (e.target.id === 'authf') enter(); if (e.target.id === 'phonef') sendCode(); if (e.target.id === 'codef') useCode(); if (e.target.id === 'jf') join($('#jc').value); if (e.target.id === 'nmf') { const n = $('#nm').value.trim(), f = S.named; if (!n) $('#nmerr').textContent = 'Add your name.'; else { setProfile({ name: n }); S.named = null; f(); } } if (e.target.id === 'welf') startUp(); if (e.target.id === 'cf') saveCourse(); if (e.target.id === 'fixf') fix(); });
 
 // ---- Screen
 const NAV = [['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['play', 'Play', '<path d="M8 21V3l10 4-10 4M4 21h9"/>'], ['rounds', 'Rounds', '<path d="M5 4h14v16H5zM5 9h14M10 9v11"/>'], ['insights', 'Insights', '<path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/>']];
@@ -803,7 +818,7 @@ Store.onsync = x => $('#sync').textContent = x === 'stuck' ? 'Offline' : '';
 window.claude?.use?.('downloads').then(d => { S.downloads = d; if (view() === 'rounds') render(); }).catch(() => {});
 S.asking = Promise.resolve(window.claude?.use?.('sample')).then(async a => { S.web = !!(await a?.limits().catch(() => null))?.webSearch; return S.ask = a || null; }).catch(() => null);
 window.claude?.hot?.snapshot?.(() => ({ setup: S.setup, hole: S.hole, editing: S.editing, forceSetup: S.forceSetup, fc: S.fc, metric: S.metric, range: S.range }));
-const boot = d => { if (d?.demo) d = {}; Object.assign(S, d || {}); render(); if (!Cloud || Cloud.uid) Store.start(); };
+const boot = d => { if (d?.demo) d = {}; Object.assign(S, d || {}); if (Cloud && !Cloud.uid) { render(); const had = Cloud.texts; return void Cloud.ways().then(() => { if (Cloud.texts !== had) render(); }); } render(); Store.start(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
 
