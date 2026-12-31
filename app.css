@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;
+:root{color-scheme:only light;
 --bg:light-dark(#fff,#0c1612);--ink:light-dark(#15181a,#f0f2f3);--mut:light-dark(#5d6469,#a2a9ae);--line:light-dark(#dde5df,#26382f);--soft:light-dark(#f1f5f0,#14211b);
 --pine:light-dark(#0e4a35,#0d3a2b);--deep:light-dark(#0b3d2c,#092c20);--flag:light-dark(#cf352a,#e9594a);--sand:light-dark(#f3e4bd,#3a3320);
 --good:light-dark(#008577,#1fa598);--bad:light-dark(#d4472b,#e4643f);--go:light-dark(#15181a,#f0f2f3);--ongo:light-dark(#fff,#15181a);
@@ -6,7 +6,6 @@
 --g0:light-dark(#a9cfae,#235048);--g1:light-dark(#5f9a6d,#1b4438);--g2:light-dark(#4d9a55,#1d5236);--g3:light-dark(#0e4a35,#0d3a2b);--g4:light-dark(#6fb85f,#2f7a48);--g5:light-dark(#85c96f,#388852);--g6:light-dark(#a6dd86,#4ba565);
 --bunker:light-dark(#f3e4bd,#c9b98d);--bunker2:light-dark(#d5bf87,#92825a);--sun:light-dark(#fff3bf,#e8efe4);
 --c:'Barlow Condensed','Arial Narrow',sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
