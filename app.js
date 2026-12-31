@@ -296,7 +296,7 @@ function playView() {
   const html = `<div class="hole ${r.game || ''} ${other ? 'oth' : ''}" id="hole"><header class="phead">${done ? '<button class="tbtn" data-act="finish">Done</button>' : '<a class="tbtn" href="#home">Pause</a>'}${mv ? `<button class="moved ${S.moved === mv.top + mv.sub ? '' : 'new'}" data-act="hole" data-v="${mv.to}" data-k="moved" aria-label="${mv.top}. ${mv.sub}. Go to hole ${mv.no}"><b>${mv.top}</b><span>${mv.sub}</span><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button>` : `<div>${hd ? `<b>${hd[0]}</b><span>${hd[1]}</span>` : `<b>${t.n ? sgn(t.over) : p || 'First tee'}</b><span>${t.n ? `after ${t.n}${p ? `, on pace for ${p}` : ''}` : p ? scr ? 'Your average' : 'Expected score' : ''}</span>`}</div>`}<button class="tbtn" data-act="card">Scorecard</button></header>
   <div class="prog" aria-hidden="true">${r.holes.map((q, j) => [q, best ? G.bestOn(r, j, 0, offOf(r))?.v : q.score, j]).map(([q, v, j]) => `<i class="${v == null ? '' : v < q.par ? 'u' : v === q.par ? 'p' : v === q.par + 1 ? 'o' : 'd'} ${j === i ? 'at' : ''}"></i>`).join('')}</div>
   <div class="hname"><button data-act="hole" data-v="${i - 1}" data-k="prev" aria-label="Previous hole" ${i ? '' : 'disabled'}>${arrow(-1)}</button><div><h1>Hole ${a + 1}</h1><p>${[`Par ${h.par}`, yd && `${yd} yards`, si && `Handicap ${si}`].filter(Boolean).join('<i></i>')}</p></div><button data-act="hole" data-v="${i + 1}" data-k="fwd" aria-label="Next hole" ${last ? 'disabled' : ''}>${arrow(1)}</button></div>
-  ${best ? whoRow(r, i, who) : ''}<p class="hnote">${!other && !scr && !profile().tapped && !r.holes.some(q => q.tee || q.app) ? '<b>Tap the picture where your ball finished</b>' : other ? shotsNote(r, i, who) : plan ? `<b>${scr ? 'Your average' : 'Expected score'} ${plan[i].toFixed(1)}</b>` : ''}${note && !other && (scr || profile().tapped || r.holes.some(q => q.tee || q.app)) ? `<span>${note}</span>` : ''}</p>
+  ${best ? whoRow(r, i, who) : ''}<p class="hnote">${scr && !i && !plan && !profile().dragged ? '<b>Drag any ball to where it was</b>' : !other && !scr && !profile().tapped && !r.holes.some(q => q.tee || q.app) ? '<b>Tap the picture where your ball finished</b>' : other ? shotsNote(r, i, who) : plan ? `<b>${scr ? 'Your average' : 'Expected score'} ${plan[i].toFixed(1)}</b>` : ''}${note && !other && !(scr && !i && !plan && !profile().dragged) && (scr || profile().tapped || r.holes.some(q => q.tee || q.app)) ? `<span>${note}</span>` : ''}</p>
   <div class="steps ${other ? 'one' : ''}">${step('score', other ? `${esc(nameOf(r, who))}’s score` : best ? 'Your score' : scr ? 'Team score' : 'Score', typeof sc === 'number' ? sc : null, h.par, 1, 20, typeof sc === 'number' ? word(sc) : 'Tap for par')}${other ? '' : step('putts', 'Putts', h.putts, h.score == null ? 2 : Math.min(2, h.score - 1), 0, h.score == null ? 9 : h.score - 1, h.putts == null ? 'Tap to set' : h.putts === 0 ? 'Holed out' : h.putts === 1 ? 'One putt' : `${['', '', 'Two', 'Three', 'Four'][h.putts] || h.putts} putts`)}</div>
   ${other ? otherBall(r, i, who) : `  ${scr ? r.game === 'alt' ? altStrip(r, i) : shotPicker(r, h) : `<div class="pads ${h.par > 3 ? '' : 'one'}">${h.par > 3 ? `<div><h3>Tee shot</h3>${shotPad('tee', h.tee, best ? .92 : .98, hm, penAt(h) === 'tee' ? pensOf(h) : null, S.fly === 'tee')}</div>` : ''}<div><h3>${gir === false && !h.app ? 'Missed green' : h.par > 3 ? 'Approach' : 'Tee shot'}</h3>${shotPad('app', gir ? 'hit' : h.app, best ? .92 : .98, hm, penAt(h) === 'app' ? pensOf(h) : null, S.fly === 'app')}</div></div>`}
   <div class="extras ${scr ? 'solo' : ''}">${scr ? '' : `<label class="${h.dist ? 'on' : ''}">First putt<select id="pdist" ${h.putts === 0 ? 'disabled' : ''}><option value="">Not set</option>${Object.entries(G.DIST).map(([k, v]) => `<option value="${k}" ${h.dist === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>`}<button class="${h.pen ? 'on' : ''}" data-act="pens" data-k="pens">Penalties<span>${penText(h)}</span></button>${camBtn(r, i)}</div>`}
@@ -329,10 +329,10 @@ function viewer(id, scope, fresh) {
   fillPhotos(); seen();
 }
 async function shareCard(p) { // the photo with the hole and score on it, ready to send
-  const w = photoWords(p), u = await Photos.url(p.id), im = new Image(); im.src = u; await im.decode(); await document.fonts?.load('700 80px "Barlow Condensed"').catch(() => {});
+  const w = photoWords(p), u = await Photos.url(p.id), im = new Image(); im.src = u; await im.decode(); await document.fonts?.load('700 80px Barlow').catch(() => {});
   const W = im.naturalWidth, H = im.naturalHeight, k = Math.min(W, H) / 1000, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; x.drawImage(im, 0, 0);
   const g = x.createLinearGradient(0, H - 420 * k, 0, H); g.addColorStop(0, '#0b0d0e00'); g.addColorStop(1, '#0b0d0ee6'); x.fillStyle = g; x.fillRect(0, H - 420 * k, W, 420 * k);
-  x.fillStyle = '#fff'; x.font = `700 ${110 * k}px "Barlow Condensed",sans-serif`; x.fillText(`Hole ${w.no}`, 50 * k, H - 112 * k); const tw = x.measureText(`Hole ${w.no}`).width; x.font = `500 ${40 * k}px Barlow,sans-serif`; x.fillText(`${w.r.course}, ${day(w.r.date, { month: 'long', day: 'numeric', year: 'numeric' })}`, 50 * k, H - 50 * k, W - 100 * k);
+  x.fillStyle = '#fff'; x.font = `700 ${110 * k}px Barlow,sans-serif`; x.fillText(`Hole ${w.no}`, 50 * k, H - 112 * k); const tw = x.measureText(`Hole ${w.no}`).width; x.font = `500 ${40 * k}px Barlow,sans-serif`; x.fillText(`${w.r.course}, ${day(w.r.date, { month: 'long', day: 'numeric', year: 'numeric' })}`, 50 * k, H - 50 * k, W - 100 * k);
   if (w.name) { x.font = `600 ${48 * k}px Barlow,sans-serif`; const n = x.measureText(w.name).width + 56 * k, X = 50 * k + tw + 34 * k, Y = H - 190 * k; x.fillStyle = w.cls === 'under' ? '#c22f24' : '#fff'; x.beginPath(); x.roundRect(X, Y, n, 78 * k, 39 * k); x.fill(); x.fillStyle = w.cls === 'under' ? '#fff' : '#0b0d0e'; x.fillText(w.name, X + 28 * k, Y + 55 * k); }
   const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return new File([b], `hole-${w.no}.jpg`, { type: 'image/jpeg' });
 }
@@ -417,11 +417,31 @@ function driveNote(r) {
   return `${sum} required drive${sum === 1 ? '' : 's'} to go`;
 }
 // The hole from tee to flag with a face on every shot
+// Two pictures, both in true proportion: the whole hole for full shots, the green close up for chips and putts. Any ball can be dragged
+const SURVEYED = ['cbayhillcc', 'cseaburydu', 'cseaburyoc'], NEAR = { putt: [[-27, 20], [24, 20], [30, -24], [-4, -34], [-42, -8], [44, 2]], chip: [[-43, -30], [-43, 32], [-4, -38], [42, 34]] };
+const notch = () => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'; document.body.append(e); const h = e.offsetHeight; e.remove(); return h; };
+const shotKeys = K => { const n = {}; return K.map(k => k + (n[k] = (n[k] ?? -1) + 1)); }; // tee0, app0, putt0, putt1: a moved ball stays put when the score changes
 function strip(r, h, by, on) {
-  const W = 370, H = 126, o = mapOf(r.courseId, absHole(r, r.holes.indexOf(h)), h.par), v = viewSide(o, W, H), K = G.strokeKinds(h), n = K.length, tap = on != null, many = n > 7;
-  const P = K.map((_, j) => { const t = n === 1 ? 0 : j / (n - 1), [x, y] = v.f(along(o.p, t)); return [G.clamp(x, 32, W - 32), G.clamp(y, 29, many ? H - 24 : H - 52)]; });
-  const flag = v.f(o.p.at(-1)), M = penMarks(pensOf(h), [W / 2, H / 2], 0, W, H, P.map(p => [p[0], p[1] + (many ? 0 : 10), many ? 36 : 54, many ? 36 : 68]), shore(o, v, W, H)), pc = (x, y) => `left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%`;
-  return `<div class="strack ${many ? 'many' : ''}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect width="${W}" height="${H}" class="lbg"/><g transform="${v.t}">${land(o, 1.200)}</g><rect width="${W}" height="${H}" fill="url(#sheen)"/><path d="M${P.map(p => p.join(' ')).join('L')}" class="line"/></svg>${flag[1] > 30 && P.at(-1)[0] < flag[0] + 24 ? `<svg class="pin" style="${pc(flag[0] + 26, flag[1] - 28)}" viewBox="0 0 14 26" aria-hidden="true"><path d="M2 25V2l10 4-10 4"/></svg>` : ''}${K.map((k, j) => `<${tap ? 'button' : 'div'} class="sh" ${tap ? `data-act="shot" data-v="${j}" data-k="shot${j}"` : 'role="img"'} style="${pc(...P[j])}" ${j === on ? 'aria-current="true"' : ''} aria-label="Shot ${j + 1}, ${KIND[k]}${by?.[j] ? ', ' + esc(nameOf(r, by[j])) : ''}">${by?.[j] ? av(r, by[j]) : `<i class="av empty">${j + 1}</i>`}<small>${h.par === 3 && k === 'tee' ? 'Tee' : KIND[k]}</small></${tap ? 'button' : 'div'}>`).join('')}${M.map(m => `<span class="pmt" style="${pc(m.x, m.y)}">${m.name}</span>`).join('')}</div>`;
+  const H = Math.round(G.clamp(innerHeight - notch() - (innerHeight > 790 ? 612 : 568), 104, 200)), o = mapOf(r.courseId, absHole(r, r.holes.indexOf(h)), h.par), K = G.strokeKinds(h), N = shotKeys(K), tap = on != null, near = k => k === 'chip' || k === 'putt', m = K.filter(k => !near(k)).length, pin = o.p.at(-1);
+  const pane = (green, W) => {
+    const v = green ? viewClose(o, W, H) : viewSide(o, W, H), I = K.map((_, j) => j).filter(j => near(K[j]) === green), small = I.length > 4, end = v.f(pin), low = green || small ? 23 : 42;
+    const P = I.map((j, q) => { const at = h.at?.[N[j]], k = K[j], d = NEAR[k]?.[+N[j].slice(k.length) % NEAR[k].length], [x, y] = at ? v.f(at) : green ? [end[0] + d[0], end[1] + d[1]] : v.f(along(o.p, m === 2 ? j * .58 : m === 3 ? j * .37 : j / m)); return [G.clamp(x, 23, W - 23), G.clamp(y, 23, H - low)]; });
+    const M = green ? [] : penMarks(pensOf(h), [W / 2, H / 2], 0, W, H, [...P.map(p => [p[0], p[1] + (small ? 0 : 10), small ? 34 : 56, small ? 34 : 64]), [end[0] + 4, end[1] - 10, 20, 28]], shore(o, v, W, H)), pc = (x, y) => `left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%`;
+    return `<div class="strack ${green ? 'close' : ''} ${small ? 'many' : ''}" style="aspect-ratio:${W}/${H}" data-w="${W}" data-h="${H}" data-low="${low}" data-m="${v.m.join()}" data-end="${end.join()}" data-pin="${pin.join()}" data-real="${SURVEYED.includes(r.courseId) ? 1 : ''}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect width="${W}" height="${H}" class="lbg"/><g transform="${v.t}">${land(o, green ? 1 : 1.300)}</g><rect width="${W}" height="${H}" fill="url(#sheen)"/><path d="M${[...P, end].map(p => p.join(' ')).join('L')}" class="line"/>${green ? `<ellipse class="cup" cx="${end[0]}" cy="${end[1]}" rx="3.500" ry="2"/>` : ''}<path class="lpin" d="M${end.join(' ')}v-${green ? 26 : 18}l${green ? 15 : 11} ${green ? 6 : 5}-${green ? 15 : 11} ${green ? 6 : 5}"/></svg>${I.map((j, q) => { const k = K[j]; return `<${tap ? 'button' : 'div'} class="sh" data-ball="${N[j]}" data-j="${j}" ${tap ? `data-act="shot" data-v="${j}" data-k="shot${j}"` : 'role="img"'} style="${pc(...P[q])};--in:${G.clamp(P[q][0], 36, W - 36) - P[q][0]}px" ${j === on ? 'aria-current="true"' : ''} aria-label="Shot ${j + 1}, ${KIND[k]}${by?.[j] ? ', ' + esc(nameOf(r, by[j])) : ''}">${by?.[j] ? av(r, by[j]) : `<i class="av empty">${j + 1}</i>`}<small>${h.par === 3 && k === 'tee' ? 'Tee shot' : KIND[k]}</small></${tap ? 'button' : 'div'}>`; }).join('')}${M.map(m => `<span class="pmt" style="${pc(m.x, m.y)}">${m.name}</span>`).join('')}</div>`;
+  };
+  return `<div class="shots">${pane(false, 230)}${pane(true, 132)}</div>`;
+}
+{ // dragging a ball to where it was hit from
+  let b = null; const put = (p, x, y) => { p.x = G.clamp(x, 23, p.W - 23); p.y = G.clamp(y, 23, p.H - p.low); p.el.style.left = p.x / p.W * 100 + '%'; p.el.style.top = p.y / p.H * 100 + '%'; p.el.style.setProperty('--in', G.clamp(p.x, 36, p.W - 36) - p.x + 'px'); };
+  const map = p => [(p.x - p.m[1]) / p.m[0], (p.y - p.m[2]) / p.m[0]];
+  main.addEventListener('pointerdown', e => { const el = e.target.closest('.sh'); if (!el || !e.isPrimary || e.button) return; const pane = el.closest('.strack'), d = pane.dataset, k = pane.getBoundingClientRect(); b = { el, pane, id: e.pointerId, W: +d.w, H: +d.h, low: +d.low, m: d.m.split(',').map(Number), pin: d.pin.split(',').map(Number), k: d.w / k.width, sx: e.clientX, sy: e.clientY, x0: parseFloat(el.style.left) / 100 * d.w, y0: parseFloat(el.style.top) / 100 * d.h, on: false }; });
+  addEventListener('pointermove', e => {
+    if (!b || e.pointerId !== b.id) return; const dx = e.clientX - b.sx, dy = e.clientY - b.sy; if (!b.on) { if (Math.hypot(dx, dy) < 6) return; b.on = S.drag = true; b.el.classList.add('moving'); b.el.setPointerCapture?.(b.id); }
+    put(b, b.x0 + dx * b.k, b.y0 + dy * b.k); const pts = [...b.pane.querySelectorAll('.sh')].map(s => [parseFloat(s.style.left) / 100 * b.W, parseFloat(s.style.top) / 100 * b.H]); $('.line', b.pane).setAttribute('d', 'M' + [...pts.map(p => p.join(' ')), b.pane.dataset.end.replace(',', ' ')].join('L'));
+    if (b.pane.dataset.real) { const [x, y] = map(b), far = Math.hypot(x - b.pin[0], y - b.pin[1]); $('small', b.el).textContent = b.pane.classList.contains('close') ? `${Math.round(far * 1.5)} ft` : `${Math.round(far / 2)} yd`; }
+  });
+  const drop = e => { if (!b || e.pointerId !== b.id) return; const p = b; b = null; if (!p.on) return; S.drag = false; if (e.type === 'pointercancel') return render(); S.dropped = Date.now(); const at = map(p).map(Math.round), key = p.el.dataset.ball; if (!profile().dragged) setProfile({ dragged: true }); if (p.el.dataset.act) S.shot = +p.el.dataset.j; setHole(h => { h.at = { ...h.at, [key]: at }; }); };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 }
 function altStrip(r, i) {
   const h = r.holes[i], t = altTee(r, i), by = altBy(r, i);
@@ -540,10 +560,11 @@ function movedOn(r, i, best) {
   return over ? { to, no, top: `Hole ${holeNo(r, i)} is done`, sub: at } : { to, no, top: at, sub: 'Add your score here first' };
 }
 // What other phones send is checked before it is used
-const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null, SHARED = ['score', 'putts', 'pen', 'pens', 'by'];
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null, SHARED = ['score', 'putts', 'pen', 'pens', 'at', 'by'];
 function cleanShared(d, ids) {
   const o = {}; for (const k of ['score', 'putts']) if (k in d) o[k] = int(d[k], k === 'score' ? 1 : 0, 20); if ('pen' in d) o.pen = int(d.pen, 0, 20) || 0;
   if ('pens' in d) o.pens = d.pens && typeof d.pens === 'object' ? Object.fromEntries(Object.keys(PENS).filter(k => int(d.pens[k], 1, 20)).map(k => [k, d.pens[k]])) : null;
+  if ('at' in d) o.at = d.at && typeof d.at === 'object' ? Object.fromEntries(Object.entries(d.at).filter(([k, v]) => /^(tee|mid|app|chip|putt)\d$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(n => int(n, -2000, 3000) != null)).slice(0, 20)) : null;
   if ('by' in d) o.by = Array.isArray(d.by) ? d.by.slice(0, 20).map(x => x === Cloud.uid ? 'me' : ids.has(x) ? x : null) : null; return o;
 }
 function cleanSetup(s) {
@@ -560,7 +581,7 @@ function startLive(d) { // the host teed off: make this phone's copy of the roun
   setProfile({ game: s.game, phones: 'all' }); S.editing = null; teeOff(r, s.course); Cloud.live.watch(d.id); mergeLive(d);
 }
 function sendHole(r, i, was) {
-  const h = r.holes[i], p = {}; for (const k of r.game === 'best' ? ['score'] : r.game === 'alt' ? SHARED.slice(0, 4) : SHARED) if (JSON.stringify(h[k] ?? null) !== JSON.stringify(was[k] ?? null)) p[k] = k === 'by' ? h.by?.map(x => x === 'me' ? Cloud.uid : x) ?? null : h[k] ?? null;
+  const h = r.holes[i], p = {}; for (const k of r.game === 'best' ? ['score'] : r.game === 'alt' ? SHARED.slice(0, -1) : SHARED) if (JSON.stringify(h[k] ?? null) !== JSON.stringify(was[k] ?? null)) p[k] = k === 'by' ? h.by?.map(x => x === 'me' ? Cloud.uid : x) ?? null : h[k] ?? null;
   if (Object.keys(p).length) Cloud.live.send(r.live, absHole(r, i), p);
 }
 function mergeLive(d) { // other phones' scores into this one, leaving alone anything still on its way out
@@ -724,7 +745,7 @@ function saveCourse() {
 const fitBars = () => { const st = document.documentElement.style; const f = $('.fit'), n = $('#nav').offsetHeight; if (n) st.setProperty('--nav', n + 'px'); if (f) st.setProperty('--top', f.getBoundingClientRect().top + scrollY + 'px'); };
 { const o = new ResizeObserver(fitBars); o.observe($('.top')); o.observe($('#nav')); addEventListener('resize', fitBars); }
 dlg.addEventListener('close', () => { S.ctl?.abort(); S.back = S.list = false; });
-{ let x0 = null, y0; main.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && $('#hole') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true }); // swipe between holes
+{ let x0 = null, y0; main.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && $('#hole') && !e.target.closest('.sh') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true }); // swipe between holes
   main.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 70 && Math.abs(dy) < 45) { const n = S.hole + (dx < 0 ? 1 : -1); if (n >= 0 && n < cur().holesN) A.hole(n); } }, { passive: true }); }
 async function enrich(id) {
   const c0 = courses().find(c => c.id === id); if (!c0) return; const n = courseN(c0), tee = c0.tees?.find(t => same(t.name, c0.tee));
@@ -764,7 +785,7 @@ Reply with only JSON: {"temp_f":68,"wind_mph":9,"rain":"none","kind":"forecast"}
   return { temp: Math.round(f), wind: Math.round(w), rain: ['light', 'heavy'].includes(d.rain) ? d.rain : 'none', ...(d.kind === 'observed' ? {} : d.kind === 'forecast' ? { fc: true } : { typ: true }) };
 }
 const place = r => r.course + (r.loc ? ', ' + r.loc : courses().find(c => c.id === r.courseId)?.loc ? ', ' + courses().find(c => c.id === r.courseId).loc : '');
-const refresh = () => { if (!dlg.open && !main.contains(document.activeElement?.closest('input,textarea,select'))) render(); else S.stale = true; };
+const refresh = () => { if (!S.drag && !dlg.open && !main.contains(document.activeElement?.closest('input,textarea,select'))) render(); else S.stale = true; };
 async function checkWx(id, kind) {
   if (S.wxBusy[id]) { if (kind === 'after') S.wxBusy[id] = 'after'; return; } // a finish during the first check is picked up below
   const r = round(id); if (!r) return; S.wxBusy[id] = kind; S.wxTried[id] = true; refresh();
@@ -838,7 +859,7 @@ function editQuick(r) {
 }
 const press = (act, v) => document.querySelectorAll(`[data-act="${act}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 const act = el => A[el.dataset.act]?.(el.dataset.v, el);
-document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && !el.disabled) act(el); else if (e.target === dlg) dlg.close(); });
+document.addEventListener('click', e => { if (Date.now() - (S.dropped || 0) < 120 && e.target.closest('.sh')) return; const el = e.target.closest('[data-act]'); if (el && !el.disabled) act(el); else if (e.target === dlg) dlg.close(); });
 document.addEventListener('keydown', e => { const el = e.target.closest?.('.zone[role]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(el); } });
 let nt; const saveNote = el => { const r = round(el.dataset.id); if (r && (r.notes || '') !== el.value) { r.notes = el.value; put('rounds', r); } };
 document.addEventListener('input', e => { const el = e.target, d = el.dataset;

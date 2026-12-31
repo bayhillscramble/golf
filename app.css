@@ -5,7 +5,7 @@
 --sky1:light-dark(#93cde3,#0f2a38);--sky2:light-dark(#e6f4ee,#2a5a5c);
 --g0:light-dark(#a9cfae,#235048);--g1:light-dark(#5f9a6d,#1b4438);--g2:light-dark(#4d9a55,#1d5236);--g3:light-dark(#0e4a35,#0d3a2b);--g4:light-dark(#6fb85f,#2f7a48);--g5:light-dark(#85c96f,#388852);--g6:light-dark(#a6dd86,#4ba565);
 --bunker:light-dark(#f3e4bd,#c9b98d);--bunker2:light-dark(#d5bf87,#92825a);--sun:light-dark(#fff3bf,#e8efe4);
---c:'Barlow Condensed','Arial Narrow',sans-serif}
+--c:Barlow,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -296,7 +296,7 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 .tile{min-height:99px;padding:9px 10px}.playing .hole.alt{gap:6px}.playing .hole.alt .strack{height:124px}.hole.alt .hname h1{font-size:40px}.pc{padding:9px 6px}.playing .hole.best{gap:4px}
 .pad{border-radius:16px}main .band .rough{fill:var(--soft)}main .band:not(.soft) .rough{fill:var(--bg)}
 
-.code{text-align:center;margin:4px 0 20px}.code b{display:block;font:700 54px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.04em;margin-bottom:12px}.code b i{display:inline-block;width:.25em}
+.code{text-align:center;margin:4px 0 20px}.code b{display:block;font:700 54px/1.1 var(--c);letter-spacing:.04em;margin-bottom:12px}.code b i{display:inline-block;width:.25em}
 .codein{text-align:center;font-weight:600;font-size:22px!important}
 #lobby .btn[disabled]{opacity:.55}#lobby .pl{display:flex;align-items:center;gap:12px}
 
@@ -398,3 +398,10 @@ dialog.viewer.viewer{width:100vw;max-width:none;height:100dvh;max-height:none;ma
 #setup h3.mid+.seg{margin-top:-6px}
 .playing .hole.best.oth{gap:14px;align-content:start;justify-content:flex-start}.oth .btn.out{background-image:linear-gradient(light-dark(#fff,#262a2d),light-dark(#f9fafb,#17191b));box-shadow:var(--lift)}.oth .board .group{margin-top:0}.oth .hfoot{margin-top:auto}
 @media(max-height:790px){.playing .hole.best.oth{gap:9px}}
+
+/* Shots on the hole: the hole on the left, the green close up on the right */
+.shots{display:grid;grid-template-columns:230fr 132fr;gap:8px;margin:6px 0 8px}.shots .strack.strack.strack{height:auto;margin:0;min-width:0}.sh{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.shots .strack .av{width:40px;height:40px;font-size:15px}.shots .strack .sh{transform:translate(-50%,-20px);min-width:44px}.shots .many .av{width:32px;height:32px;font-size:13px}.shots .many .sh{transform:translate(-50%,-16px)}.close small{display:none}.strack .moving small{display:block}.strack .moving{z-index:3;cursor:grabbing}.moving .av{transform:scale(1.140);box-shadow:0 8px 18px #0008}.strack .moving small{background:#0b0d0ee6;border-radius:9px;padding:1px 8px;white-space:nowrap;text-shadow:none}.cup{fill:#0b0d0e}
+.hnote:empty{display:none}
+h1,h2,h3,b,.sv{letter-spacing:-.015em}h1{letter-spacing:-.03em}
+.sh small{transform:translateX(var(--in,0))}#back svg,#back a svg{flex:none}#back a,#back button{white-space:nowrap}
