@@ -49,11 +49,11 @@ const Store = (() => {
     const anon = pend; uid = id; pend = { ...read(KEY()), ...anon };
     if (keep()) try { localStorage.removeItem('golf.pending.anon'); } catch {}
     db = d; base = 'data/users/' + id; settle();
-    const got = new Set();
+    const got = new Set(), seen = new Set();
     for (const kind of Object.keys(data)) db.collection(`${base}/lists/${kind}`).limit(1000).onSnapshot(q => {
       data[kind] = new Map(q.docs.map(x => [x.id, x.data()]));
-      if (!q.metadata.fromCache) got.add(kind);
-      if (got.size === 3 || (s.state === 'loading' && data.rounds.size)) { clearTimeout(late); s.state = 'ready'; }
+      seen.add(kind); if (!q.metadata.fromCache) got.add(kind);
+      if (got.size === 3 || (s.state === 'loading' && seen.size === 3 && data.rounds.size)) { clearTimeout(late); s.state = 'ready'; }
       if (s.state !== 'loading') s.onchange();
     }, () => { clearTimeout(late); s.state = 'lost'; s.onchange(); });
     flush();

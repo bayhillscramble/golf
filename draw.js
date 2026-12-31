@@ -1,27 +1,57 @@
 // Pictures and charts. Everything returns markup or draws into an <svg>.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// The ball on the green screens
-
-// Tap targets while playing (sel) and miss maps in insights (pct) share the same drawings.
-const zone = (act, z, name, sel, pct, shape, x, y, extra = '', K = 1) => {
-  y *= K; const on = sel === z, p = pct ? pct[z] || 0 : null;
-  return `<g class="zone ${z === 'hit' ? 'ok' : ''} ${on ? 'on' : ''} ${pct && z !== 'hit' ? p > .24 ? 'hot' : 'cool' : ''}" ${pct ? '' : `role="button" tabindex="0" aria-pressed="${on}" aria-label="${name}" data-act="${act}" data-v="${z}" data-k="${act}${z}"`}>
-  <g class="shape" ${pct ? `style="--o:${z === 'hit' ? 0 : Math.min(1, p * 2.4).toFixed(2)}"` : ''}><g transform="scale(1 ${K})">${shape}</g></g>
-  ${pct ? `<text x="${x}" y="${y - 3}" class="big">${Math.round(p * 100)}%</text><text x="${x}" y="${y + 14}">${name}</text>` : `<text x="${x}" y="${y + 5}">${name}</text>`}${extra}</g>`;
+// Real holes (maps.js), drawn like a yardage book. Coordinates are half yards: tee at 0,0, green along +x
+const mapOf = (id, i, par) => MAPS[id]?.[i] || MAPS.plain[(Math.max(3, Math.min(5, par || 4)) - 3) * 2 + i % 2]; // courses without a map get a drawn hole of the same par
+const rounded = {}, smooth = d => rounded[d] ||= d.replace(/M([^MZ]+)Z/g, (_, p) => { const n = p.split(' ').map(Number), L = n.length, m = i => `${(n[i % L] + n[(i + 2) % L]) / 2} ${(n[(i + 1) % L] + n[(i + 3) % L]) / 2}`; let s = 'M' + m(L - 2); for (let i = 0; i < L; i += 2) s += `Q${n[i]} ${n[i + 1]} ${m(i)}`; return s + 'Z'; }); // curves instead of corners
+const land = (o, big = 1) => ['r', 'm', 's', 'w', 'cut', 'f', 't', 'b', 'fringe', 'g'].map(k => { const d = o[{ cut: 'f', fringe: 'g' }[k] || k]; return d ? `<path class="l${k}" d="${smooth(d)}"/>` : ''; }).join('') + tree(o.k, big);
+const tree = (k, big) => { // canopies: one path for the shadows, one for the leaves, one for the sunlit side
+  if (!k) return ''; const T = k.split(' ').map(t => t.split(',').map(Number)).map(([x, y, r]) => [x, y, r * big]), c = (dx, dy, f, cls) => `<path class="${cls}" d="${T.map(([x, y, r]) => { const q = +(r * f).toFixed(1); return `M${+(x + r * dx - q).toFixed(1)} ${+(y + r * dy).toFixed(1)}a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0`; }).join('')}"/>`;
+  return c(-.35, .3, 1.050, 'lts') + c(0, 0, 1, 'ltr') + c(.24, -.2, .58, 'lth');
 };
-const gloss = K => `<rect width="200" height="${220 * K}" fill="url(#sheen)" pointer-events="none"/>`;
-const fairway = (sel, pct, K = 1) => `<svg class="pad" viewBox="0 0 200 ${220 * K}" ${pct ? 'role="img" aria-label="Tee shots by where they finished"' : 'role="group" aria-label="Tee shot"'}><rect width="200" height="${220 * K}" rx="14" class="rough"/>
-  ${zone('tee', 'left', 'Left', sel, pct, '<path d="M14 0H58C40 60 78 110 58 168H0V14Q0 0 14 0Z"/>', 32, 92, '', K)}
-  ${zone('tee', 'right', 'Right', sel, pct, '<path d="M142 0H186Q200 0 200 14V168H142C122 110 160 60 142 0Z"/>', 169, 92, '', K)}
-  ${zone('tee', 'hit', pct ? 'Hit' : 'Fairway', sel, pct, '<path d="M61 0H139C157 60 119 110 139 168H61C81 110 43 60 61 0Z"/>', 100, 92, '', K)}
-  ${zone('tee', 'short', 'Short', sel, pct, '<path d="M0 171H200V206Q200 220 186 220H14Q0 220 0 206Z"/>', 100, 196, '', K)}${pct ? '' : gloss(K)}</svg>`;
-const green = (sel, pct, K = 1) => `<svg class="pad" viewBox="0 0 200 ${220 * K}" ${pct ? 'role="img" aria-label="Shots at the green by where they finished"' : 'role="group" aria-label="Shot at the green"'}><rect width="200" height="${220 * K}" rx="14" class="rough"/>
-  ${zone('app', 'long', 'Long', sel, pct, '<path d="M14 0H186Q194 0 198 7L142 60Q100 40 58 60L2 7Q6 0 14 0Z"/>', 100, 28, '', K)}
-  ${zone('app', 'left', 'Left', sel, pct, '<path d="M0 10L55 63Q41 110 55 157L0 210Z"/>', 24, 108, '', K)}
-  ${zone('app', 'right', 'Right', sel, pct, '<path d="M200 10L145 63Q159 110 145 157L200 210Z"/>', 176, 108, '', K)}
-  ${zone('app', 'short', 'Short', sel, pct, '<path d="M2 213L58 160Q100 180 142 160L198 213Q194 220 186 220H14Q6 220 2 213Z"/>', 100, 200, '', K)}
-  ${zone('app', 'hit', pct ? 'Hit' : 'On green', sel, pct, '<ellipse cx="100" cy="110" rx="47" ry="50"/>', 100, 112, `<path transform="translate(0 ${86 * K - 86})" d="M122 86V62l13 6-13 6" fill="var(--flag)" stroke="#fff" stroke-width="2" pointer-events="none"/>`, K)}${pct ? '' : gloss(K)}</svg>`;
+const along = (P, t) => { // the point a share t of the way down the line of play
+  const D = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])); let x = t * D.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < D.length; i++) { if (x <= D[i] || i === D.length - 1) { const k = D[i] ? Math.min(1, x / D[i]) : 0; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } x -= D[i]; }
+};
+// Each view turns map points into picture points and gives the matching transform
+const viewTee = (o, H) => { const Y = o.p.map(p => p[1]), lo = Math.min(...Y), hi = Math.max(...Y), X = o.p.at(-1)[0], s = Math.min((H - 40) / X, 130 / Math.max(1, hi - lo)), by = H / 2 + X * s / 2 + 2, m = (lo + hi) / 2; return { f: ([x, y]) => [100 + (y - m) * s, by - x * s], t: `matrix(0 ${-s} ${s} 0 ${100 - m * s} ${by})` }; };
+const viewGreen = (o, H) => { const [a, g] = o.p.slice(-2), r = -Math.PI / 2 - Math.atan2(g[1] - a[1], g[0] - a[0]), s = 1.2, c = Math.cos(r) * s, n = Math.sin(r) * s, y0 = H / 2; return { f: ([x, y]) => [100 + (x - g[0]) * c - (y - g[1]) * n, y0 + (x - g[0]) * n + (y - g[1]) * c], t: `translate(100 ${y0}) rotate(${r * 180 / Math.PI}) scale(${s}) translate(${-g[0]} ${-g[1]})` }; };
+const viewSide = (o, W, H) => { const Y = o.p.map(p => p[1]), lo = Math.min(...Y), hi = Math.max(...Y), X = o.p.at(-1)[0], s = Math.min((W - 70) / X, (H - 38) / Math.max(1, hi - lo)), x0 = (W - X * s) / 2, y0 = H / 2 - 8 - (lo + hi) / 2 * s; return { f: ([x, y]) => [x0 + x * s, y0 + y * s], t: `translate(${x0} ${y0}) scale(${s})` }; };
+const shore = (o, v, W, H) => (o?.w || '').split(/[MZ]+/).filter(Boolean).flatMap(p => { const n = p.split(' ').map(Number), L = []; for (let i = 0; i + 1 < n.length; i += 2) L.push(v.f([n[i], n[i + 1]])); return L; }).filter(([x, y]) => x > 0 && x < W && y > 0 && y < H);
+// Penalties sit on the picture where they fit best: water at the nearest water, the rest out to the side of the miss
+const PENMK = { water: ['Water', 56], ob: ['OB', 38], lost: ['Lost', 46], unplay: ['Drop', 48], other: ['Penalty', 66] };
+function penMarks(pens, want, side, W, H, blocks, water) {
+  const B = [...blocks], near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  return Object.entries(pens).filter(e => e[1]).map(([k, n]) => {
+    let at = [want[0] + side * (k === 'ob' ? W : k === 'lost' ? 60 : 30), want[1]], [name, w] = PENMK[k]; if (n > 1) { name += ` ×${n}`; w += 22; } const h = 24;
+    if (k === 'water' && water.length) { const from = [want[0] + side * 40, want[1]]; at = water.reduce((a, b) => near(b, from) < near(a, from) ? b : a); }
+    let best = null; for (let x = w / 2 + 5; x <= W - w / 2 - 5; x += 5) for (let y = h / 2 + 5; y <= H - h / 2 - 5; y += 5) { const c = near([x, y], at) + B.reduce((s, b) => s + (Math.abs(x - b[0]) < (w + b[2]) / 2 + 3 && Math.abs(y - b[1]) < (h + b[3]) / 2 + 3 ? 1e6 : 0), 0); if (!best || c < best[2]) best = [x, y, c]; }
+    B.push([best[0], best[1], w, h]); return { x: best[0], y: best[1], w, h, name };
+  });
+}
+const marksSvg = L => L.map(m => `<g class="pmk"><rect x="${m.x - m.w / 2}" y="${m.y - 12}" width="${m.w}" height="24" rx="12"/><text x="${m.x}" y="${m.y + 5.5}">${m.name}</text></g>`).join('');
+
+// The picture you tap for one shot
+function shotPad(kind, sel, K, o, pens, fly) {
+  const H = 220 * K, tee = kind === 'tee', v = tee ? viewTee(o, H) : viewGreen(o, H), mid = tee ? v.f(along(o.p, .56)) : [100, H / 2], cx = Math.max(89, Math.min(105, mid[0])), cy = tee ? H * .46 : H / 2 + 28;
+  const Z = tee ? [['left', 'Left', 29, H * .46, 44, 'M0 0H64V168H0Z'], ['right', 'Right', 169, H * .46, 50, 'M136 0H200V168H136Z'], ['hit', 'Fairway', cx, cy, 70, 'M64 0H136V168H64Z'], ['short', 'Short', 100, H - 30, 52, 'M0 168H200V220H0Z']]
+    : [['long', 'Long', 100, 21, 48, 'M0 0H200L145 60H55Z'], ['left', 'Left', 29, H / 2, 44, 'M0 0L55 60V160L0 220Z'], ['right', 'Right', 169, H / 2, 50, 'M200 0L145 60V160L200 220Z'], ['short', 'Short', 100, H - 21, 52, 'M0 220L55 160H145L200 220Z'], ['hit', 'On green', 100, cy, 76, 'M55 60H145V160H55Z']];
+  const A = { left: [48, H * .3], right: [152, H * .3], hit: tee ? [cx, H * .3] : [112, H / 2 - 8], short: [100, tee ? H * .68 : H - 52], long: [100, 50] }, ball = A[sel];
+  const flag = tee ? v.f(o.p.at(-1)) : [100, H / 2];
+  const side = sel === 'left' ? -1 : sel === 'right' ? 1 : 0, want = side || !ball ? [100, H * .34] : ball, blocks = [...Z.map(z => [z[2], z[3], z[4], 26]), ...(ball ? [[...ball, 18, 18]] : []), [flag[0] + 4, flag[1] - 10, 18, 24]];
+  return `<svg class="pad real" viewBox="0 0 200 ${H}" role="group" aria-label="${tee ? 'Tee shot' : 'Shot at the green'}"><rect width="200" height="${H}" class="lbg"/><g transform="${v.t}">${land(o, tee ? 1.500 : 1)}</g>${tee ? `<path class="lplay" d="M${o.p.map(p => v.f(p).join(' ')).join('L')}"/>` : ''}
+  <rect width="200" height="${H}" fill="url(#sheen)"/><path class="lpin" d="M${flag[0]} ${flag[1]}v-18l11 5-11 5"/>
+  ${Z.map(([z, n, x, y, w, d]) => `<g class="rz ${sel === z ? 'on' : ''} ${z === 'hit' ? 'ok' : ''}" role="button" tabindex="0" aria-pressed="${sel === z}" aria-label="${n}" data-act="${kind}" data-v="${z}" data-k="${kind}${z}"><path d="${d}" transform="scale(1 ${K})"/><rect x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="13"/><text x="${x}" y="${y + 5.5}">${n}</text></g>`).join('')}
+  ${ball ? `<g class="${fly ? 'fly' : ''}" style="--x:${100 - ball[0]}px;--y:${(H - 8 - ball[1]).toFixed(0)}px"><ellipse class="lsh" cx="${ball[0]}" cy="${ball[1] + 6}" rx="5" ry="2"/><circle class="lball" cx="${ball[0]}" cy="${ball[1]}" r="6"/></g>` : ''}${marksSvg(penMarks(pens || {}, want, side || (sel ? 0 : 1), 200, H, blocks, shore(o, v, 200, H)))}</svg>`;
+}
+
+// Where shots finish, on the same picture as while playing: the share each way, biggest miss in red
+function missPad(kind, pct) {
+  const H = 216, tee = kind === 'tee', o = MAPS.plain[tee ? 2 : 0], v = tee ? viewTee(o, H) : viewGreen(o, H), miss = Object.entries(pct).filter(e => e[0] !== 'hit').sort((a, b) => b[1] - a[1])[0];
+  const Z = tee ? [['left', 'Left', 34, 100], ['hit', 'Fairway', 100, 100], ['right', 'Right', 166, 100], ['short', 'Short', 100, H - 28]] : [['long', 'Long', 100, 28], ['left', 'Left', 34, H / 2], ['hit', 'Green', 100, H / 2], ['right', 'Right', 166, H / 2], ['short', 'Short', 100, H - 28]];
+  const say = `${tee ? 'Tee shots' : 'Shots at the green'}: ${Z.map(z => `${z[1].toLowerCase()} ${Math.round((pct[z[0]] || 0) * 100)}%`).join(', ')}`;
+  return `<svg class="pad real" viewBox="0 0 200 ${H}" role="img" aria-label="${say}"><rect width="200" height="${H}" class="lbg"/><g transform="${v.t}">${land(o, tee ? 1.500 : 1)}</g><rect width="200" height="${H}" fill="url(#sheen)"/>${Z.map(([z, n, x, y]) => `<g class="mz ${z === 'hit' ? 'ok' : miss?.[1] > .15 && miss[0] === z ? 'hot' : ''}"><rect x="${x - 29}" y="${y - 23}" width="58" height="46" rx="14"/><text x="${x}" y="${y - 1}" class="big">${Math.round((pct[z] || 0) * 100)}%</text><text x="${x}" y="${y + 16}">${n}</text></g>`).join('')}</svg>`;
+}
 
 // Score marks: circles under par, squares over, as on a paper card
 const mark = (s, par) => { const d = s - par; return `<span class="mk ${d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'dd' : ''}">${s}</span>`; };

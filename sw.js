@@ -7,7 +7,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !(ours || font)) return;
   e.respondWith((async () => {
     const c = await caches.open(NAME), kept = () => c.match(e.request, { ignoreSearch: ours }), slow = new Promise(r => setTimeout(r, 4000));
-    const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; });
+    const net = fetch(e.request, ours ? { cache: 'no-cache' } : {}).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; });
     net.catch(() => {});
     return await Promise.race([net.catch(() => null), slow]) || await kept() || net;
   })());

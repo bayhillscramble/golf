@@ -24,7 +24,7 @@ const Cloud = window.claude ? null : (() => {
   C.code = async (phone, token) => { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }).catch(error => ({ error })); if (error) return said(error); };
   const forget = () => ['golf.cache.', 'golf.lobby.'].forEach(k => save(k + uid, null));
   C.leave = async () => { forget(); await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
-  C.remove = async () => { await rpc('delete_me'); save('golf.pending.' + uid, null); save('golf.live.' + uid, null); await C.leave(); };
+  C.remove = async () => { await C.photos.clear(); await rpc('delete_me'); save('golf.pending.' + uid, null); save('golf.live.' + uid, null); await C.leave(); };
   if (!uid) return C;
   sb.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT') { forget(); location.reload(); } });
 
@@ -58,7 +58,10 @@ const Cloud = window.claude ? null : (() => {
   }
   const nudge = () => { clearTimeout(soon); soon = setTimeout(look, 150); };
   L.watch = g => { if (g === gid) return; gid = g; if (chan) { sb.removeChannel(chan); chan = null; } if (!g) return;
-    chan = sb.channel('game-' + g); for (const [table, col] of [['games', 'id'], ['players', 'game_id'], ['holes', 'game_id']]) chan.on('postgres_changes', { event: '*', schema: 'public', table, filter: `${col}=eq.${g}` }, nudge); chan.subscribe(s => s === 'SUBSCRIBED' && nudge()); look(); };
+    L.at = {}; chan = sb.channel('game-' + g, { config: { presence: { key: uid } } }); chan.on('presence', { event: 'sync' }, () => { // which hole each phone is on; the last known hole stays when a phone locks
+      const S = chan?.presenceState() || {}, was = JSON.stringify(L.at); for (const [u, m] of Object.entries(S)) { const h = m.at(-1)?.hole; if (u !== uid && Number.isInteger(h) && h >= 0 && h < 18) L.at[u] = h; } if (JSON.stringify(L.at) !== was) L.onmove?.(); });
+    for (const [table, col] of [['games', 'id'], ['players', 'game_id'], ['holes', 'game_id']]) chan.on('postgres_changes', { event: '*', schema: 'public', table, filter: `${col}=eq.${g}` }, nudge); chan.subscribe(s => { if (s === 'SUBSCRIBED') { nudge(); if (here != null) chan.track({ hole: here }); } }); look(); };
+  let here = null; L.at = {}; L.here = h => { if (h === here) return; here = h; if (chan?.state === 'joined') chan.track({ hole: h }); };
   L.look = look;
   L.create = (setup, name, hcp) => rpc('create_game', { setup, name, hcp }); L.join = (code, name, hcp) => rpc('join_game', { code, name, hcp });
   L.side = (game, player, side) => rpc('set_side', { game, player, side }).finally(nudge); L.start = (game, first) => rpc('start_game', { game, first }).finally(nudge); L.leave = game => rpc('leave_game', { game });
@@ -73,6 +76,16 @@ const Cloud = window.claude ? null : (() => {
   }
   push(); addEventListener('online', () => { push(); look(); });
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { push(); look(); pull(); } });
+
+  // ---- Photos: a private bucket, with a row in the photos table saying which hole each belongs to
+  const shots = sb.storage.from('photos'), file = (u, id) => `${u}/${id}.jpg`;
+  C.photos = {
+    list: async () => { const { data, error } = await sb.from('photos').select('*').order('created_at'); if (error) fail(error); return data.map(p => ({ id: p.id, user: p.user_id, round: p.round, game: p.game_id, hole: p.hole, at: Date.parse(p.created_at) })); },
+    put: async (p, blob) => { const a = await sb.from('photos').insert({ id: p.id, round: p.round, game_id: p.game, hole: p.hole }); if (a.error && a.error.code !== '23505') fail(a.error); const b = await shots.upload(file(p.user, p.id), blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (b.error && !/exists/i.test(b.error.message)) fail(b.error); },
+    get: async (u, id) => { const { data } = await shots.download(file(u, id)).catch(() => ({})); return data || null; },
+    del: async (u, id) => { const a = await shots.remove([file(u, id)]); if (a.error) fail(a.error); const b = await sb.from('photos').delete().eq('id', id); if (b.error) fail(b.error); },
+    clear: async () => { const { data, error } = await sb.from('photos').select('id').eq('user_id', uid); if (error) fail(error); if (data.length) { const a = await shots.remove(data.map(p => file(uid, p.id))); if (a.error) fail(a.error); } save('golf.photos.' + uid, null); indexedDB.deleteDatabase('golf-photos'); }
+  };
 
   // ---- Weather, from Open-Meteo
   const get = async u => { const r = await fetch(u).catch(() => null); if (!r?.ok) throw { code: 'offline' }; return r.json(); }, spots = {};

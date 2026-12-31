@@ -138,3 +138,33 @@ grant execute on function public.create_game(jsonb, text, numeric), public.join_
   public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() to authenticated;
 
 alter publication supabase_realtime add table public.docs, public.games, public.players, public.holes;
+
+-- Photos of a hole. The picture is in the private 'photos' bucket at <user>/<id>.jpg; a live round's players can see each other's.
+create table public.photos (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  round text not null check (length(round) between 1 and 60),
+  game_id uuid references public.games on delete set null,
+  hole smallint not null check (hole between 0 and 17),
+  created_at timestamptz not null default now()
+);
+create index on public.photos (user_id);
+create index on public.photos (game_id);
+create function private.photo_room() returns boolean language sql stable security definer set search_path = '' as
+$$ select count(*) < 300 from public.photos where user_id = (select auth.uid()) $$;
+create function private.photo_mine(path text) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.photos p where p.user_id = (select auth.uid()) and p.user_id || '/' || p.id || '.jpg' = path) $$;
+create function private.photo_seen(path text) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.photos p where p.user_id || '/' || p.id || '.jpg' = path and (p.user_id = (select auth.uid()) or private.in_game(p.game_id))) $$;
+revoke all on function private.photo_room(), private.photo_mine(text), private.photo_seen(text) from public, anon;
+grant execute on function private.photo_room(), private.photo_mine(text), private.photo_seen(text) to authenticated;
+alter table public.photos enable row level security;
+revoke all on public.photos from anon, authenticated;
+grant select, insert, delete on public.photos to authenticated;
+create policy "mine or my game" on public.photos for select to authenticated using (user_id = (select auth.uid()) or private.in_game(game_id));
+create policy "add mine" on public.photos for insert to authenticated with check (user_id = (select auth.uid()) and (game_id is null or private.in_game(game_id)) and private.photo_room());
+create policy "delete mine" on public.photos for delete to authenticated using (user_id = (select auth.uid()));
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('photos', 'photos', false, 2097152, array['image/jpeg']);
+create policy "photos read" on storage.objects for select to authenticated using (bucket_id = 'photos' and private.photo_seen(name));
+create policy "photos add" on storage.objects for insert to authenticated with check (bucket_id = 'photos' and private.photo_mine(name));
+create policy "photos delete" on storage.objects for delete to authenticated using (bucket_id = 'photos' and private.photo_mine(name));

@@ -10,6 +10,8 @@ Plain HTML, CSS and JavaScript with no build step.
 - `store.js`: saving on the phone first, then to the account
 - `cloud.js`: accounts, live rounds and weather on the public site (Supabase and Open-Meteo)
 - `starters.js`: the courses every new player starts with
+- `maps.js`: the real hole shapes, from OpenStreetMap; `photos.js`: photos of a hole
+- `fit.js`: checks every screen for text that spills, overlaps or is cut short
 - `supabase/schema.sql`: the database and its access rules
 - `sw.js`, `manifest.webmanifest`: opening without a signal, and the home screen icon
 - `supabase.js`: the Supabase library, unchanged
