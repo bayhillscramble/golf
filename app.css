@@ -307,3 +307,8 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 .wxline{min-height:44px;margin:0 auto}.ctr{min-height:44px}
 .tile{min-height:99px;padding:9px 10px}.playing .hole.alt{gap:6px}.playing .hole.alt .strack{height:124px}.hole.alt .hname h1{font-size:40px}.pc{padding:9px 6px}.playing .hole.best{gap:4px}
 .pad{border-radius:16px}main .band .rough{fill:var(--soft)}main .band:not(.soft) .rough{fill:var(--bg)}
+
+.code{text-align:center;margin:4px 0 20px}.code b{display:block;font:700 54px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.04em;margin-bottom:12px}.code b i{display:inline-block;width:.25em}
+.codein{text-align:center;font-weight:600;font-size:22px!important}
+.wel .swap{display:block;width:100%;min-height:48px;margin-top:6px;background:none;border:0;color:#fff;font:600 17px Barlow,sans-serif;text-decoration:underline;text-underline-offset:4px}
+#lobby .btn[disabled]{opacity:.55}#lobby .pl{display:flex;align-items:center;gap:12px}

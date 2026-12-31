@@ -65,7 +65,7 @@ function wxApply(c) { // called before each home draw and after a course change
 async function wxFetch(c, force) {
   const k = wxKey(c); S.wxT ||= {}; S.wxGet ||= {}; if (!c.id || S.wxGet[k] || !force && (wxFresh(c, 45) || S.fc.mine === k || Date.now() - (S.wxT[k] || 0) < 6e5)) return;
   S.wxT[k] = Date.now(); S.wxGet[k] = true; forecast(); wxNote(); let w = null, bad = '';
-  try { w = await askWx(place({ course: c.name, loc: c.loc, courseId: c.id }), wxNow(c), Date.now()); } catch (e) { bad = why(e); }
+  try { w = await askWx(place({ course: c.name, loc: c.loc, courseId: c.id }), wxNow(c), Date.now(), c); } catch (e) { bad = why(e); }
   delete S.wxGet[k]; if (w) { try { localStorage.setItem('golf.wx', JSON.stringify({ ...wxKept(), [k]: { t: Date.now(), w } })); } catch {} if (S.fc.mine === k && force) S.fc.mine = null; }
   wxApply(fcCourse()); forecast(); wxNote(w ? '' : bad || 'That didn’t go through. Try again.');
 }
@@ -81,8 +81,8 @@ function wxSheet() {
 }
 // Shots you get at a course: handicap adjusted for its slope and rating
 const courseHcp = (hcp, x, n, par) => hcp == null || !x.rating || !x.slope ? null : Math.round(hcp * n / 18 * x.slope / 113 + x.rating - par);
-const gameFaces = g => { const P = profile().picks || {}, on = mates().filter(m => P[m.id] != null), T = [{ id: 'me', name: myName() }, ...(on.length ? on : mates()).slice(0, 3)], f = k => face(T, k); return `<span class="gf">${g === 'solo' ? f(0) : g === 'scramble' ? T.slice(0, 3).map((_, k) => f(k)).join('') : g === 'alt' ? T.slice(0, 2).map((_, k) => f(k)).join('') : T.length > 1 ? `${f(0)}<em>v</em>${f(1)}` : f(0)}</span>`; };
-const fresh = () => { const p = profile(); return !p.seen && !p.name && p.startHcp == null && !rounds().length && !courses().length; };
+const gameFaces = g => { if (!mates().length) return ''; const P = profile().picks || {}, on = mates().filter(m => P[m.id] != null), T = [{ id: 'me', name: myName() }, ...(on.length ? on : mates()).slice(0, 3)], f = k => face(T, k); return `<span class="gf">${g === 'solo' ? f(0) : g === 'scramble' ? T.slice(0, 3).map((_, k) => f(k)).join('') : g === 'alt' ? T.slice(0, 2).map((_, k) => f(k)).join('') : T.length > 1 ? `${f(0)}<em>v</em>${f(1)}` : f(0)}</span>`; };
+const fresh = () => { const p = profile(); return !p.seen && !p.name && p.startHcp == null && !rounds().length; };
 function welcome() {
   return `<section class="hero first wel" data-rain="none"><form class="say" id="welf" novalidate><h1>Welcome</h1><p>This sets your expected scores.</p><div class="wf"><label for="wn">First name<input id="wn" maxlength="24" autocomplete="given-name" autocapitalize="words"></label><label for="wh">Handicap, if you have one<input id="wh" inputmode="decimal" maxlength="5" autocomplete="off"></label></div><p id="welerr" role="alert"></p><button class="btn go">Get started</button></form>${scene()}</section>`;
 }
@@ -96,7 +96,7 @@ function home() { // the front page: start, continue, or go anywhere
   const tile = (href, l, v, sub, id = '') => `<a class="tile" ${href[0] === '#' ? `href="${href}"` : `href="#home" data-act="${href}"`}><span>${l}</span><b ${id}>${v}</b><small>${sub}</small></a>`, ls = last && (noOwn(last.r) ? teamOver(last.r).sum : last.t.score);
   return `<section class="hello"><div><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${profile().name ? ', ' + esc(profile().name) : ''}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>${scene()}</section>
   <section class="dash">${L ? `<a class="resume" href="#play" data-k="resume"><span><b>Continue round</b><small>${esc(L.course)}<br>${L.game ? GAMES[L.game] : 'Solo'}, ${n ? `${n} of ${L.holesN} holes played` : 'not started yet'}</small></span><i>Hole ${at + 1 + (L.nine === 'back' ? 9 : 0)}</i></a>`
-    : `<div><h2>Start a round</h2><div class="games">${Object.entries({ solo: 'Solo', ...GAMES, alt: 'Alt shot' }).map(([k, l]) => `<button data-act="start" data-v="${k}">${gameFaces(k)}${l}</button>`).join('')}</div></div>`}
+    : S.lobby ? `<a class="resume" href="#home" data-act="lobby"><span><b>Round waiting to start</b><small>See who’s joined</small></span><i>Open</i></a>` : `<div><h2>Start a round</h2><div class="games">${Object.entries({ solo: 'Solo', ...GAMES, alt: 'Alt shot' }).map(([k, l]) => `<button data-act="start" data-v="${k}">${gameFaces(k)}${l}</button>`).join('')}</div></div>`}
   <div class="tiles">${tile('#expected', 'Expected score', h.base == null ? '–' : '', h.base == null ? 'Add your handicap' : esc(c.name), h.base == null ? '' : 'id="hexp"')}${tile('#insights', 'Handicap', h.hcp == null ? '–' : f1(h.hcp), 'Stats and trends')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? esc(last.r.course) : 'Nothing played yet')}${tile('courses', 'Courses', cs.length, cs.length ? 'View or add' : 'Add your first')}</div>
   ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="link" href="#rounds">See all</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}</section>`;
 }
@@ -200,14 +200,14 @@ function insights() {
   return secs[0].replace('<!--tabs-->', () => seg('tab', T1, T1[n][0], 'Section')) + P1[T1[n][0]].map(i => secs[i]).join('');
 }
 const HOW = `<p><b>Expected score</b> starts with the course rating, adds your recent form scaled by the slope, then adds shots for the weather. Your form is the average of your last 12 rounds with the newest counting most, after taking out what the weather cost. Each round’s expected score uses only the rounds before it. The likely range should hold about two rounds in three.</p>
-  <p><b>Weather</b> is looked up for you, including again after you finish for the hours you played. Its effect starts from rules of thumb: about 0.13 shots for each mph of wind above 6, 0.03 for each degree below 70°F (double below 50), 0.05 for each degree above 90, 0.9 for light rain and 2.2 for heavy. After eight 18-hole rounds it scales to your own results.</p>
+  <p><b>Weather</b> is looked up for you, including again after you finish for the hours you played.${Cloud ? ' It comes from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>.' : ''} Its effect starts from rules of thumb: about 0.13 shots for each mph of wind above 6, 0.03 for each degree below 70°F (double below 50), 0.05 for each degree above 90, 0.9 for light rain and 2.2 for heavy. After eight 18-hole rounds it scales to your own results.</p>
   <p><b>Team games</b>: in best ball you play your own ball, so it counts toward your handicap and stats like any round. Scrambles and alternate shot are team scores, so they only count toward your team stats. After two rounds of the same game with the same size team, the average you see on each hole comes from those rounds.</p>
   <p><b>Handicap estimate</b> uses the World Handicap System table, the best 8 of your last 20 rounds. It is not an official index: big holes are capped without your course’s stroke index, and 9-hole rounds are filled out with your expected score for the other nine.</p>
   <p><b>Where your shots go</b> splits each hole’s score to par exactly: putts beyond two, penalties, one shot for a missed green, and anything else it took to reach the green. The last group is called extra recovery shots. The typical-golfer figures are approximate averages for each handicap.</p>`;
 
 // ---- Playing
 const teesOf = c => (c?.tees || []).filter(t => t.rating && t.slope);
-const setup0 = (mode = 'holes') => { const c = courses(), f = fcCourse(); return { mode, cid: c.length ? f.id : 'new', name: '', tee: '', rating: '', slope: '', nine: 'all', date: today(), q: {}, game: profile().game || 'solo', picks: { ...profile().picks }, mate: profile().mate, first: profile().first, drives: profile().drives || 0, net: !!profile().net }; };
+const setup0 = (mode = 'holes') => { const c = courses(), f = fcCourse(); return { mode, cid: c.length ? f.id : 'new', name: '', tee: '', rating: '', slope: '', nine: 'all', date: today(), q: {}, game: profile().game || 'solo', picks: { ...profile().picks }, mate: profile().mate, first: profile().first, drives: profile().drives || 0, net: !!profile().net, phones: Cloud ? profile().phones || 'all' : 'one' }; };
 const DEF = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5];
 function setupView() {
   const s = S.setup ||= setup0(), cs = courses(), c = cs.find(x => x.id === s.cid), T = teesOf(c), full = !c || courseN(c) === 18, qf = (k, l, max) => `<label for="q${k}">${l}<input id="q${k}" data-set="q.${k}" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${esc(s.q[k])}"></label>`;
@@ -216,10 +216,15 @@ function setupView() {
   ${cs.length ? `<div class="group soft"><label class="item" for="scourse">Course<select id="scourse">${cs.map(x => `<option value="${esc(x.id)}" ${s.cid === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="+">Add a course</option></select></label>
   ${T.length > 1 ? `<label class="item" for="stee">Tees<select id="stee">${T.map(t => `<option value="${esc(t.name)}" ${same(t.name, s.tee || c.tee) ? 'selected' : ''}>${esc(t.name)}${t.yards ? `, ${t.yards.toLocaleString()} yards` : ''}</option>`).join('')}</select></label>` : ''}</div>` : '<button type="button" class="btn wide" id="addc" data-act="find">Find your course</button>'}
   ${full ? seg('nine', [['all', '18 holes'], ['front', 'Front 9'], ['back', 'Back 9']], s.nine, 'Holes') : ''}
-  ${game === 'solo' ? '' : playersBlock(s, c)}
+  ${game === 'solo' ? '' : Cloud ? seg('phones', [['all', 'Everyone’s phone'], ['one', 'Just this phone']], s.phones, 'Where scores are entered') + (s.phones === 'all' ? liveBlock(s, c) : playersBlock(s, c)) : playersBlock(s, c)}
   ${s.mode === 'totals' ? `<div><h3 style="margin-bottom:8px">Totals</h3><div class="two">${qf('score', 'Score')}${qf('putts', 'Putts')}${qf('gir', 'Greens hit')}${qf('fw', 'Fairways hit')}${qf('fwOf', 'Fairways on the course')}${qf('pen', 'Penalties')}</div><p class="small mut" style="margin-top:8px">Only the score is needed.</p></div>` : ''}
   ${s.past ? `<label for="sdate">Date<input type="date" id="sdate" data-set="date" value="${esc(s.date)}" max="${today()}"></label>` : ''}
-  <div class="sfoot"><p id="serr" role="alert"></p><button class="btn go">${s.mode === 'totals' ? 'Save round' : 'Tee off'}</button></div></form>`;
+  <div class="sfoot"><p id="serr" role="alert"></p><button class="btn go">${s.mode === 'totals' ? 'Save round' : game !== 'solo' && s.phones === 'all' ? 'Invite players' : 'Tee off'}</button></div></form>`;
+}
+const newHole = par => ({ par, score: null, putts: null, tee: null, app: null, pen: 0, dist: null });
+function newRound(c, nine, date) {
+  const half = courseN(c) === 18 && nine !== 'all', pars = half ? nine === 'front' ? c.pars.slice(0, 9) : c.pars.slice(9) : c.pars;
+  return { id: uid('r'), created: Date.now(), date, courseId: c.id, course: c.name, tee: c.tee, rating: half ? Math.round(c.rating * 5) / 10 : c.rating, slope: c.slope, holesN: pars.length, nine: half ? nine : 'all', par: G.sum(pars), weather: null, loc: c.loc || '', pars };
 }
 function begin() {
   const s = S.setup, bad = (t, id) => { $('#serr').textContent = t; $('#' + id)?.focus(); }, num = v => String(v ?? '').trim() === '' ? null : Number(String(v).replace(',', '.'));
@@ -228,9 +233,8 @@ function begin() {
   const pick = teesOf(c).find(t => same(t.name, s.tee)); if (pick && !same(pick.name, c.tee)) put('courses', c = { ...c, tee: pick.name, rating: pick.rating, slope: pick.slope, guessed: false }); // becomes the usual tee
   if (!s.past) s.date = today();
   if (!/^\d{4}-\d\d-\d\d$/.test(s.date) || s.date > today()) return bad('Pick a date up to today.', 'sdate');
-  const game = s.past ? 'solo' : s.game, picks = chosen({ ...s, game }); if (game !== 'solo' && !picks.length) return bad(game === 'best' ? 'Add who you’re playing with or against.' : game === 'alt' ? 'Pick your partner.' : 'Add who’s on your team.');
-  const n = courseN(c), half = n === 18 && s.nine !== 'all', pars = half ? s.nine === 'front' ? c.pars.slice(0, 9) : c.pars.slice(9) : c.pars;
-  const r = { id: uid('r'), created: Date.now(), date: s.date, courseId: c.id, course: c.name, tee: c.tee, rating: half ? Math.round(c.rating * 5) / 10 : c.rating, slope: c.slope, holesN: pars.length, nine: half ? s.nine : 'all', par: G.sum(pars), weather: null, loc: c.loc || '' };
+  const game = s.past ? 'solo' : s.game, picks = chosen({ ...s, game }); if (game !== 'solo' && s.phones === 'all') return invite(s, c, game); if (game !== 'solo' && !picks.length) return bad(game === 'best' ? 'Add who you’re playing with or against.' : game === 'alt' ? 'Pick your partner.' : 'Add who’s on your team.');
+  const r = newRound(c, s.nine, s.date), pars = r.pars; delete r.pars;
   if (s.mode === 'totals') {
     const q = {}; for (const k of ['score', 'putts', 'gir', 'fw', 'fwOf', 'pen']) { q[k] = num(s.q[k]); if (q[k] != null && !(Number.isInteger(q[k]) && q[k] >= 0)) return bad('Totals need to be whole numbers.', 'q' + k); }
     if (q.score == null || q.score < r.holesN * 2 || q.score > r.holesN * 12) return bad(`Enter your total score for ${r.holesN} holes.`, 'qscore');
@@ -242,9 +246,12 @@ function begin() {
     if (live()) return resolveLive();
     if (game !== 'solo') Object.assign(r, { game, team: [{ id: 'me', name: myName(), hcp: hist().hcp, side: 0 }, ...picks.map(m => ({ id: m.id, name: m.name, hcp: m.hcp, side: game === 'best' ? s.picks[m.id] : 0 })).sort((a, b) => a.side - b.side)], ...(game === 'alt' ? { first: s.first === 'them' ? picks[0].id : 'me' } : game === 'scramble' ? { drives: s.drives } : { net: s.net && canNet(s, c) }) });
     if (!s.past) setProfile({ game, ...(game === 'alt' ? { mate: s.mate, first: s.first || 'me' } : game !== 'solo' ? { picks: Object.fromEntries(picks.map(m => [m.id, s.picks[m.id]])), drives: s.drives, net: s.net } : {}) });
-    Object.assign(r, { status: 'live', holes: pars.map(par => ({ par, score: null, putts: null, tee: null, app: null, pen: 0, dist: null })) });
+    Object.assign(r, { status: 'live', holes: pars.map(newHole) });
   }
   if (s.mode !== 'totals' && !s.past) r.start = r.last = r.created;
+  teeOff(r, c);
+}
+function teeOff(r, c) {
   put('rounds', r); S.setup = null; S.hole = 0; S.who = S.shot = null; const kept = r.start && wxFresh(c, 20); if (kept && !kept.w.typ) put('rounds', { ...r, weather: { ...kept.w, src: 'start' }, wxStart: kept.w }); else checkWx(r.id, r.start ? 'start' : 'day'); enrich(c.id);
   S.forceSetup = false; if (r.quick) { go('round-' + r.id); } else { S.editing = r.id; go('play'); }
 }
@@ -278,12 +285,12 @@ const arrow = d => `<svg viewBox="0 0 12 20" aria-hidden="true"><path d="${d < 0
 function playView() {
   const r = cur(); if (!r || !r.holes) return setupView();
   S.editing = r.id; const i = S.hole = G.clamp(S.hole, 0, r.holesN - 1), h = r.holes[i], a = absHole(r, i), t = G.totals(r), last = i === r.holesN - 1, gir = G.isGir(h), done = r.status === 'done', plan = holePlan(r), p = pace(r, plan);
-  const best = r.game === 'best', scr = oneBall(r), who = best ? S.who && r.team.some(p => p.id === S.who) ? S.who : (r.team.find(p => ballAt(h, p.id) == null) || r.team[0]).id : 'me', other = who !== 'me', sc = other ? h.o?.[who] : h.score, hd = best ? bestHead(r, t) : null;
+  const best = r.game === 'best', scr = oneBall(r), who = best && !r.live ? S.who && r.team.some(p => p.id === S.who) ? S.who : (r.team.find(p => ballAt(h, p.id) == null) || r.team[0]).id : 'me', other = who !== 'me', sc = other ? h.o?.[who] : h.score, hd = best ? bestHead(r, t) : null;
   const c = courses().find(c => c.id === r.courseId), yd = c?.tees?.find(x => same(x.name, r.tee))?.holes?.[a], si = c?.si?.[a], note = holeNote(r, i);
   const names = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double', 3: 'Triple' };
   const word = v => v === 1 ? 'Ace' : names[v - h.par] || `${v - h.par} over`;
   const step = (act, label, v, def, min, max, sub) => { const at = v ?? def, b = (n, k, name, sign) => `<button data-act="${act}" data-v="${n}" data-k="${act}${k}" aria-label="${label}, ${name}" ${n > max || n !== '' && n < min ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14${sign}"/></svg></button>`; return `<div class="step ${v == null ? 'un' : ''}" data-s="${act}" data-now="${v ?? ''}" data-def="${def}"><h3>${label}</h3><div>${b(v === min ? '' : at - 1, 'less', 'one less', '')}<button class="sv" ${v == null ? `data-act="${act}" data-v="${def}"` : 'aria-disabled="true"'} data-k="${act}set" aria-label="${label} ${v ?? `not set. Tap for ${def}`}">${at}</button>${b(at + 1, 'more', 'one more', 'M12 5v14')}</div><small>${sub}</small></div>`; };
-  const nextP = best && sc != null ? [...r.team.slice(r.team.findIndex(p => p.id === who) + 1), ...r.team].find(p => ballAt(h, p.id) == null) : null;
+  const nextP = best && !r.live && sc != null ? [...r.team.slice(r.team.findIndex(p => p.id === who) + 1), ...r.team].find(p => ballAt(h, p.id) == null) : null;
   return `<div class="hole ${r.game || ''}" id="hole"><header class="phead">${done ? '<button class="tbtn" data-act="finish">Done</button>' : '<a class="tbtn" href="#home">Pause</a>'}<div>${hd ? `<b>${hd[0]}</b><span>${hd[1]}</span>` : `<b>${t.n ? sgn(t.over) : p || 'First tee'}</b><span>${t.n ? `after ${t.n}${p ? `, on pace for ${p}` : ''}` : p ? scr ? 'Your average' : 'Expected score' : ''}</span>`}</div><button class="tbtn" data-act="card">Scorecard</button></header>
   <div class="prog" aria-hidden="true">${r.holes.map((q, j) => [q, best ? G.bestOn(r, j, 0, offOf(r))?.v : q.score, j]).map(([q, v, j]) => `<i class="${v == null ? '' : v < q.par ? 'u' : v === q.par ? 'p' : v === q.par + 1 ? 'o' : 'd'} ${j === i ? 'at' : ''}"></i>`).join('')}</div>
   <div class="hname"><button data-act="hole" data-v="${i - 1}" data-k="prev" aria-label="Previous hole" ${i ? '' : 'disabled'}>${arrow(-1)}</button><div><h1>Hole ${a + 1}</h1><p>${[`Par ${h.par}`, yd && `${yd} yards`, si && `Handicap ${si}`].filter(Boolean).join('<i></i>')}</p></div><button data-act="hole" data-v="${i + 1}" data-k="fwd" aria-label="Next hole" ${last ? 'disabled' : ''}>${arrow(1)}</button></div>
@@ -308,8 +315,8 @@ function cardSheet() {
   ${r.game ? teamTable(r) : ''}<div class="group gap"><div class="tot4">${[[r.game === 'best' ? 'Your ball' : 'Score', t.n ? G.sum(G.played(r).map(h => h.score)) : null], ['Putts', t.putts], ['Greens', t.gir == null ? null : `${t.gir}/${t.girOf}`], oneBall(r) ? ['Birdies', G.played(r).filter(h => h.score < h.par).length] : ['Fairways', t.fw == null ? null : `${t.fw}/${t.fwOf}`]].map(([l, v]) => `<div><b>${v ?? '–'}</b><span>${l}</span></div>`).join('')}</div></div>
   <div class="group gap"><button class="item add" data-act="finish">${r.status === 'done' ? 'Save and close' : 'Finish round'}</button>${r.status === 'live' ? '<button class="item del" data-act="discard">Discard round</button>' : ''}</div></div>`);
 }
-const setHole = f => { const r = cur(), h = r.holes[S.hole]; f(h, r); if (h.putts != null && h.score != null && h.putts >= h.score) h.putts = null;
-  if (G.known(h)) { h.pen = Math.min(h.pen || 0, Math.max(0, h.score - h.putts - 1)); if (G.isGir(h)) h.app = null; else if (h.app === 'hit') h.app = null; } if (h.pens) { let x = G.sum(Object.values(h.pens)) - (h.pen || 0); for (const k of Object.keys(h.pens).reverse()) { const y = Math.min(x, h.pens[k]); if (y > 0) { h.pens[k] -= y; x -= y; } } } if (h.putts === 0) h.dist = null; if (h.by && h.score != null) h.by = h.by.slice(0, G.strokeKinds(h).length); if (r.game === 'alt') h.by = h.score == null ? null : altBy(r, S.hole); if (r.status === 'live') r.last = Date.now(); put('rounds', r); render(); };
+const setHole = f => { const r = cur(), h = r.holes[S.hole], was = r.live && JSON.stringify(h); f(h, r); if (h.putts != null && h.score != null && h.putts >= h.score) h.putts = null;
+  if (G.known(h)) { h.pen = Math.min(h.pen || 0, Math.max(0, h.score - h.putts - 1)); if (G.isGir(h)) h.app = null; else if (h.app === 'hit') h.app = null; } if (h.pens) { let x = G.sum(Object.values(h.pens)) - (h.pen || 0); for (const k of Object.keys(h.pens).reverse()) { const y = Math.min(x, h.pens[k]); if (y > 0) { h.pens[k] -= y; x -= y; } } } if (h.putts === 0) h.dist = null; if (h.by && h.score != null) h.by = h.by.slice(0, G.strokeKinds(h).length); if (r.game === 'alt') h.by = h.score == null ? null : altBy(r, S.hole); if (r.status === 'live') r.last = Date.now(); if (was) sendHole(r, S.hole, JSON.parse(was)); put('rounds', r); render(); };
 function finish(force) {
   if (dlg.open && !force) dlg.close();
   const r = cur(), P = r.holes.map((h, i) => r.game === 'best' ? r.team.some(p => ballAt(h, p.id) != null) : h.score != null), n = P.filter(Boolean).length;
@@ -439,6 +446,103 @@ function teamInsights(L) {
   return out;
 }
 
+// ---- Live rounds: everyone scores on their own phone
+// Each phone keeps its own copy of the round, so stats stay private. Only what the others need is shared.
+const bare = f => { if (profile().name) return f(); S.named = f; open(`<form id="nmf">${bar3('<button type="button" class="tbtn" data-act="close">Cancel</button>', 'Your name', '<button class="tbtn strong">Next</button>')}<div class="sheet"><div class="group"><label class="item" for="nm"><span class="grow"><b>Name</b></span><input id="nm" class="inl" style="width:190px" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="First name"></label></div><p id="nmerr" class="foot2" role="alert">The other players will see this.</p></div></form>`); dlg.classList.add('short'); $('#nm').focus(); };
+const myHcp = () => { const h = hist().hcp; return h == null ? null : Math.round(h * 10) / 10; };
+const liveBlock = (s, c) => `<div>${s.game === 'scramble' ? `<div class="group soft"><label class="item" for="sdrives">Drives needed from each player<select id="sdrives">${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${s.drives === n ? 'selected' : ''}>${n || 'None'}</option>`).join('')}</select></label></div>` : s.game === 'best' && c?.si ? `<div class="group soft"><button type="button" class="item" data-act="net" data-k="net" role="switch" aria-checked="${!!s.net}"><span class="grow">Use handicaps</span><i class="sw"></i></button></div>` : ''}<button type="button" class="link ctr" data-act="joincode">Join with a code</button><button type="button" class="link ctr" data-act="rules" data-v="${s.game}">${GAMES[s.game]} rules</button></div>`;
+const setLobby = id => { S.lobby = id; S.game = null; Cloud.save('golf.lobby.' + Cloud.uid, id); Cloud.live.watch(id || tracked()); };
+const tracked = () => S.lobby || rounds().filter(r => r.live && (r.status === 'live' || Date.now() - r.created < 432e5)).sort((a, b) => b.created - a.created)[0]?.live || null;
+function invite(s, c, game) {
+  if (live()) return resolveLive();
+  bare(async () => {
+    if (dlg.open) dlg.close(); const b = $('#setup .btn.go'); if (b) { b.disabled = true; b.textContent = 'Setting up'; }
+    try { const { hx, ...course } = c, g = await Cloud.live.create({ game, course, nine: courseN(c) === 18 ? s.nine : 'all', net: !!(game === 'best' && s.net && c.si), drives: game === 'scramble' ? s.drives : 0 }, profile().name, myHcp());
+      setProfile({ game, phones: 'all', drives: s.drives, net: s.net }); S.setup = null; setLobby(g.id); toLobby();
+    } catch (e) { const el = $('#serr'); if (el) el.textContent = why(e); if (b?.isConnected) { b.disabled = false; b.textContent = 'Invite players'; } }
+  });
+}
+function joinSheet(msg = '') {
+  open(`<form id="jf">${bar3('<button type="button" class="tbtn" data-act="close">Cancel</button>', 'Join a round', '<button class="tbtn strong" id="jgo">Join</button>')}<div class="sheet"><div class="group"><label class="item" for="jc"><input id="jc" class="full codein" maxlength="7" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Round code" placeholder="Round code"></label></div><p id="jerr" class="foot2 mid" role="alert">${esc(msg)}</p></div></form>`); dlg.classList.add('short'); $('#jc').focus();
+}
+function join(code) {
+  code = String(code).replace(/[^a-z0-9]/gi, '').toUpperCase(); if (code.length !== 6) return $('#jerr') ? void ($('#jerr').textContent = 'The code has six letters and numbers.') : joinSheet();
+  bare(async () => {
+    const say = t => { if ($('#jerr')) { $('#jerr').textContent = t; $('#jgo').disabled = false; } else joinSheet(t); }; if ($('#jgo')) $('#jgo').disabled = true;
+    try { const g = await Cloud.live.join(code, profile().name, myHcp()); if (round('g' + g.id)) { S.editing = 'g' + g.id; return go('play'); } if (live()) { if (g.status === 'lobby') Cloud.live.leave(g.id).catch(() => {}); if (dlg.open) dlg.close(); return resolveLive(); }
+      setLobby(g.id); toLobby();
+    } catch (e) { say(why(e)); }
+  });
+}
+const toLobby = () => { if (location.hash === '#home') { render(true); return lobby(); } addEventListener('hashchange', () => setTimeout(lobby), { once: true }); location.hash = 'home'; }; // changing page closes any open sheet
+const inviteUrl = () => location.origin + location.pathname + '#join-' + S.game.code;
+function lobby() { // who's in, before the first tee
+  const d = S.game, me = Cloud.uid; if (!d) return open(`${bar3('<span></span>', 'Your round', '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="state"><i class="spin"></i>Loading</p></div>`), dlg.classList.add('short'), Cloud.live.look();
+  const host = d.host === me, P = [...d.players].sort((a, b) => (b.user_id === me) - (a.user_id === me)), T = P.map(p => ({ id: p.user_id === me ? 'me' : p.user_id, name: p.name })), my = P[0]?.side || 0, boss = P.find(p => p.user_id === d.host), alt = d.setup.game === 'alt', first = S.firstId && P.some(p => p.user_id === S.firstId) ? S.firstId : d.host, kept = dlg.open && $('#lobby') ? document.activeElement?.dataset?.k : null;
+  const html = `${bar3('<button class="tbtn" data-act="lvlobby">Leave</button>', GAMES[d.setup.game], '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="foot2 mid">${esc(d.setup.course.name)}</p><div class="code"><b aria-label="Round code ${d.code.split('').join(' ')}">${d.code.slice(0, 3)}<i></i>${d.code.slice(3)}</b><button class="btn wide" data-act="share" data-k="share">Send invite link</button></div>
+  <div class="group">${P.map((p, k) => `<div class="item duo"><span class="grow pl">${face(T, k)}<b>${esc(p.name)}</b></span>${d.setup.game === 'best' && k ? host ? `<button class="sidebtn" data-act="lside" data-v="${esc(p.user_id)}" data-k="ls${esc(p.user_id)}">${p.side !== my ? 'Against you' : 'With you'}</button>` : `<span class="val">${p.side !== my ? 'Against you' : 'With you'}</span>` : `<span class="val">${p.hcp == null ? '' : f1(p.hcp)}</span>`}</div>`).join('')}</div>
+  ${host && alt && P.length > 1 ? `<h3 class="mid gap2">Tees off on odd holes</h3>${seg('lfirst', P.map(p => [esc(p.user_id), esc(p.name)]), first, 'Tees off on odd holes')}` : ''}
+  ${host ? `<button class="btn go wide gap2" data-act="livego" data-k="livego" ${P.length < 2 ? 'disabled' : ''}>${P.length < 2 ? 'Waiting for players' : 'Tee off'}</button>` : `<p class="state" role="status">Waiting for ${esc(boss?.name || 'the host')} to tee off</p>`}<p id="lerr" class="foot2 mid" role="alert"></p></div>`;
+  if (dlg.open && $('#lobby')) { if (S.lobbyHtml === html) return; dlg.innerHTML = html; if (kept) $(`[data-k="${CSS.escape(kept)}"]`, dlg)?.focus({ preventScroll: true }); } else open(html); dlg.classList.add('short'); S.lobbyHtml = html;
+}
+// What other phones send is checked before it is used
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null, SHARED = ['score', 'putts', 'pen', 'pens', 'by'];
+function cleanShared(d, ids) {
+  const o = {}; for (const k of ['score', 'putts']) if (k in d) o[k] = int(d[k], k === 'score' ? 1 : 0, 20); if ('pen' in d) o.pen = int(d.pen, 0, 20) || 0;
+  if ('pens' in d) o.pens = d.pens && typeof d.pens === 'object' ? Object.fromEntries(Object.keys(PENS).filter(k => int(d.pens[k], 1, 20)).map(k => [k, d.pens[k]])) : null;
+  if ('by' in d) o.by = Array.isArray(d.by) ? d.by.slice(0, 20).map(x => x === Cloud.uid ? 'me' : ids.has(x) ? x : null) : null; return o;
+}
+function cleanSetup(s) {
+  const x = s?.course || {}, c = cleanCourse({ ...x, location: x.loc, source: x.src, holes: x.pars?.length }); if (!c?.pars || !GAMES[s.game]) return null; const n = c.n, L = (a, lo, hi) => Array.isArray(a) && a.length === n && a.every(v => int(v, lo, hi) != null) ? a : null;
+  c.tees.forEach(t => { const h = L(x.tees.find(q => q?.name === t.name)?.holes, 50, 750); if (h) t.holes = h; });
+  return { game: s.game, nine: n === 18 && ['front', 'back'].includes(s.nine) ? s.nine : 'all', net: s.net === true, drives: int(s.drives, 0, 4) || 0, first: s.first, course: { id: /^[\w-]{1,40}$/.test(x.id) ? x.id : uid('c'), name: c.name, loc: c.loc, src: c.src, pars: c.pars, tees: c.tees, tee: txt(x.tee, 30), rating: rate(x.rating, 25, 85) || G.sum(c.pars), slope: Math.round(rate(x.slope, 55, 155) || 113), guessed: !!x.guessed, ...(L(x.si, 1, 18) ? { si: x.si } : {}), ...(rate(x.lat, -90, 90) != null && rate(x.lon, -180, 180) != null ? { lat: +x.lat, lon: +x.lon } : {}) } };
+}
+function startLive(d) { // the host teed off: make this phone's copy of the round
+  const s = cleanSetup(d.setup), me = d.players.find(p => p.user_id === Cloud.uid); setLobby(null); if (dlg.open) dlg.close(); if (!s || !me) return toast('That round couldn’t be opened');
+  if (!courses().some(c => c.id === s.course.id)) put('courses', s.course);
+  const r = newRound(s.course, s.nine, today()), holes = r.pars.map(newHole); delete r.pars; const N = p => ({ id: p.user_id, name: txt(p.name, 24) || 'Player', hcp: rate(p.hcp ?? NaN, -10, 54), side: p.side === me.side ? 0 : 1 });
+  const team = [{ ...N(me), id: 'me', side: 0 }, ...d.players.filter(p => p !== me).map(N).sort((a, b) => a.side - b.side)];
+  Object.assign(r, { id: 'g' + d.id, live: d.id, game: s.game, team, status: 'live', holes, start: r.created, last: r.created }, s.game === 'alt' ? { first: s.first === Cloud.uid ? 'me' : team[1].id } : s.game === 'scramble' ? { drives: s.drives } : { net: s.net });
+  setProfile({ game: s.game, phones: 'all' }); S.editing = null; teeOff(r, s.course); Cloud.live.watch(d.id); mergeLive(d);
+}
+function sendHole(r, i, was) {
+  const h = r.holes[i], p = {}; for (const k of r.game === 'best' ? ['score'] : r.game === 'alt' ? SHARED.slice(0, 4) : SHARED) if (JSON.stringify(h[k] ?? null) !== JSON.stringify(was[k] ?? null)) p[k] = k === 'by' ? h.by?.map(x => x === 'me' ? Cloud.uid : x) ?? null : h[k] ?? null;
+  if (Object.keys(p).length) Cloud.live.send(r.live, absHole(r, i), p);
+}
+function mergeLive(d) { // other phones' scores into this one, leaving alone anything still on its way out
+  const r = round('g' + d.id); if (!r) return; const was = JSON.stringify(r), ids = new Set(r.team.map(p => p.id));
+  for (const q of d.holes) { const i = q.hole - (r.nine === 'back' ? 9 : 0), h = r.holes[i]; if (!h || !q.data) continue;
+    if (r.game === 'best') { if (q.ball !== Cloud.uid && ids.has(q.ball)) h.o = { ...h.o, [q.ball]: int(q.data.score, 1, 20) }; continue; }
+    const mineToo = Cloud.live.waiting(r.live, q.hole), o = cleanShared(q.data, ids); for (const k of Object.keys(o)) if (!(k in mineToo)) h[k] = o[k]; if (r.game === 'alt') h.by = h.score == null ? null : altBy(r, i);
+  }
+  if (JSON.stringify(r) !== was) { put('rounds', r); refresh(); }
+}
+if (Cloud?.uid) {
+  S.lobby = Cloud.load('golf.lobby.' + Cloud.uid, null);
+  Cloud.live.onchange = (id, d) => {
+    if (id === S.lobby) { if (!d || !d.players.some(p => p.user_id === Cloud.uid)) { setLobby(null); if ($('#lobby')) dlg.close(); render(); return toast('That round was called off'); }
+      if (Store.state === 'loading') return; if (d.status === 'live') return round('g' + d.id) ? setLobby(null) : startLive(d); S.game = d; if (dlg.open && $('#lobby')) lobby(); return; }
+    if (d) mergeLive(d);
+  };
+}
+const CODE = /^#join-([A-Za-z0-9]{6})$/;
+const linkIn = () => { const m = Cloud && location.hash.match(CODE); if (m) { Cloud.save('golf.join', m[1].toUpperCase()); history.replaceState(null, '', location.pathname + '#home'); } };
+linkIn(); addEventListener('hashchange', linkIn); // before the page's own listener, so an invite opens on the front page
+function liveTick() { // after each draw
+  if (!Cloud?.uid || Store.state === 'loading') return; Cloud.live.watch(tracked());
+  const code = Cloud.load('golf.join', null); if (code && Store.state === 'ready' && !fresh()) { Cloud.save('golf.join', null); setTimeout(() => join(code)); }
+}
+// Signing in
+function signIn() {
+  const make = S.make ??= !Cloud.load('golf.known', false), inv = Cloud.load('golf.join', null);
+  return `<section class="hero first wel" data-rain="none"><form class="say" id="authf" novalidate><h1>${make ? 'Create your account' : 'Sign in'}</h1>${inv ? '<p>Then you’ll join the round.</p>' : ''}<div class="wf"><label for="ae">Email<input id="ae" type="email" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label for="ap">Password<input id="ap" type="password" maxlength="72" autocomplete="${make ? 'new-password' : 'current-password'}"></label></div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${make ? 'Create account' : 'Sign in'}</button><button type="button" class="swap" data-act="swap">${make ? 'I already have an account' : 'Create an account'}</button></form>${scene()}</section>`;
+}
+async function enter() {
+  const e = $('#ae').value.trim(), p = $('#ap').value, say = t => { $('#welerr').textContent = t; }, b = $('#ago'), t = b.textContent;
+  if (!/^\S+@\S+\.\S+$/.test(e)) return say('Enter your email address.'); if (S.make ? p.length < 8 : !p) return say(S.make ? 'Use at least 8 characters for your password.' : 'Enter your password.');
+  say(''); b.disabled = true; b.textContent = 'One moment'; const bad = await Cloud.enter(S.make, e, p); if (!bad) { Cloud.save('golf.known', true); return location.reload(); } b.disabled = false; b.textContent = t; say(bad);
+}
+
 // ---- Dialogs
 const open = html => { S.ctl?.abort(); dlg.classList.remove('short'); dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; const f = $('#fq', dlg) || $('h2', dlg); if (f) { f.tabIndex = f.id ? 0 : -1; f.focus({ preventScroll: true }); } }; // focus the title, not a field, so the keyboard stays down
 const ask = (t, b, acts) => { open(`<h2 class="mid">${esc(t)}</h2><p class="mid" style="margin:10px 0 18px">${esc(b)}</p><div class="acts">${acts.map((a, i) => `<button class="btn ${i ? '' : 'go'}" data-i="${i}">${esc(a[0])}</button>`).join('')}<button class="btn" data-act="close">Cancel</button></div>`); dlg.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { dlg.close(); acts[b.dataset.i][1](); }); };
@@ -458,6 +562,7 @@ function settings() {
   <h3>Courses</h3>${courseItems()}
   <h3>Players</h3><div class="group">${mates().map(m => `<button class="item" data-act="editmate" data-v="${esc(m.id)}"><span class="grow"><b>${esc(m.name)}</b></span><span class="val">${m.hcp ?? ''}</span>${chev}</button>`).join('')}<button class="item add" data-act="newmate" data-v="s">Add someone else</button></div>
   <h3>Weather</h3>${seg('units', [['us', '°F and mph'], ['metric', '°C and km/h']], p.units || 'us', 'Units')}
+  ${Cloud ? `<h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(Cloud.email)}</span></div><button class="item" data-act="signout"><span class="grow">Sign out</span></button><button class="item del" data-act="delme">Delete account</button></div>` : ''}
   <h3>More</h3><div class="group"><button class="item" data-act="how"><span class="grow">How the numbers work</span>${chev}</button></div></div>`);
 }
 function saveHcp(el) {
@@ -475,7 +580,7 @@ function cleanCourse(c) { // answers come from the web: keep only what makes sen
     const s = rate(t?.slope, 55, 155); return { name: txt(t?.name, 30), rating: r, slope: s && Math.round(s), yards: rate(t?.yards, 500, 9000) }; }).filter(t => t.name);
   return { name: txt(c.name, 80), loc: txt(c.location, 80), n, pars: good ? p : null, tees, src: /^https:\/\/[^\s"'<>]+$/.test(c.source) ? c.source : '' };
 }
-const ERR = { rate_limited: 'Search is busy, or you’ve reached your usage limit. Try again in a little while.', session_expired: 'Sign in again, then retry your search.', refused: 'That search didn’t work. Try just the course name and town.', web_search_unavailable: 'Search isn’t available right now.' };
+const ERR = { rate_limited: 'Search is busy, or you’ve reached your usage limit. Try again in a little while.', session_expired: 'Sign in again, then retry your search.', refused: 'That search didn’t work. Try just the course name and town.', web_search_unavailable: 'Search isn’t available right now.', no_place: 'Add the course’s town to get its weather.', no_game: 'That code didn’t work. Check it with whoever sent it.', started: 'That round has already started.', full: 'That round is full.', too_many: 'That’s a lot of rounds for one day. Try again tomorrow.', need_players: 'Someone needs to join first.' };
 const OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 async function lookup(q, now, status) {
   const ctl = S.ctl = new AbortController(), t0 = Date.now();
@@ -487,9 +592,13 @@ async function lookup(q, now, status) {
   try { const d = await S.ask.json(prompt, { signal: ctl.signal, ...(S.web ? { webSearch: true } : {}) }); return (Array.isArray(d?.courses) ? d.courses : []).map(cleanCourse).filter(Boolean).slice(0, 4); }
   finally { clearInterval(tick); if (S.ctl === ctl) S.ctl = null; }
 }
-const why = e => { if (OFF.includes(e?.code)) S.ask = null; return ERR[e?.code] || (S.ask ? 'That search didn’t work. Try again.' : 'Search isn’t available right now.'); };
+const why = e => { if (Cloud) return ERR[e?.code] || 'Can’t connect. Check your signal and try again.'; if (OFF.includes(e?.code)) S.ask = null; return ERR[e?.code] || (S.ask ? 'That search didn’t work. Try again.' : 'Search isn’t available right now.'); };
 const anyway = q => `<div class="group"><button class="item add" data-act="manual">Add “${esc(q)}” anyway</button></div>`;
 function finder() {
+  if (Cloud) { // nothing to search with here: offer the built-in courses that are missing, then enter one by hand
+    const L = S.found = STARTERS.filter(s => !courses().some(c => c.id === s.id)).map(c => ({ ...c, n: c.pars.length })); if (!L.length) return editCourse(blank());
+    return open(`${bar3('<button class="tbtn" data-act="leave">Cancel</button>', 'Add a course', '<span></span>')}<div class="sheet"><div class="group">${L.map((c, i) => `<button class="item" data-act="tees" data-v="${i}.${c.tees.findIndex(t => t.name === c.tee)}"><span class="grow"><b>${esc(c.name)}</b><small>${esc(c.loc)}</small></span>${chev}</button>`).join('')}<button class="item add" data-act="manual">Add another course</button></div></div>`);
+  }
   S.found = null;
   open(`${bar3('<button class="tbtn" data-act="leave">Cancel</button>', 'Add a course', '<span></span>')}<div class="sheet"><form id="findf" class="search" role="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.500" cy="8.500" r="6"/><path d="M13 13l5 5"/></svg><input id="fq" type="search" enterkeyhint="search" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Course name or town" placeholder="Course name or town"><button id="fgo">Search</button></form><div id="fout"></div></div>`);
 }
@@ -506,15 +615,15 @@ const same = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
 function editCourse(c) { // c is a draft; nothing is stored until Save
   S.draft = c = JSON.parse(JSON.stringify(c)); const saved = courses().some(x => x.id === c.id);
   open(`<form id="cf">${bar3('<button type="button" class="tbtn" data-act="leave">Cancel</button>', saved ? 'Course' : 'New course', '<button class="tbtn strong">Save</button>')}<div class="sheet"><p id="cerr" role="alert"></p>
-  <div class="group"><label class="item" for="cn"><input id="cn" class="full" maxlength="80" autocomplete="off" aria-label="Course name" placeholder="Course name" value="${esc(c.name)}"></label></div>
+  <div class="group"><label class="item" for="cn"><input id="cn" class="full" maxlength="80" autocomplete="off" aria-label="Course name" placeholder="Course name" value="${esc(c.name)}"></label>${Cloud ? `<label class="item" for="cl"><input id="cl" class="full" maxlength="80" autocomplete="off" aria-label="Town and state" placeholder="Town, state" value="${esc(c.loc)}"></label>` : ''}</div>
   <h3>Tees</h3><div class="group">${c.tees?.length ? c.tees.map((t, i) => teeRow(t, `data-act="etee" data-v="${i}"`, same(t.name, c.tee))).join('') : `<label class="item" for="ct"><span class="grow"><b>Tees</b></span><input id="ct" class="inl" maxlength="30" autocomplete="off" placeholder="White" value="${esc(c.tee)}"></label>`}</div>
   <div class="group gap"><label class="item" for="cr"><span class="grow"><b>Course rating</b></span><input id="cr" class="inl" inputmode="decimal" maxlength="5" placeholder="71.2" value="${esc(c.rating)}"></label><label class="item" for="cs"><span class="grow"><b>Slope</b></span><input id="cs" class="inl" inputmode="numeric" maxlength="3" placeholder="125" value="${esc(c.slope)}"></label></div>
   <p class="foot2">${c.src ? `From <a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.src.split('/')[2].replace(/^www\./, ''))}</a>. Your scorecard has the final say.` : 'Both are printed on the scorecard.'}</p>
   <h3>Par <span id="cpt">${G.sum(c.pars)}</span></h3><div class="group pad2"><div class="pars">${c.pars.map((p, i) => `<button type="button" data-act="cpar" data-v="${i}" aria-label="Hole ${i + 1}, par ${p}"><small>${i + 1}</small><b>${p}</b></button>`).join('')}</div></div><p class="foot2">${c.noPars ? 'These are placeholders. ' : ''}Tap a hole to change its par.${saved ? '' : ` <button type="button" class="tlink" data-act="choles">Make it ${c.pars.length === 18 ? '9' : '18'} holes</button>`}</p></div></form>
-  ${saved ? `<div class="sheet"><h3>Something changed?</h3><form id="fixf" class="search plain"><input id="fx" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="What changed" placeholder="Hole 4 is now a par 5"><button id="fxgo">Update</button></form><p id="fxout" class="foot2" role="status">Leave it blank to check every number again.</p>
+  ${saved && Cloud ? `<div class="sheet"><div class="group"><button class="item del" data-act="delcourse" data-v="${esc(c.id)}">Remove course</button></div></div>` : saved ? `<div class="sheet"><h3>Something changed?</h3><form id="fixf" class="search plain"><input id="fx" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="What changed" placeholder="Hole 4 is now a par 5"><button id="fxgo">Update</button></form><p id="fxout" class="foot2" role="status">Leave it blank to check every number again.</p>
   <div class="group gap"><button class="item del" data-act="delcourse" data-v="${esc(c.id)}">Remove course</button></div></div>` : ''}`);
 }
-const readDraft = () => { const c = S.draft, n = id => { const v = $(id).value.trim().replace(',', '.'); return v === '' ? null : Number(v); }; c.name = $('#cn').value.trim(); if ($('#ct')) c.tee = $('#ct').value.trim(); c.rating = n('#cr'); c.slope = n('#cs'); return c; };
+const readDraft = () => { const c = S.draft, n = id => { const v = $(id).value.trim().replace(',', '.'); return v === '' ? null : Number(v); }; c.name = $('#cn').value.trim(); if ($('#cl') && $('#cl').value.trim() !== (c.loc || '')) { c.loc = $('#cl').value.trim(); delete c.lat; delete c.lon; } if ($('#ct')) c.tee = $('#ct').value.trim(); c.rating = n('#cr'); c.slope = n('#cs'); return c; };
 async function fix() {
   if (S.ctl) return S.ctl.abort();
   const q = $('#fx').value.trim() || 'Check every number against the current scorecard.', c = readDraft(), out = $('#fxout'), b = $('#fxgo'); b.textContent = 'Stop'; $('#fx').blur(); out.textContent = 'Searching';
@@ -564,7 +673,8 @@ const blank = () => ({ id: uid('c'), name: $('#fq')?.value.trim() || '', tee: ''
 // ---- Weather, looked up at the course: once at the first tee, again afterwards for the hours played
 const when = t => new Date(t).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 const RANK = w => !w ? 0 : w.typ ? 1 : w.fc ? 2 : 3;
-async function askWx(place, what, t) {
+async function askWx(place, what, t, c, from, to) {
+  if (Cloud) return Cloud.weather(c, from, to);
   S.ask ||= await S.asking; if (!S.ask) throw { code: 'not_granted' }; if (!S.web) throw { code: 'web_search_unavailable' };
   const on = new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), town = place.split(', ').slice(1).join(', ') || place;
   const d = await S.ask.json(`${what}
@@ -588,7 +698,7 @@ async function checkWx(id, kind) {
   const what = kind === 'start' ? `What is the weather at this golf course right now? It is ${when(Date.now())}.`
     : kind === 'after' ? `What was the weather actually like at this golf course during a round played from ${when(r.start)} to ${when(r.last)}? Prefer recorded observations over forecasts. Give the average temperature and average wind over those hours, and the heaviest rain that lasted.`
     : `What was the weather at this golf course on ${day(r.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, between about 9 AM and 3 PM? Prefer recorded observations. Give the average temperature and wind over those hours.`;
-  let w = null; try { w = await askWx(place(r), what, kind === 'start' ? Date.now() : kind === 'after' ? r.start : new Date(r.date + 'T12:00').getTime()); } catch (e) { if (OFF.includes(e?.code)) S.ask = null; }
+  let w = null; try { w = await askWx(place(r), what, kind === 'start' ? Date.now() : kind === 'after' ? r.start : new Date(r.date + 'T12:00').getTime(), courses().find(c => c.id === r.courseId) || { loc: r.loc }, ...(kind === 'start' ? [] : kind === 'after' ? [r.start, r.last] : [new Date(r.date + 'T09:00').getTime(), new Date(r.date + 'T15:00').getTime()])); } catch (e) { if (OFF.includes(e?.code)) S.ask = null; }
   const next = S.wxBusy[id] !== kind; delete S.wxBusy[id];
   const now = round(id); // it may have changed or gone while we were looking
   if (now) { if (w && now.weather?.src !== 'you' && (kind === 'start' || RANK(w) >= RANK(now.weather))) { if (kind === 'start') now.wxStart = w; now.weather = { ...w, src: kind === 'start' ? 'start' : 'after' }; } if (kind !== 'start') delete now.wxDue; if (w || kind !== 'start') put('rounds', now); }
@@ -602,11 +712,18 @@ const A = {
   find: v => { S.back = v === 's'; finder(); }, leave, manual: () => editCourse(blank()), course1: v => { S.back = true; editCourse(courses().find(c => c.id === v)); },
   how: () => open(`${bar3('<button class="tbtn" data-act="settings">Back</button>', 'How it works', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet how">${HOW}</div>`),
   etee: (v, el) => { const c = readDraft(), t = c.tees[v]; c.tee = t.name; $('#cr').value = t.rating ?? ''; $('#cs').value = t.slope ?? ''; press('etee', v); },
-  tees: v => { const [i, j] = v.split('.').map(Number), c = S.found[i], t = c.tees[j] || {}, n = { id: uid('c'), name: c.name, loc: c.loc, src: c.src, tees: c.tees, tee: t.name || '', rating: t.rating ?? null, slope: t.slope ?? null, pars: c.pars || DEF.slice(0, c.n), noPars: !c.pars };
+  tees: v => { const [i, j] = v.split('.').map(Number), c = S.found[i], t = c.tees[j] || {}, n = { id: c.id || uid('c'), ...(c.si ? { si: c.si, lat: c.lat, lon: c.lon } : {}), name: c.name, loc: c.loc, src: c.src, tees: c.tees, tee: t.name || '', rating: t.rating ?? null, slope: t.slope ?? null, pars: c.pars || DEF.slice(0, c.n), noPars: !c.pars };
     editCourse(n); if (c.pars && t.rating && t.slope) saveCourse(); }, // complete: one tap adds it. Otherwise the sheet stays open for the gaps
   cpar: (v, el) => { const p = S.draft.pars; p[v] = p[v] === 5 ? 3 : p[v] + 1; $('b', el).textContent = p[v]; el.setAttribute('aria-label', `Hole ${+v + 1}, par ${p[v]}`); $('#cpt').textContent = G.sum(p); },
   choles: () => { const c = readDraft(); c.pars = c.pars.length === 18 ? c.pars.slice(0, 9) : [...DEF]; c.rating = null; editCourse(c); },
-  settings, close: () => dlg.close(), finish: () => finish(), past: () => { S.editing = null; S.setup = { ...setup0('totals'), past: true }; S.forceSetup = true; go('play'); },
+  settings, lobby: () => lobby(), joincode: () => joinSheet(), phones: v => { S.setup.phones = v; setProfile({ phones: v }); render(); }, swap: () => { S.make = !S.make; const v = $('#ae').value; render(); $('#ae').value = v; },
+  share: async () => { const url = inviteUrl(); if (navigator.share) try { return await navigator.share({ title: 'Bay Hill Scramble', text: `Join my round at ${S.game.setup.course.name}`, url }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { $('#lerr').textContent = url; } },
+  lside: v => { const p = S.game.players.find(p => p.user_id === v), was = p.side; p.side = was ? 0 : 1; lobby(); Cloud.live.side(S.game.id, v, p.side).catch(e => { p.side = was; if ($('#lobby')) { lobby(); $('#lerr').textContent = why(e); } }); }, lfirst: v => { S.firstId = v; lobby(); },
+  lvlobby: () => { const id = S.lobby, stop = async () => { try { await Cloud.live.leave(id); setLobby(null); if (dlg.open) dlg.close(); render(); } catch (e) { if ($('#lerr')) $('#lerr').textContent = why(e); else toast(why(e)); } }; S.game && S.game.host === Cloud.uid && S.game.players.length > 1 ? ask('Call off this round?', 'Everyone who joined will be taken out.', [['Call it off', stop]]) : stop(); },
+  livego: async (v, el) => { const d = S.game; el.disabled = true; el.textContent = 'Starting'; try { await Cloud.live.start(d.id, d.setup.game === 'alt' ? d.players.some(p => p.user_id === S.firstId) ? S.firstId : d.host : null); } catch (e) { S.lobbyHtml = ''; if ($('#lobby')) { lobby(); $('#lerr').textContent = why(e); } } },
+  signout: () => Store.sync === 'saved' ? Cloud.leave() : ask('Some scores haven’t been sent yet', 'They stay on this phone and are sent the next time you sign in here.', [['Sign out', () => Cloud.leave()]]),
+  delme: () => ask('Delete your account?', 'Your rounds, stats and courses will be deleted for good.', [['Delete account', () => Cloud.remove().catch(e => toast(why(e)))]]),
+  close: () => dlg.close(), finish: () => finish(), past: () => { S.editing = null; S.setup = { ...setup0('totals'), past: true }; S.forceSetup = true; go('play'); },
   start: v => { S.setup = { ...setup0(), game: v }; go('play'); }, courses: () => courseList(),
   startfc: () => { S.setup = live() ? null : { ...setup0(), cid: courses().length ? fcCourse().id : 'new' }; go('play'); },
   fcrain: v => { S.fc.rain = v; S.fc.mine = wxKey(fcCourse()); press('fcrain', v); forecast(); wxNote(); }, 
@@ -617,7 +734,7 @@ const A = {
   hole: v => { if (dlg.open) dlg.close(); S.hole = +v; S.who = S.shot = null; render(true); },
   score: v => { const r = cur(), n = v === '' ? null : v === 'x' ? 'x' : Math.min(20, +v), id = r.game === 'best' ? S.who = $('.whos [aria-pressed=true]').dataset.v : 'me';
     setHole(h => { if (id === 'me') h.score = n; else h.o = { ...h.o, [id]: n === 'x' && h.o?.[id] === 'x' ? null : n }; }); },
-  who: v => { S.who = v; render(); }, shot: v => { S.shot = +v; render(); },
+  who: v => { const r = cur(); if (r.live && v !== 'me') return toast(`${nameOf(r, v)} scores on their own phone`); S.who = v; render(); }, shot: v => { S.shot = +v; render(); },
   by: v => { const h = cur().holes[S.hole], k = activeShot(h); if (k < 0) return toast('Tap a shot on the hole first'); S.shot = null; setHole(h => { const b = Array.from({ length: Math.max(k + 1, h.by?.length || 0) }, (_, j) => h.by?.[j] || null); b[k] = b[k] === v ? null : v; h.by = b; }); },
   game: v => { S.setup.game = v; render(); }, rules: v => rulesSheet(v), first: v => { S.setup.first = v; render(); }, mate: v => { const p = S.setup.picks; if (S.setup.game === 'alt') { S.setup.mate = S.setup.mate === v ? null : v; return render(); } if (p[v] != null) delete p[v]; else if (mates().filter(m => p[m.id] != null).length >= 4) return toast('Up to five players in a round'); else p[v] = 0; render(); }, side: v => { S.setup.picks[v] = S.setup.picks[v] ? 0 : 1; render(); }, net: () => { S.setup.net = !S.setup.net; render(); },
   newmate: v => { S.back = v === 's'; mateSheet(); }, editmate: v => { S.back = true; mateSheet(mates().find(m => m.id === v)); }, delmate: v => { setProfile({ mates: mates().filter(m => m.id !== v) }); leave(); render(); },
@@ -626,7 +743,7 @@ const A = {
   app: v => { const g = G.isGir(cur().holes[S.hole]); if (g && v !== 'hit') return toast('Your score and putts say you hit this green'); if (g === false && v === 'hit') return toast('Your score and putts say this green was missed in regulation'); if (g) return; setHole(h => h.app = h.app === v ? null : v); },
   edit: v => { const r = round(v); if (r.quick) return editQuick(r); S.editing = v; S.hole = 0; go('play'); },
   remove: v => { const r = round(v); del('rounds', v); go('rounds'); toast('Round deleted', () => { put('rounds', r); render(); }); },
-  discard: () => ask('Discard this round?', 'The holes you have scored so far will be deleted.', [['Discard round', () => { const r = cur(); del('rounds', r.id); S.editing = null; go('home'); toast('Round discarded', () => { put('rounds', r); render(); }); }]]),
+  discard: () => ask('Discard this round?', cur().live ? 'It will be removed from your phone. The other players keep theirs.' : 'The holes you have scored so far will be deleted.', [['Discard round', () => { const r = cur(); del('rounds', r.id); S.editing = null; go('home'); toast('Round discarded', () => { put('rounds', r); render(); }); }]]),
   wx: v => { S.wxId = v; S.wr = { temp: 70, wind: 0, rain: 'none', ...round(v).weather }; open(`${bar3('<button class="tbtn" data-act="close">Cancel</button>', 'Weather', '<button class="tbtn strong" data-act="wxsave">Save</button>')}<div class="sheet wx">${wxCtl('wr', S.wr)}<button class="btn full" data-act="wxagain" data-v="${esc(v)}">Look it up again</button></div>`); dlg.classList.add('short'); },
   wxsave: () => { const r = round(S.wxId), { temp, wind, rain } = S.wr; r.weather = { temp, wind, rain, src: 'you' }; delete r.wxDue; put('rounds', r); dlg.close(); render(); },
   wxagain: v => { dlg.close(); const r = round(v); if (r.weather?.src === 'you') { r.weather = r.wxStart ? { ...r.wxStart, src: 'start' } : null; put('rounds', r); } checkWx(v, r.start ? 'after' : 'day'); },
@@ -658,7 +775,7 @@ document.addEventListener('change', e => { const el = e.target, v = el.value;
   if (el.id === 'shcp') saveHcp(el);
   if (el.id === 'pdist') { el.blur(); setHole(h => h.dist = v || null); }
   if (el.id === 'notes') { clearTimeout(nt); saveNote(el); } else if (el.id === 'fccourse') { if (v === '+') { el.value = fcCourse().id || ''; finder(); } else { S.fc.cid = v; S.fc.mine = null; render(); } } else if (el.id === 'frange') { S.range = v; render(); } else if (el.id === 'fcourse') { S.fCourse = v; render(); } else if (el.id === 'fwx') { S.fWx = v; render(); } else if (el.id === 'goal') { setProfile({ goal: +v }); render(); } });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'setup') begin(); if (e.target.id === 'hcpf') { const n = $('#hh').value.trim().replace(',', '.'); if (n === '' || !(+n >= -10 && +n <= 54)) $('#hherr').textContent = 'Enter a number up to 54.'; else { $('#hh').blur(); setProfile({ startHcp: +n }); render(true); } } if (e.target.id === 'findf') find(); if (e.target.id === 'mf') saveMate(); if (e.target.id === 'welf') startUp(); if (e.target.id === 'cf') saveCourse(); if (e.target.id === 'fixf') fix(); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'setup') begin(); if (e.target.id === 'hcpf') { const n = $('#hh').value.trim().replace(',', '.'); if (n === '' || !(+n >= -10 && +n <= 54)) $('#hherr').textContent = 'Enter a number up to 54.'; else { $('#hh').blur(); setProfile({ startHcp: +n }); render(true); } } if (e.target.id === 'findf') find(); if (e.target.id === 'mf') saveMate(); if (e.target.id === 'authf') enter(); if (e.target.id === 'jf') join($('#jc').value); if (e.target.id === 'nmf') { const n = $('#nm').value.trim(), f = S.named; if (!n) $('#nmerr').textContent = 'Add your name.'; else { setProfile({ name: n }); S.named = null; f(); } } if (e.target.id === 'welf') startUp(); if (e.target.id === 'cf') saveCourse(); if (e.target.id === 'fixf') fix(); });
 
 // ---- Screen
 const NAV = [['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['play', 'Play', '<path d="M8 21V3l10 4-10 4M4 21h9"/>'], ['rounds', 'Rounds', '<path d="M5 4h14v16H5zM5 9h14M10 9v11"/>'], ['insights', 'Insights', '<path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/>']];
@@ -667,11 +784,12 @@ function render(top) {
   const v = view(), ae = document.activeElement, k = ae?.dataset?.k, id = ae?.id, note = Store.state === 'local' ? `<div class="note"><span>Not connected to your account, so rounds are kept in this browser only. Sign in to Claude to save them everywhere.</span></div>` : ['slow', 'lost'].includes(Store.state) ? `<div class="note"><span>Can’t reach your saved rounds right now. Anything you enter is kept on this device and sent when the connection returns.</span></div>` : '';
   $('#nav').innerHTML = NAV.map(([h, n, p]) => `<a href="#${h}" ${v === h || h === 'home' && v === 'expected' || h === 'rounds' && v.startsWith('round-') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}</a>`).join('');
   const up = v === 'expected' ? ['home', 'Home'] : v.startsWith('round-') ? ['rounds', 'Rounds'] : null; $('#back').innerHTML = up ? `<a href="#${up[0]}"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>${up[1]}</a>` : ''; document.body.classList.toggle('sub', !!up); document.body.classList.toggle('new', v === 'home' && Store.state !== 'loading' && fresh()); document.body.classList.toggle('lush', v === 'home' || v === 'expected');
+  if (Cloud && !Cloud.uid) { document.body.classList.add('new', 'lush'); main.innerHTML = signIn(); fitBars(); return; }
   if (Store.state === 'loading') return;
   document.body.classList.toggle('playing', v === 'play' && !S.forceSetup && !!cur()?.holes);
   const h = hist(); trendRows = nav(h);
   main.innerHTML = note + (v === 'home' ? fresh() ? welcome() : home() : v === 'expected' ? expected() : v === 'rounds' ? roundsView() : v === 'insights' ? insights() : v === 'play' ? S.forceSetup ? setupView() : playView() : detail(v.slice(6)));
-  forecast(); drawTrend(); fitBars();
+  forecast(); drawTrend(); fitBars(); liveTick();
   if (v.startsWith('round-')) { const x = round(v.slice(6)); if (x?.wxDue && !S.wxBusy[x.id] && !S.wxTried[x.id]) checkWx(x.id, 'after'); } // the app was closed before the second check finished
   if (['home', 'expected'].includes(v) && hist().base != null) wxFetch(fcCourse());
   if (top === true) { if (v === 'play' && !$('#toast button')) $('#toast').className = ''; scrollTo(0, 0); if (k === 'next' || k === 'prev' || !k) return main.focus({ preventScroll: true }); }
@@ -685,6 +803,8 @@ Store.onsync = x => $('#sync').textContent = x === 'stuck' ? 'Offline' : '';
 window.claude?.use?.('downloads').then(d => { S.downloads = d; if (view() === 'rounds') render(); }).catch(() => {});
 S.asking = Promise.resolve(window.claude?.use?.('sample')).then(async a => { S.web = !!(await a?.limits().catch(() => null))?.webSearch; return S.ask = a || null; }).catch(() => null);
 window.claude?.hot?.snapshot?.(() => ({ setup: S.setup, hole: S.hole, editing: S.editing, forceSetup: S.forceSetup, fc: S.fc, metric: S.metric, range: S.range }));
-const boot = d => { if (d?.demo) d = {}; Object.assign(S, d || {}); render(); Store.start(); };
+const boot = d => { if (d?.demo) d = {}; Object.assign(S, d || {}); render(); if (!Cloud || Cloud.uid) Store.start(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
+
+if (Cloud && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

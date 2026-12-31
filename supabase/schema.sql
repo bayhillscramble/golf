@@ -1,0 +1,140 @@
+-- Private data: one row per round, course or settings record. Only its owner can read or change it.
+create table public.docs (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('rounds', 'courses', 'settings')),
+  id text not null check (length(id) between 1 and 60),
+  data jsonb not null check (octet_length(data::text) < 60000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, kind, id)
+);
+alter table public.docs enable row level security;
+revoke all on public.docs from anon, authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+create policy "own rows" on public.docs for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Live rounds. Players read them; every change goes through the functions below.
+create table public.games (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  host uuid not null references auth.users on delete cascade,
+  status text not null default 'lobby' check (status in ('lobby', 'live')),
+  setup jsonb not null check (octet_length(setup::text) < 20000),
+  created_at timestamptz not null default now()
+);
+create index on public.games (host);
+create table public.players (
+  game_id uuid not null references public.games on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  name text not null check (length(name) between 1 and 24),
+  hcp numeric check (hcp between -10 and 54),
+  side smallint not null default 0 check (side in (0, 1)),
+  joined_at timestamptz not null default clock_timestamp(),
+  primary key (game_id, user_id)
+);
+create index on public.players (user_id);
+-- ball: the player's id when everyone plays their own ball, or 'team' when one ball is shared
+create table public.holes (
+  game_id uuid not null references public.games on delete cascade,
+  ball text not null,
+  hole smallint not null check (hole between 0 and 17),
+  data jsonb not null default '{}' check (octet_length(data::text) < 3000),
+  updated_at timestamptz not null default now(),
+  primary key (game_id, ball, hole)
+);
+
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+create function private.in_game(g uuid) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.players where game_id = g and user_id = (select auth.uid())) $$;
+revoke all on function private.in_game(uuid) from public, anon;
+grant execute on function private.in_game(uuid) to authenticated;
+
+alter table public.games enable row level security;
+alter table public.players enable row level security;
+alter table public.holes enable row level security;
+revoke all on public.games, public.players, public.holes from anon, authenticated;
+grant select on public.games, public.players, public.holes to authenticated;
+create policy "players read" on public.games for select to authenticated using (private.in_game(id));
+create policy "players read" on public.players for select to authenticated using (private.in_game(game_id));
+create policy "players read" on public.holes for select to authenticated using (private.in_game(game_id));
+
+create function public.create_game(setup jsonb, name text, hcp numeric) returns public.games
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); g public.games; c text; abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+begin
+  if me is null then raise exception 'signed_out'; end if;
+  if coalesce(setup->>'game', '') not in ('scramble', 'best', 'alt') then raise exception 'bad_game'; end if;
+  if (select count(*) from public.games x where x.host = me and x.created_at > now() - interval '1 day') >= 30 then raise exception 'too_many'; end if;
+  loop
+    select string_agg(substr(abc, 1 + (get_byte(b, i) % 31), 1), '') into c from (select extensions.gen_random_bytes(6) b) r, generate_series(0, 5) i;
+    exit when not exists (select 1 from public.games x where x.code = c);
+  end loop;
+  insert into public.games (code, host, setup) values (c, me, create_game.setup) returning * into g;
+  insert into public.players (game_id, user_id, name, hcp) values (g.id, me, left(trim(create_game.name), 24), create_game.hcp);
+  return g;
+end $$;
+
+create function public.join_game(code text, name text, hcp numeric) returns public.games
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); g public.games; n int;
+begin
+  if me is null then raise exception 'signed_out'; end if;
+  select * into g from public.games x where x.code = upper(trim(join_game.code)) and x.created_at > now() - interval '1 day' for update;
+  if not found then raise exception 'no_game'; end if;
+  if exists (select 1 from public.players p where p.game_id = g.id and p.user_id = me) then return g; end if;
+  if g.status <> 'lobby' then raise exception 'started'; end if;
+  select count(*) into n from public.players p where p.game_id = g.id;
+  if n >= (case when g.setup->>'game' = 'alt' then 2 else 5 end) then raise exception 'full'; end if;
+  insert into public.players (game_id, user_id, name, hcp) values (g.id, me, left(trim(join_game.name), 24), join_game.hcp);
+  return g;
+end $$;
+
+create function public.set_side(game uuid, player uuid, side int) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.games g where g.id = game and g.host = auth.uid() and g.status = 'lobby') then raise exception 'not_allowed'; end if;
+  update public.players p set side = set_side.side where p.game_id = game and p.user_id = player;
+end $$;
+
+create function public.start_game(game uuid, first uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.games g where g.id = game and g.host = auth.uid() and g.status = 'lobby' for update) then raise exception 'not_allowed'; end if;
+  if (select count(*) from public.players p where p.game_id = game) < 2 then raise exception 'need_players'; end if;
+  if first is not null and not exists (select 1 from public.players p where p.game_id = game and p.user_id = first) then raise exception 'not_allowed'; end if;
+  update public.games g set status = 'live', setup = g.setup || jsonb_build_object('first', first) where g.id = game;
+end $$;
+
+-- Leaving is only possible before the round starts. If the host leaves, the round is called off.
+create function public.leave_game(game uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.games g where g.id = game and g.host = auth.uid() and g.status = 'lobby';
+  delete from public.players p using public.games g where p.game_id = game and g.id = game and g.status = 'lobby' and p.user_id = auth.uid();
+end $$;
+
+-- Merge only the fields that changed, so two phones on the same hole don't undo each other
+create function public.put_hole(game uuid, hole int, patch jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare k text;
+begin
+  select case when g.setup->>'game' = 'best' then auth.uid()::text else 'team' end into k
+    from public.games g join public.players p on p.game_id = g.id and p.user_id = auth.uid()
+    where g.id = game and g.status = 'live' and g.created_at > now() - interval '7 days';
+  if k is null then raise exception 'not_allowed'; end if;
+  if jsonb_typeof(patch) is distinct from 'object' then raise exception 'bad_patch'; end if;
+  insert into public.holes as h (game_id, ball, hole, data) values (game, k, put_hole.hole, patch)
+    on conflict on constraint holes_pkey do update set data = h.data || excluded.data, updated_at = now();
+end $$;
+
+create function public.delete_me() returns void language sql security definer set search_path = '' as
+$$ delete from auth.users where id = auth.uid() $$;
+
+revoke all on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int),
+  public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() from public, anon;
+grant execute on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int),
+  public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() to authenticated;
+
+alter publication supabase_realtime add table public.docs, public.games, public.players, public.holes;
