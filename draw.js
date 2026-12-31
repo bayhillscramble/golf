@@ -2,7 +2,6 @@
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // The ball on the green screens
-const scene = () => '<img class="ball" src="ball.webp" alt="" width="560" height="560">';
 
 // Tap targets while playing (sel) and miss maps in insights (pct) share the same drawings.
 const zone = (act, z, name, sel, pct, shape, x, y, extra = '', K = 1) => {
