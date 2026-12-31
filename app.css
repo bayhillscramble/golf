@@ -325,14 +325,13 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 /* Real course photo under polished black glass */
 .gloss,.door .auth{color-scheme:dark;color:#fff;position:relative;isolation:isolate;overflow:hidden;background:#0c0e0f}
 .gloss{box-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 1px #ffffff14,0 14px 30px -12px #000a}
-.gloss::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--course,radial-gradient(120% 130% at 88% -10%,#69727a,#2a2f33 48%,#0e1011))}
+.gloss::before{content:"";position:absolute;inset:0;z-index:-2;background:url(card.jpg) 50% 50%/cover}
 .gloss::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b0d0ee0,#0b0d0e8c 55%,#0b0d0e66)}
 .fit .gloss::after{background:linear-gradient(#0b0d0ea6,#0b0d0e59 40%,#0b0d0ebf)}.resume.gloss::before{background:linear-gradient(#34393d,#101214)}.resume.gloss::after{content:none}
 .gloss small{color:#c3c9ce!important}
 .door,html:has(.door){background:#0b0d0e}.door .auth{display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px calc(env(safe-area-inset-bottom,0px) + 18px)}
-.shot{position:absolute;inset:0 0 auto;z-index:-1;height:64%;background:url(bayhill.jpg) 50% 50%/cover;-webkit-mask:linear-gradient(#000 52%,transparent);mask:linear-gradient(#000 52%,transparent)}.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b0d0e73,transparent 24%,#0b0d0e33 52%,#0b0d0ecc 88%)}
+.shot{position:absolute;inset:0 0 auto;z-index:-1;height:64%;background:url(door.jpg) 50% 50%/cover;-webkit-mask:linear-gradient(#000 52%,transparent);mask:linear-gradient(#000 52%,transparent)}.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b0d0e73,transparent 24%,#0b0d0e33 52%,#0b0d0ecc 88%)}
 .door .auth .mark{font-size:78px;line-height:.86;text-shadow:0 2px 24px #0007}.door .auth .mark svg{margin-bottom:12px}.door .auth h2{margin-top:22px;font-size:24px}.door .auth p{color:#d2d7da}.door .wf{margin:14px 0}
-.credit{font-size:13px;color:#a2a9ae;text-align:center;margin-top:6px}.auth .credit a{display:inline-block;padding:8px 0;color:inherit;text-underline-offset:3px;font-size:13px}
 .door .wf input{background:#ffffff14;border:1px solid #ffffff2e;box-shadow:inset 0 1px 3px #0006;color:#fff}.door .wf input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:inset 0 0 0 60px #2a2e32}
 .btn.go,.resume i{background:linear-gradient(light-dark(#3b4146,#fff),light-dark(#121416,#dfe3e6));color:var(--ongo);box-shadow:inset 0 1px 0 light-dark(#ffffff4d,#fff),0 0 0 .5px light-dark(#000,#ffffff40),0 8px 18px -8px light-dark(#15181a8c,#000a)}
 .resume i{color:#15181a}.resume{border-radius:18px}
@@ -346,4 +345,3 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 .fit{padding:16px;gap:14px}.fit .say.gloss{border-radius:24px;padding:18px 14px 12px}.fit .say h1{font-size:24px}.fit .gloss select{width:100%;margin-top:12px;color:#fff;background-color:#ffffff1a;box-shadow:inset 0 0 0 1px #ffffff26}.fit .gloss option{color:#15181a;background:#fff}
 .fit .facts{margin-bottom:14px}
 .fit h1 label{font:inherit}
-.door .auth:not(:has(.shot)){justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 56px);background:radial-gradient(120% 60% at 90% -8%,#59626a,#1f2326 46%,#0b0d0e)}.door .auth:not(:has(.shot)) h2{margin-top:40px}
