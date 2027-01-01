@@ -35,7 +35,8 @@ const Cloud = window.claude ? null : (() => {
   const row = (kind, id, v) => { (cache[kind] ||= {}); v ? cache[kind][id] = v : delete cache[kind][id]; keep(); };
   async function pull() {
     const L = []; for (let i = 0; ; i += 1000) { const { data, error } = await sb.from('docs').select('kind,id,data').order('kind').order('id').range(i, i + 999); if (error) { if (!ready) setTimeout(pull, 5000); return; } L.push(...data); if (data.length < 1000) break; }
-    if (!L.length) { const S = STARTERS.map(c => ({ kind: 'courses', id: c.id, data: c })), { error } = await sb.from('docs').upsert(S, { onConflict: 'user_id,kind,id', ignoreDuplicates: true }); if (!error) L.push(...S); }
+    const miss = STARTERS.filter(s => !L.some(r => r.kind === 'courses' && r.id === s.id)); // new people, and everyone when a course is added to the list
+    if (miss.length) { const S = miss.map(c => ({ kind: 'courses', id: c.id, data: c })), { error } = await sb.from('docs').upsert(S, { onConflict: 'user_id,kind,id', ignoreDuplicates: true }); if (!error) L.push(...S); }
     const now = Date.now(); KINDS.forEach(k => { const m = Object.fromEntries(L.filter(r => r.kind === k).map(r => [r.id, r.data])); for (const [id, v] of Object.entries(cache[k] || {})) if (now - (wrote[k + '/' + id] || 0) < 8000) m[id] = v; for (const id of Object.keys(m)) if (!cache[k]?.[id] && now - (wrote[k + '/' + id] || 0) < 8000) delete m[id]; cache[k] = m; }); // a save from this phone may be newer than the answer
     ready = true; keep(); fire();
   }

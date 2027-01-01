@@ -184,6 +184,7 @@ create table public.posts (
   marks smallint[] check (cardinality(marks) in (9, 18)),
   tag text check (tag in ('ace', 'eagle', 'best', 'expected', 'birdies')), -- what was worth calling out, with its number
   val numeric(4, 1),
+  more jsonb check (more is null or (jsonb_typeof(more) = 'object' and length(more::text) < 700)), -- pars, tees, putts, greens, fairways, penalties, weather
   created_at timestamptz not null default now(),
   unique (user_id, round)
 );
@@ -216,9 +217,9 @@ alter table public.hides enable row level security;
 revoke all on public.posts, public.cheers, public.reports, public.hides from anon, authenticated;
 
 create function public.club_feed(before timestamptz default null, lim int default 20)
-returns table (id uuid, name text, course text, score smallint, over smallint, holes smallint, game text, played date, marks smallint[], tag text, val numeric, created_at timestamptz, mine boolean, round text, cheers int, cheered boolean)
+returns table (id uuid, name text, course text, score smallint, over smallint, holes smallint, game text, played date, marks smallint[], tag text, val numeric, more jsonb, created_at timestamptz, mine boolean, round text, cheers int, cheered boolean)
 language sql stable security definer set search_path = '' as $$
-  select p.id, p.name, p.course, p.score, p.over, p.holes, p.game, p.played, p.marks, p.tag, p.val, p.created_at, p.user_id = auth.uid(), case when p.user_id = auth.uid() then p.round end,
+  select p.id, p.name, p.course, p.score, p.over, p.holes, p.game, p.played, p.marks, p.tag, p.val, p.more, p.created_at, p.user_id = auth.uid(), case when p.user_id = auth.uid() then p.round end,
     (select count(*)::int from public.cheers c where c.post_id = p.id), exists (select 1 from public.cheers c where c.post_id = p.id and c.user_id = auth.uid())
   from public.posts p
   where auth.uid() is not null and (club_feed.before is null or p.created_at < club_feed.before)
@@ -228,15 +229,15 @@ language sql stable security definer set search_path = '' as $$
 $$;
 create function public.club_mine() returns setof text language sql stable security definer set search_path = '' as
 $$ select p.round from public.posts p where p.user_id = auth.uid() $$;
-create function public.club_post(round text, name text, course text, score int, over int, holes int, game text, played date, marks int[], tag text, val numeric) returns void
+create function public.club_post(round text, name text, course text, score int, over int, holes int, game text, played date, marks int[], tag text, val numeric, more jsonb default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'signed_out'; end if;
   if (select count(*) from public.posts p where p.user_id = me and p.created_at > now() - interval '1 day' and p.round <> club_post.round) >= 10 then raise exception 'too_many'; end if;
-  insert into public.posts (user_id, round, name, course, score, over, holes, game, played, marks, tag, val)
-    values (me, club_post.round, left(trim(club_post.name), 24), left(trim(club_post.course), 60), club_post.score, club_post.over, club_post.holes, club_post.game, club_post.played, club_post.marks, club_post.tag, club_post.val)
-    on conflict on constraint posts_user_id_round_key do update set name = excluded.name, course = excluded.course, score = excluded.score, over = excluded.over, holes = excluded.holes, game = excluded.game, played = excluded.played, marks = excluded.marks, tag = excluded.tag, val = excluded.val;
+  insert into public.posts (user_id, round, name, course, score, over, holes, game, played, marks, tag, val, more)
+    values (me, club_post.round, left(trim(club_post.name), 24), left(trim(club_post.course), 60), club_post.score, club_post.over, club_post.holes, club_post.game, club_post.played, club_post.marks, club_post.tag, club_post.val, club_post.more)
+    on conflict on constraint posts_user_id_round_key do update set name = excluded.name, course = excluded.course, score = excluded.score, over = excluded.over, holes = excluded.holes, game = excluded.game, played = excluded.played, marks = excluded.marks, tag = excluded.tag, val = excluded.val, more = excluded.more;
 end $$;
 create function public.club_unpost(round text) returns void language sql security definer set search_path = '' as
 $$ delete from public.posts p where p.user_id = auth.uid() and p.round = club_unpost.round $$;
@@ -254,5 +255,5 @@ begin
   insert into public.reports (post_id, user_id) values (post, auth.uid()) on conflict do nothing;
   insert into public.hides (user_id, hidden) values (auth.uid(), them) on conflict do nothing;
 end $$;
-revoke all on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) from public, anon;
-grant execute on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) to authenticated;
+revoke all on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric, jsonb), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) from public, anon;
+grant execute on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric, jsonb), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) to authenticated;
