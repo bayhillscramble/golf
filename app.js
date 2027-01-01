@@ -454,6 +454,21 @@ function playView() {
   <div class="hfoot">${nextP ? `<button class="btn go" data-act="who" data-v="${esc(nextP.id)}" data-k="nextp">${nextP.id === 'me' ? 'Your score next' : nextP.id === 'foe' ? 'Their score next' : `${esc(nextP.name)}’s score next`}</button>` : last ? `<button class="btn go" data-act="finish" data-k="next">${done ? 'Save changes' : 'Finish round'}</button>` : `<button class="btn go" data-act="hole" data-v="${i + 1}" data-k="next">Next hole</button>`}</div></div>`;
   S.moved = mv ? mv.top + mv.sub : null; return html;
 }
+// A birdie or better gets a moment of its own on the way to the next hole
+const cheered = new Set();
+function bestBall(r, i) { // the lowest ball this phone scored on the hole, as [name, score]
+  const h = r.holes[i], balls = ownBall(r) && !r.live ? r.team.map(p => [p.id === 'me' ? '' : p.name, ballAt(h, p.id)]) : [['', h.score]];
+  return balls.filter(b => typeof b[1] === 'number').sort((a, b) => a[1] - b[1])[0];
+}
+function cheer(r, i) {
+  const h = r?.holes?.[i], ball = h && bestBall(r, i); if (!ball || ball[1] >= h.par) return;
+  const [name, score] = ball, key = [r.id, i, name, score].join(); if (cheered.has(key)) return; cheered.add(key);
+  const rings = score - h.par === -1 ? [50] : [46, 54], el = document.createElement('div');
+  el.id = 'cheer'; el.setAttribute('role', 'status');
+  el.innerHTML = `<svg viewBox="0 0 240 200" aria-hidden="true"><clipPath id="horizon"><path d="M0 0H240V150H0Z"/></clipPath><g clip-path="url(#horizon)"><circle class="disc" cx="120" cy="92" r="84"/></g><path class="water" d="M30 160H210M58 174H182M86 188H154"/><text x="120" y="92">${score}</text>${rings.map(q => `<circle class="ring1" cx="120" cy="92" r="${q}" pathLength="100"/>`).join('')}</svg><b>${scoreName(score, h.par)}</b><span>${name ? `${esc(name)}, h` : 'H'}ole ${holeNo(r, i)}</span>`;
+  el.addEventListener('click', () => el.remove()); setTimeout(() => el.remove(), 1860);
+  $('#cheer')?.remove(); document.body.append(el);
+}
 const PENS = { water: ['Water', 'Water'], ob: ['Out of bounds', 'OB'], lost: ['Lost ball', 'Lost ball'], unplay: ['Unplayable lie', 'Unplayable'], other: ['Other', 'Other'] };
 const pensOf = h => h.pen ? h.pens || { other: h.pen } : {}; // holes scored before penalties had a type
 const penAt = h => h.par === 3 ? 'app' : h.penAt || (h.tee && h.tee !== 'hit' ? 'tee' : h.app && h.app !== 'hit' ? 'app' : 'tee'); // which shot the penalty came from
@@ -536,6 +551,7 @@ function finish(force) {
   if (n < r.holesN && r.holesN === 18 && n === 9 && (f || b)) Object.assign(r, { holes: f ? r.holes.slice(0, 9) : r.holes.slice(9), nine: f ? 'front' : 'back', holesN: 9, rating: Math.round(r.rating * 5) / 10 });
   else if (n < r.holesN && !force) { const m = P.indexOf(false); return ask(`${r.holesN - n} hole${r.holesN - n === 1 ? ' has' : 's have'} no score`, oneBall(r) ? 'You can still finish. Your team’s stats will cover the holes you played.' : 'You can still finish. The holes you played count toward your stats, but the round won’t count toward your handicap or expected score.', [['Finish anyway', () => finish(true)], [`Go to hole ${m + 1 + (r.nine === 'back' ? 9 : 0)}`, () => { S.hole = m; render(); }]]); }
   r.par = G.sum(r.holes.map(h => h.par)); const was = r.status, after = was === 'live' && r.start && r.weather?.src !== 'you'; r.status = 'done'; if (after) r.wxDue = true; put('rounds', r); if (after) checkWx(r.id, 'after');
+  if (was === 'live') cheer(r, S.hole);
   S.editing = null; S.hole = 0; S.who = S.shot = null; go('round-' + r.id); if (was === 'done') { toast('Changes saved'); repost(r.id); } else autoPost(r.id);
 }
 
@@ -1117,7 +1133,7 @@ const A = {
   clubmore: async (v, el) => { el.disabled = true; try { const M = await Cloud.club.feed(CLUB.L.at(-1).created_at); CLUB.L.push(...M.filter(m => !CLUB.L.some(p => p.id === m.id))); CLUB.more = M.length === 30; clubShow(); } catch (e) { el.disabled = false; toast(why(e)); } },
   insby: v => { S.insBy = v; render(); scrollTo(0, 0); }, insr: v => { if (v) { S.insR = v; render(); } }, insof: v => { S.insBy = 'round'; S.insR = v; go('insights'); },
   metric: v => { S.metric = v; render(); }, heat: v => { S.heat = +v; $('#heat').outerHTML = heatCard(); $(`[data-k=heat${+v}]`)?.focus({ preventScroll: true }); }, units: v => { setProfile({ units: v }); press('units', v); render(); },
-  hole: v => { if (dlg.open) dlg.close(); S.hole = +v; S.who = S.shot = null; render(true); },
+  hole: v => { if (dlg.open) dlg.close(); const r = cur(), from = S.hole; S.hole = +v; S.who = S.shot = null; render(true); if (S.hole === from + 1) cheer(r, from); },
   score: v => { const r = cur(), n = v === '' ? null : v === 'x' ? 'x' : Math.min(20, +v); if (duel(r) && S.who === 'foe') return setHole(h => { h.foe = n; if (r.live) Cloud.live.send(r.live, absHole(r, S.hole), { score: n }, r.foes[0].id); }); const id = ownBall(r) ? S.who = $('.whos [aria-pressed=true]').dataset.v : 'me';
     setHole(h => { if (id === 'me') h.score = n; else { h.o = { ...h.o, [id]: n === 'x' && h.o?.[id] === 'x' ? null : n }; if (r.live) scoreFor(r, h, id, n); } }); },
   who: v => { S.who = v; render(); }, shot: v => { S.shot = +v; render(); },

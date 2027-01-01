@@ -647,3 +647,9 @@ html .hole.stroke .whos [aria-pressed=true]{box-shadow:inset 0 -3px 0 #14294a}ht
 html .door .auth .mark{display:flex;align-items:center;gap:16px}html .door .auth .mark img{flex:none;width:108px;height:108px;margin:-14px;clip-path:circle(36.7%);border-radius:0}
 html .door .auth.in .shot{height:46%}html .sc9 .c.c{justify-items:stretch}
 html .sc9 .c.c>*{place-items:center;padding-left:0}
+
+/* Birdie or better */
+#cheer{position:fixed;inset:0;z-index:60;display:grid;align-content:center;justify-items:center;gap:4px;background:#14294a;color:#fff;animation:cheer-out .36s cubic-bezier(.6,0,.8,.3) 1.5s forwards}#cheer svg{width:min(70vw,300px);margin-bottom:18px}#cheer b{font-size:38px;font-weight:650;letter-spacing:-.02em;line-height:1.15}#cheer span{font-size:17px;color:#c9d3e0}
+#cheer .disc{fill:#eec88d;animation:cheer-rise .55s cubic-bezier(.2,.8,.3,1) both}#cheer .water{fill:none;stroke:#e9b876;stroke-width:5;stroke-linecap:round}#cheer text{font:700 62px/1 var(--c);fill:#14294a;text-anchor:middle;dominant-baseline:central;animation:cheer-in .3s .25s both}#cheer b,#cheer>span{animation:cheer-in .35s .45s both}
+#cheer .ring1{fill:none;stroke:#b3261e;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;transform:rotate(-90deg);transform-origin:120px 92px;animation:cheer-draw .5s .45s cubic-bezier(.5,0,.2,1) both}
+@keyframes cheer-rise{from{transform:translateY(110px)}}@keyframes cheer-in{from{opacity:0}}@keyframes cheer-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}@keyframes cheer-out{to{transform:translateY(-100%)}}
