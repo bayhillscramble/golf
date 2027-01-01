@@ -34,7 +34,7 @@ create table public.players (
   primary key (game_id, user_id)
 );
 create index on public.players (user_id);
--- ball: the player's id when everyone plays their own ball, or 'team' when one ball is shared
+-- ball: the player's id when everyone plays their own ball, 'team' when one ball is shared, or 'team0' and 'team1' when two teams play
 create table public.holes (
   game_id uuid not null references public.games on delete cascade,
   ball text not null,
@@ -88,7 +88,7 @@ begin
   if g.status <> 'lobby' then raise exception 'started'; end if;
   select count(*) into n from public.players p where p.game_id = g.id;
   if n >= (case when g.setup->>'game' = 'alt' then 2 else 5 end) then raise exception 'full'; end if;
-  insert into public.players (game_id, user_id, name, hcp) values (g.id, me, left(trim(join_game.name), 24), join_game.hcp);
+  insert into public.players (game_id, user_id, name, hcp, side) values (g.id, me, left(trim(join_game.name), 24), join_game.hcp, case when g.setup->'vs' = 'true'::jsonb and n >= 2 then 1 else 0 end);
   return g;
 end $$;
 
@@ -99,9 +99,13 @@ begin
   update public.players p set side = set_side.side where p.game_id = game and p.user_id = player;
 end $$;
 
-create function public.set_tee(game uuid, tee text) returns void language plpgsql security definer set search_path = '' as $$
+-- Anyone in the round can set anyone's tees, for a week
+create function public.set_tee(game uuid, tee text, player uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
 begin
-  update public.players p set tee = left(trim(set_tee.tee), 30) where p.game_id = game and p.user_id = auth.uid();
+  if not exists (select 1 from public.players q join public.games g on g.id = q.game_id
+    where q.game_id = game and q.user_id = auth.uid() and g.created_at > now() - interval '7 days') then raise exception 'not_allowed'; end if;
+  update public.players p set tee = left(trim(set_tee.tee), 30) where p.game_id = game and p.user_id = coalesce(set_tee.player, auth.uid());
   if not found then raise exception 'not_allowed'; end if;
 end $$;
 
@@ -122,13 +126,17 @@ begin
   delete from public.players p using public.games g where p.game_id = game and g.id = game and g.status = 'lobby' and p.user_id = auth.uid();
 end $$;
 
--- Merge only the fields that changed, so two phones on the same hole don't undo each other
-create function public.put_hole(game uuid, hole int, patch jsonb) returns void
+-- Merge only the fields that changed, so two phones on the same hole don't undo each other. Anyone in the round can fix anyone's score
+create function public.put_hole(game uuid, hole int, patch jsonb, player uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare k text;
 begin
-  select case when g.setup->>'game' in ('best', 'stroke') then auth.uid()::text else 'team' end into k
+  -- your own ball, or your team's: in a scramble with two teams each side has its own
+  select case when g.setup->>'game' in ('best', 'stroke') then t.user_id::text
+              when g.setup->>'game' = 'scramble' and g.setup->'vs' = 'true'::jsonb then 'team' || (case when t.side = 0 then 0 else 1 end)
+              else 'team' end into k
     from public.games g join public.players p on p.game_id = g.id and p.user_id = auth.uid()
+    join public.players t on t.game_id = g.id and t.user_id = coalesce(put_hole.player, auth.uid())
     where g.id = game and g.status = 'live' and g.created_at > now() - interval '7 days';
   if k is null then raise exception 'not_allowed'; end if;
   if jsonb_typeof(patch) is distinct from 'object' then raise exception 'bad_patch'; end if;
@@ -139,10 +147,10 @@ end $$;
 create function public.delete_me() returns void language sql security definer set search_path = '' as
 $$ delete from auth.users where id = auth.uid() $$;
 
-revoke all on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int), public.set_tee(uuid, text),
-  public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() from public, anon;
-grant execute on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int), public.set_tee(uuid, text),
-  public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() to authenticated;
+revoke all on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int), public.set_tee(uuid, text, uuid),
+  public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb, uuid), public.delete_me() from public, anon;
+grant execute on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int), public.set_tee(uuid, text, uuid),
+  public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb, uuid), public.delete_me() to authenticated;
 
 alter publication supabase_realtime add table public.docs, public.games, public.players, public.holes;
 
@@ -175,6 +183,25 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 create policy "photos read" on storage.objects for select to authenticated using (bucket_id = 'photos' and private.photo_seen(name));
 create policy "photos add" on storage.objects for insert to authenticated with check (bucket_id = 'photos' and private.photo_mine(name));
 create policy "photos delete" on storage.objects for delete to authenticated using (bucket_id = 'photos' and private.photo_mine(name));
+
+-- Profile pictures: an animal ('a:3') or a small square photo. The others in a round can see them.
+create table public.pics (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  pic text not null check (length(pic) <= 30000 and (pic ~ '^a:[0-9]{1,2}$' or pic ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$')),
+  updated_at timestamptz not null default now()
+);
+alter table public.pics enable row level security;
+revoke all on public.pics from anon, authenticated;
+grant select, insert, update, delete on public.pics to authenticated;
+create policy "own picture" on public.pics for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create function public.pics_in(game uuid) returns table (user_id uuid, pic text)
+language sql stable security definer set search_path = '' as $$
+  select c.user_id, c.pic from public.pics c join public.players p on p.user_id = c.user_id
+  where p.game_id = pics_in.game and exists (select 1 from public.players q where q.game_id = pics_in.game and q.user_id = auth.uid())
+$$;
+revoke all on function public.pics_in(uuid) from public, anon;
+grant execute on function public.pics_in(uuid) to authenticated;
 
 -- Clubhouse: rounds people chose to post. Everyone signed in can see them, only through the functions below, which never give out an account's id.
 create table public.posts (
@@ -225,10 +252,11 @@ alter table public.hides enable row level security;
 revoke all on public.posts, public.cheers, public.reports, public.hides from anon, authenticated;
 
 create function public.club_feed(before timestamptz default null, lim int default 20)
-returns table (id uuid, name text, course text, score smallint, over smallint, holes smallint, game text, played date, marks smallint[], tag text, val numeric, more jsonb, created_at timestamptz, mine boolean, round text, cheers int, cheered boolean)
+returns table (id uuid, name text, course text, score smallint, over smallint, holes smallint, game text, played date, marks smallint[], tag text, val numeric, more jsonb, created_at timestamptz, mine boolean, round text, cheers int, cheered boolean, pic text)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.name, p.course, p.score, p.over, p.holes, p.game, p.played, p.marks, p.tag, p.val, p.more, p.created_at, p.user_id = auth.uid(), case when p.user_id = auth.uid() then p.round end,
-    (select count(*)::int from public.cheers c where c.post_id = p.id), exists (select 1 from public.cheers c where c.post_id = p.id and c.user_id = auth.uid())
+    (select count(*)::int from public.cheers c where c.post_id = p.id), exists (select 1 from public.cheers c where c.post_id = p.id and c.user_id = auth.uid()),
+    (select x.pic from public.pics x where x.user_id = p.user_id)
   from public.posts p
   where auth.uid() is not null and (club_feed.before is null or p.created_at < club_feed.before)
     and (p.user_id = auth.uid() or (not exists (select 1 from public.hides h where h.user_id = auth.uid() and h.hidden = p.user_id)

@@ -1,14 +1,49 @@
-// Opens the app without a signal: always tries the network first and falls back to the last copy
-const NAME = 'app-1';
+// Opens the app without a signal. The page is always asked for first; if it doesn't come in time,
+// that whole visit runs from the last copy kept on the phone, so old and new files never mix.
+const CACHE = 'app-2'; // a new name drops everything kept under the old one
+const PATIENCE = 4000;
+const fromCopy = new Set(); // visits that are running from the copy
+
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(clients.claim()));
-self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url), ours = u.origin === location.origin;
-  if (e.request.method !== 'GET' || !ours) return;
-  e.respondWith((async () => {
-    const c = await caches.open(NAME), kept = () => c.match(e.request, { ignoreSearch: true }), slow = new Promise(r => setTimeout(r, 4000));
-    const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; });
-    net.catch(() => {});
-    return await Promise.race([net.catch(() => null), slow]) || await kept() || net;
-  })());
+self.addEventListener('activate', (event) => event.waitUntil(Promise.all([clients.claim(), forgetOld()])));
+
+async function forgetOld() {
+  const names = await caches.keys();
+  await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
+}
+
+const kept = async (request) => (await caches.open(CACHE)).match(request, { ignoreSearch: true });
+
+async function fresh(request) {
+  const response = await fetch(request, { cache: 'no-cache' });
+  if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+  return response;
+}
+
+async function openPage(event) {
+  const network = fresh(event.request);
+  const late = new Promise((resolve) => setTimeout(resolve, PATIENCE));
+  const page = await Promise.race([network.catch(() => null), late]);
+  if (page) return page;
+  const copy = await kept(event.request);
+  if (!copy) return network;
+  fromCopy.add(event.resultingClientId);
+  return copy;
+}
+
+async function openFile(event) {
+  if (fromCopy.has(event.clientId)) return (await kept(event.request)) || fresh(event.request);
+  try {
+    return await fresh(event.request);
+  } catch (error) {
+    const copy = await kept(event.request);
+    if (copy) return copy;
+    throw error;
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const { method, mode, url } = event.request;
+  if (method !== 'GET' || new URL(url).origin !== location.origin) return;
+  event.respondWith(mode === 'navigate' ? openPage(event) : openFile(event));
 });

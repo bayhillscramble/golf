@@ -1,23 +1,42 @@
 # Bay Hill Scramble
 
-A golf scoring app for phones: solo, scramble, best ball and alternate shot, with expected scores and stats.
+A golf scoring app for phones: stroke play, scramble, best ball and alternate shot, alone or live with friends, with
+expected scores and insights. Live at https://bayhillscramble.github.io/golf/.
 
-Plain HTML, CSS and JavaScript with no build step.
+Plain HTML, CSS and JavaScript modules, with no build step. Pushing to `main` publishes the site.
 
-- `index.html`, `app.css`, `app.js`: the app
-- `golf.js`: scoring, handicap and game rules
-- `draw.js`: pictures and charts
-- `store.js`: saving on the phone first, then to the account
-- `cloud.js`: accounts, live rounds and weather on the public site (Supabase and Open-Meteo)
-- `starters.js`: the courses every new player starts with
-- `maps.js`: the real hole shapes, from OpenStreetMap; `photos.js`: photos of a hole
-- `fit.js`: checks every screen for text that spills, overlaps or is cut short
-- `supabase/schema.sql`: the database and its access rules
-- `sw.js`, `manifest.webmanifest`: opening without a signal, and the home screen icon
-- `supabase.js`: the Supabase library, unchanged
-- `test.js`, `shot.js`, `audit.js`, `sample.js`: tests, with made-up players (`bash run.sh <output folder>`)
-- `door.jpg`, `card.jpg`: course photos from Unsplash
-- `signin.js`: text sign-in, with stand-in replies
-- `live.js`: several phones in one live round, on the real database, with test accounts
+## Where things are
 
-No player data, passwords or private keys belong in this repository. It is public.
+| | |
+|---|---|
+| `index.html`, `css/app.css` | The page, and every style, grouped by screen |
+| `js/main.js` | Starts everything, in order |
+| `js/golf.js` | The model: handicaps, expected scores, strokes, match play. No page, no network |
+| `js/store.js` | Saves on the phone first, then to the account |
+| `js/state.js`, `js/actions.js`, `js/screen.js` | What is open, what each button does, and drawing the page |
+| `js/cloud/` | Accounts, saved rounds, live rounds, photos and the Clubhouse (Supabase), and weather (Open-Meteo) |
+| `js/data/` | The courses every player starts with, and their hole shapes |
+| the rest of `js/` | One file for each screen or feature, named after it |
+| `supabase/schema.sql` | The database, with its access rules |
+| `sw.js` | Opens the app without a signal |
+
+## Working on it
+
+Serve the folder with any static server, such as `npx serve`, and open it at phone width.
+
+```
+npm install
+npm test                       # everything that needs no account, about two minutes
+node tests/screens.test.js full setup   # only some screens, at one phone size
+npm run test:live -- scramble  # four phones in one live round, on the real database, with accounts it deletes
+npm run lint
+```
+
+A new module goes in the `modulepreload` list in `index.html`; `tests/files.test.js` checks.
+
+## Credits
+
+Typeface: Libre Franklin (`fonts/font-license.txt`). Animal pictures: see `img/animals-license.txt`. Hole shapes:
+© OpenStreetMap contributors. Weather: Open-Meteo.
+
+This repository is public: no player data, passwords or private keys belong in it.
