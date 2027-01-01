@@ -189,6 +189,7 @@ create table public.posts (
   unique (user_id, round)
 );
 create index on public.posts (created_at desc);
+create index on public.posts (round);
 create table public.cheers (
   post_id uuid not null references public.posts on delete cascade,
   user_id uuid not null references auth.users on delete cascade,
@@ -224,7 +225,10 @@ language sql stable security definer set search_path = '' as $$
   from public.posts p
   where auth.uid() is not null and (club_feed.before is null or p.created_at < club_feed.before)
     and (p.user_id = auth.uid() or (not exists (select 1 from public.hides h where h.user_id = auth.uid() and h.hidden = p.user_id)
-      and (select count(*) from public.reports r where r.post_id = p.id) < 3))
+      and (select count(*) from public.reports r where r.post_id = p.id) < 3
+      -- one ball, one card: when teammates all post the same live round, show yours, or else the first
+      and not (p.game in ('scramble', 'alt') and exists (select 1 from public.posts q where q.round = p.round and q.game = p.game and q.user_id <> p.user_id
+        and (q.user_id = auth.uid() or (q.created_at, q.id) < (p.created_at, p.id))))))
   order by p.created_at desc limit least(greatest(coalesce(lim, 20), 1), 50)
 $$;
 create function public.club_mine() returns setof text language sql stable security definer set search_path = '' as

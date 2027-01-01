@@ -152,25 +152,24 @@ const EG = [{ name: 'Alex', at: 'cbayhillcc', tag: 'best', marks: [0, 0, 1, -1, 
   { name: 'Jordan', at: 'cseaburyoc', tag: 'eagle', marks: [1, 0, 1, 0, -2, 1, 0, 2, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0], more: { tee: 'White', putts: 33, gir: [7, 18], fw: [8, 14], pen: 2, wx: { temp: 66, wind: 15, rain: 'none' } } },
   { name: 'Riley', at: 'cseaburydu', game: 'scramble', tag: 'birdies', val: 7, marks: [-1, 0, 0, -1, 0, -1, 0, 0, -1, 0, 1, -1, 0, 0, -1, 0, -1, 0], more: { tee: 'Blue', putts: 28, gir: [16, 18], pen: 0, wx: { temp: 71, wind: 6, rain: 'none' } } }]
   .map((p, i) => { const c = STARTERS.find(c => c.id === p.at), over = G.sum(p.marks); return { ...p, id: 'eg' + i, eg: true, holes: 18, course: c.name, score: G.sum(c.pars) + over, over, more: { ...p.more, pars: c.pars } }; });
-const clubAsk = () => { const x = everyRow(hist()).filter(canPost).at(-1); return x && !posted(x.r.id) ? `<button class="clubgo" data-act="post" data-v="${esc(x.r.id)}"><span><b>Post your last round</b><small>${x.t.score} at ${esc(shortC(x.r.course))}</small></span>${chev}</button>` : '<p class="clubno">Finish a round, then open it to post it here.</p>'; };
 function clubPicks() { // highlights first; recent rounds fill in when there are only a few
   const hot = CLUB.L.filter(p => p.tag || p.cheers >= 3).slice(0, 8), rest = CLUB.L.filter(p => !hot.includes(p)).slice(0, Math.max(0, 4 - hot.length)); return [...hot, ...rest];
 }
 function clubStrip() {
   if (!Cloud?.uid) return ''; const real = clubPicks(), L = real.length ? real : CLUB.got ? EG : [];
-  return `<div id="club"><div class="hd"><h2>Clubhouse</h2>${real.length ? '<a class="link" href="#club">See all</a>' : ''}</div>${L.length ? `<div class="posts ${L.length === 1 ? 'one' : ''}">${L.map(p => postCard(p)).join('')}</div>` : ''}${real.length ? '' : clubAsk()}</div>`;
+  return `<div id="club"><div class="hd"><h2>Clubhouse</h2>${real.length ? '<a class="link" href="#club">See all</a>' : ''}</div>${L.length ? `<div class="posts ${L.length === 1 ? 'one' : ''}">${L.map(p => postCard(p)).join('')}</div>` : ''}</div>`;
 }
 function clubView() {
-  const L = CLUB.L; return `<section class="band" id="clubv"><h1 class="mid">Clubhouse</h1>${L.length ? `<div class="feed">${L.map(p => postCard(p)).join('')}</div>${CLUB.more ? '<button class="btn wide" data-act="clubmore" style="margin-top:14px">Show more</button>' : ''}` : CLUB.got ? `<div class="feed">${clubAsk()}${EG.map(p => postCard(p)).join('')}</div>` : `<div class="none"><p>${CLUB.bad ? 'Can’t connect. Check your signal and try again.' : 'Opening the Clubhouse'}</p></div>`}</section>`;
+  const L = CLUB.L; return `<section class="band" id="clubv"><h1 class="mid">Clubhouse</h1>${L.length ? `<div class="feed">${L.map(p => postCard(p)).join('')}</div>${CLUB.more ? '<button class="btn wide" data-act="clubmore" style="margin-top:14px">Show more</button>' : ''}` : CLUB.got ? `<div class="feed">${EG.map(p => postCard(p)).join('')}</div>` : `<div class="none"><p>${CLUB.bad ? 'Can’t connect. Check your signal and try again.' : 'Opening the Clubhouse'}</p></div>`}</section>`;
 }
 function clubShow() { // swap in new posts without moving anything else
   const a = $('#club'), b = $('#clubv'), k = document.activeElement?.dataset?.k, put = (el, html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const x = $('.posts', el)?.scrollLeft; if (t.content.firstElementChild.outerHTML === el.outerHTML) return; el.replaceWith(t.content.firstElementChild); if (x) $('.posts').scrollLeft = x; };
   if (a) put(a, clubStrip()); if (b) put(b, clubView()); if (/^(cheer|post)/.test(k || '') && !dlg.open) $(`[data-k="${k}"]`)?.focus({ preventScroll: true });
 }
 async function clubPull(force) {
-  if (!Cloud?.uid || CLUB.busy || !force && Date.now() - CLUB.at < 20000) return; CLUB.busy = true; CLUB.at = Date.now();
+  if (!Cloud?.uid || !force && Date.now() - CLUB.at < 20000) return; if (CLUB.busy) { CLUB.again ||= !!force; return; } CLUB.busy = true; CLUB.at = Date.now();
   try { await clubTidy(); const [L, M] = await Promise.all([Cloud.club.feed(), Cloud.club.mine()]); Object.assign(CLUB, { L, mine: M, got: true, more: L.length === 30, bad: false }); clubKeep(); } catch { CLUB.bad = true; }
-  CLUB.busy = false; clubShow(); const b = $('#postb'); if (b) b.outerHTML = postBtn(b.dataset.v);
+  CLUB.busy = false; clubShow(); const b = $('#postb'); if (b) b.outerHTML = postBtn(b.dataset.v); if (CLUB.again) { CLUB.again = false; clubPull(true); }
 }
 const postBtn = id => `<button class="btn wide" id="postb" data-act="post" data-v="${esc(id)}">${posted(id) ? 'Posted to the Clubhouse' : 'Post to the Clubhouse'}</button>`;
 function postSheet(id) {
@@ -178,10 +177,23 @@ function postSheet(id) {
   open(`${bar3('<button class="tbtn" data-act="close">Close</button>', on ? 'Your post' : 'Post this round', '<span></span>')}<div class="sheet"><p class="foot2 mid">${on ? 'Everyone who uses the app can see this.' : 'Everyone who uses the app will see this and your first name. Your notes, photos and other rounds stay private.'}</p>${postFull(postOf(x))}<p class="foot2 mid" id="posterr" role="alert"></p>${on ? `<button class="btn wide" data-act="unpost" data-v="${esc(id)}">Take it down</button>` : `<button class="btn go wide" data-act="postgo" data-v="${esc(id)}">Post</button>`}</div>`);
 }
 // A posted round that is changed is posted again; one that is deleted is taken down once Undo has gone
-function repost(id) { if (posted(id)) { const x = everyRow(hist()).find(x => x.r.id === id); (canPost(x) ? Cloud.club.post(postOf(x)) : Cloud.club.unpost(id)).then(() => clubPull(true)).catch(() => {}); } }
+function repost(id) { if (Cloud?.uid && posted(id)) { const x = everyRow(hist()).find(x => x.r.id === id); (canPost(x) ? Cloud.club.post(postOf(x)) : Cloud.club.unpost(id)).then(() => clubPull(true)).catch(() => {}); } }
 const goneKey = () => 'golf.unpost.' + Cloud.uid;
 function dropPost(id) { if (!Cloud?.uid || !posted(id)) return; Cloud.save(goneKey(), [...Cloud.load(goneKey(), []), id]); setTimeout(() => clubPull(true), 6000); }
-async function clubTidy() { const L = Cloud.load(goneKey(), []); if (!L.length || Store.state === 'loading') return; for (const id of L) if (!round(id)) await Cloud.club.unpost(id); Cloud.save(goneKey(), null); }
+// Finished rounds post by themselves once someone has said yes. Without a signal they wait here and go up later
+const dueKey = () => 'golf.topost.' + Cloud.uid;
+function autoPost(id) {
+  if (!Cloud?.uid || !canPost(everyRow(hist()).find(x => x.r.id === id))) return; const on = profile().club; if (on === false) return;
+  const send = () => { Cloud.save(dueKey(), [...new Set([...Cloud.load(dueKey(), []), id])]); clubPull(true); }; if (on) return send();
+  setTimeout(() => { if (dlg.open || view() !== 'round-' + id) return; open(`<h2 class="mid">Share your rounds?</h2><p class="mid" style="margin:10px 0 18px">Rounds you finish will show in the Clubhouse. Everyone who uses the app can see your first name and scorecard. You can change this in Settings.</p><div class="acts"><button class="btn go" data-i="1">Share my rounds</button><button class="btn" data-i="0">Keep them private</button></div>`); dlg.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const yes = b.dataset.i === '1'; dlg.close(); setProfile({ club: yes }); if (yes) send(); }); }, 500);
+}
+async function clubPost() {
+  const L = Cloud.load(dueKey(), []); if (!L.length || Store.state === 'loading') return; const find = id => everyRow(hist()).find(x => x.r.id === id);
+  for (const id of L) { try { for (let sent = '', x; canPost(x = find(id)) && sent !== JSON.stringify(postOf(x)) && Cloud.load(dueKey(), []).includes(id);) { const p = postOf(x); sent = JSON.stringify(p); await Cloud.club.post(p); if (!posted(id)) CLUB.mine.push(id); } // again if the weather came in meanwhile
+      if (posted(id) && round(id)) toast('Posted to the Clubhouse', async () => { try { await Cloud.club.unpost(id); clubPull(true); } catch (e) { toast(why(e)); } }); } catch (e) { if (!e?.code || e.code === 'offline') throw e; }
+    Cloud.save(dueKey(), Cloud.load(dueKey(), []).filter(x => x !== id)); }
+}
+async function clubTidy() { await clubPost(); const L = Cloud.load(goneKey(), []); if (!L.length || Store.state === 'loading') return; for (const id of L) if (!round(id)) await Cloud.club.unpost(id); Cloud.save(goneKey(), null); }
 
 // ---- Trends
 const METRICS = {
@@ -480,7 +492,7 @@ function finish(force) {
   if (n < r.holesN && r.holesN === 18 && n === 9 && (f || b)) Object.assign(r, { holes: f ? r.holes.slice(0, 9) : r.holes.slice(9), nine: f ? 'front' : 'back', holesN: 9, rating: Math.round(r.rating * 5) / 10 });
   else if (n < r.holesN && !force) { const m = P.indexOf(false); return ask(`${r.holesN - n} hole${r.holesN - n === 1 ? ' has' : 's have'} no score`, oneBall(r) ? 'You can still finish. Your team’s stats will cover the holes you played.' : 'You can still finish. The holes you played count toward your stats, but the round won’t count toward your handicap or expected score.', [['Finish anyway', () => finish(true)], [`Go to hole ${m + 1 + (r.nine === 'back' ? 9 : 0)}`, () => { S.hole = m; render(); }]]); }
   r.par = G.sum(r.holes.map(h => h.par)); const was = r.status, after = was === 'live' && r.start && r.weather?.src !== 'you'; r.status = 'done'; if (after) r.wxDue = true; put('rounds', r); if (after) checkWx(r.id, 'after');
-  S.editing = null; S.hole = 0; S.who = S.shot = null; go('round-' + r.id); if (was === 'done') { toast('Changes saved'); repost(r.id); }
+  S.editing = null; S.hole = 0; S.who = S.shot = null; go('round-' + r.id); if (was === 'done') { toast('Changes saved'); repost(r.id); } else autoPost(r.id);
 }
 
 // ---- Team games: scramble and best ball
@@ -775,7 +787,8 @@ function settings() {
   <h3>Courses</h3>${courseItems()}
   <h3>Players</h3><div class="group">${mates().map(m => `<button class="item" data-act="editmate" data-v="${esc(m.id)}"><span class="grow"><b>${esc(m.name)}</b></span><span class="val">${m.hcp ?? ''}</span>${chev}</button>`).join('')}<button class="item add" data-act="newmate" data-v="s">Add someone else</button></div>
   <h3>Weather</h3>${seg('units', [['us', '°F and mph'], ['metric', '°C and km/h']], p.units || 'us', 'Units')}
-  ${Cloud ? `<h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(Cloud.email)}</span></div><button class="item add" data-act="signout">Log out</button><button class="item del" data-act="delme">Delete account</button></div>` : ''}
+  ${Cloud ? `<h3>Clubhouse</h3><div class="group"><button class="item" data-act="clubauto" role="switch" aria-checked="${!!p.club}"><span class="grow">Share rounds I finish</span><i class="sw"></i></button></div><p class="foot2">Everyone who uses the app can see them.</p>
+  <h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(Cloud.email)}</span></div><button class="item add" data-act="signout">Log out</button><button class="item del" data-act="delme">Delete account</button></div>` : ''}
   <h3>More</h3><div class="group"><button class="item" data-act="how"><span class="grow">How the numbers work</span>${chev}</button></div></div>`);
 }
 function saveHcp(el) {
@@ -913,6 +926,7 @@ async function checkWx(id, kind) {
   const now = round(id); // it may have changed or gone while we were looking
   if (now) { if (w && now.weather?.src !== 'you' && (kind === 'start' || RANK(w) >= RANK(now.weather))) { if (kind === 'start') now.wxStart = w; now.weather = { ...w, src: kind === 'start' ? 'start' : 'after' }; } if (kind !== 'start') delete now.wxDue; if (w || kind !== 'start') put('rounds', now); }
   if (next) return checkWx(id, 'after');
+  if (kind !== 'start') repost(id);
   refresh();
 }
 
@@ -941,6 +955,7 @@ const A = {
   wrrain: v => { S.wr.rain = v; press('wrrain', v); },
   mode: v => { S.setup.mode = v; render(); }, course: v => { S.setup.cid = v; S.setup.tee = ''; render(); }, nine: v => { S.setup.nine = v; render(); },
   tab: v => { S.tab = v; render(); },
+  clubauto: (v, el) => { const on = !profile().club; setProfile({ club: on }); el.setAttribute('aria-checked', on); if (!on) Cloud.save(dueKey(), null); },
   seepost: v => postOpen(v), post: v => postSheet(v), postgo: async (v, el) => { const x = everyRow(hist()).find(x => x.r.id === v); el.disabled = true; el.textContent = 'Posting'; try { await Cloud.club.post(postOf(x)); CLUB.mine.push(v); dlg.close(); toast('Posted to the Clubhouse'); clubPull(true); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); } catch (e) { if (el.isConnected) { el.disabled = false; el.textContent = 'Post'; $('#posterr').textContent = e.code === 'too_many' ? 'That’s ten posts today. Try again tomorrow.' : 'Can’t connect. Check your signal and try again.'; } } },
   unpost: async (v, el) => { el.disabled = true; try { await Cloud.club.unpost(v); CLUB.mine = CLUB.mine.filter(r => r !== v); CLUB.L = CLUB.L.filter(p => !(p.mine && p.round === v)); clubKeep(); if (dlg.open) dlg.close(); clubShow(); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); toast('Taken down'); } catch (e) { el.disabled = false; toast(why(e)); } },
   cheer: async v => { const p = CLUB.L.find(p => p.id === v); if (!p || p.mine) return; const set = on => { p.cheered = on; p.cheers += on ? 1 : -1; clubShow(); const b = $('#dlg .cheer'); if (b) b.outerHTML = cheerBtn(p); }, on = !p.cheered; set(on); try { await Cloud.club.cheer(v, on); clubKeep(); } catch (e) { set(!on); toast(why(e)); } },

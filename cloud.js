@@ -22,7 +22,7 @@ const Cloud = window.claude ? null : (() => {
   const said = e => TEXT[e.code] || (e.status === 429 ? TEXT.over_sms_send_rate_limit : e.status >= 400 && e.status < 500 ? 'That didn’t work. Check it and try again.' : 'Can’t connect. Check your signal and try again.');
   C.text = async phone => { const { error } = await sb.auth.signInWithOtp({ phone }).catch(error => ({ error })); if (error) return said(error); };
   C.code = async (phone, token) => { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }).catch(error => ({ error })); if (error) return said(error); };
-  const forget = () => ['golf.cache.', 'golf.lobby.', 'golf.club.'].forEach(k => save(k + uid, null));
+  const forget = () => ['golf.cache.', 'golf.lobby.', 'golf.club.', 'golf.topost.'].forEach(k => save(k + uid, null));
   C.leave = async () => { forget(); await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
   C.remove = async () => { await C.photos.clear(); await rpc('delete_me'); save('golf.pending.' + uid, null); save('golf.live.' + uid, null); await C.leave(); };
   if (!uid) return C;
