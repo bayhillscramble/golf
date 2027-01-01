@@ -50,18 +50,44 @@ function shotPad(kind, sel, K, o, pens, fly) {
 
 // Where shots finish, on the same picture as while playing: the share each way, biggest miss in red
 function missPad(kind, pct) {
-  const H = 216, tee = kind === 'tee', o = MAPS.plain[tee ? 2 : 0], v = tee ? viewTee(o, H) : viewGreen(o, H), miss = Object.entries(pct).filter(e => e[0] !== 'hit').sort((a, b) => b[1] - a[1])[0];
-  const Z = tee ? [['left', 'Left', 34, 100], ['hit', 'Fairway', 100, 100], ['right', 'Right', 166, 100], ['short', 'Short', 100, H - 28]] : [['long', 'Long', 100, 28], ['left', 'Left', 34, H / 2], ['hit', 'Green', 100, H / 2], ['right', 'Right', 166, H / 2], ['short', 'Short', 100, H - 28]];
+  const H = 156, tee = kind === 'tee', o = MAPS.plain[tee ? 2 : 0], v = tee ? viewTee(o, H) : viewGreen(o, H), miss = Object.entries(pct).filter(e => e[0] !== 'hit').sort((a, b) => b[1] - a[1])[0];
+  const Z = tee ? [['left', 'Left', 36, 62], ['hit', 'Fairway', 100, 62], ['right', 'Right', 164, 62], ['short', 'Short', 100, H - 27]] : [['long', 'Long', 100, 25], ['left', 'Left', 36, H / 2], ['hit', 'Green', 100, H / 2], ['right', 'Right', 164, H / 2], ['short', 'Short', 100, H - 25]];
   const say = `${tee ? 'Tee shots' : 'Shots at the green'}: ${Z.map(z => `${z[1].toLowerCase()} ${Math.round((pct[z[0]] || 0) * 100)}%`).join(', ')}`;
-  return `<svg class="pad real" viewBox="0 0 200 ${H}" role="img" aria-label="${say}"><rect width="200" height="${H}" class="lbg"/><g transform="${v.t}">${land(o, tee ? 1.500 : 1)}</g><rect width="200" height="${H}" fill="url(#sheen)"/>${Z.map(([z, n, x, y]) => `<g class="mz ${z === 'hit' ? 'ok' : miss?.[1] > .15 && miss[0] === z ? 'hot' : ''}"><rect x="${x - 29}" y="${y - 23}" width="58" height="46" rx="14"/><text x="${x}" y="${y - 1}" class="big">${Math.round((pct[z] || 0) * 100)}%</text><text x="${x}" y="${y + 16}">${n}</text></g>`).join('')}</svg>`;
+  return `<svg class="pad real" viewBox="0 0 200 ${H}" role="img" aria-label="${say}"><rect width="200" height="${H}" class="lbg"/><g transform="${v.t}">${land(o, tee ? 1.500 : 1)}</g><rect width="200" height="${H}" fill="url(#sheen)"/>${Z.map(([z, n, x, y]) => `<g class="mz ${z === 'hit' ? 'ok' : miss?.[1] > .15 && miss[0] === z ? 'hot' : ''}"><rect x="${x - 23}" y="${y - 18}" width="46" height="36" rx="10"/><text x="${x}" y="${y + .5}" class="big">${Math.round((pct[z] || 0) * 100)}%</text><text x="${x}" y="${y + 12}">${n}</text></g>`).join('')}</svg>`;
+}
+
+// A share as a ring, with a mark where a typical golfer sits
+const ring = (v, ref, label, sub) => `<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/>${v ? `<circle cx="50" cy="50" r="42" class="arc" pathLength="100" style="--v:${Math.min(99.99, v * 100).toFixed(2)}" transform="rotate(-90 50 50)"/>` : ''}${ref == null ? '' : `<g transform="rotate(${(ref * 360).toFixed(1)} 50 50)"><path d="M50 2v12" class="tw"/><path d="M50 1v14" class="tk"/></g>`}</svg><b>${v == null ? '–' : Math.round(v * 100) + '%'}</b><span>${label}</span><small>${sub}</small></div>`;
+// A whole split into parts. parts: [name, share, colour]
+function donut(parts, big, small) {
+  let at = 0; const live = parts.filter(p => p[1] > .004), gap = live.length > 1 ? .9 : 0;
+  return `<div class="donut"><div class="dring"><svg viewBox="0 0 160 160" role="img" aria-label="${parts.map(p => `${p[0]} ${Math.round(p[1] * 100)}%`).join(', ')}">${live.map(p => { const x = `<circle cx="80" cy="80" r="67" pathLength="100" stroke="${p[2]}" stroke-dasharray="${Math.max(.5, p[1] * 100 - gap).toFixed(2)} 100" stroke-dashoffset="${(-at - gap / 2).toFixed(2)}" transform="rotate(-90 80 80)"/>`; at += p[1] * 100; return x; }).join('')}</svg><p><b>${big}</b><span>${small}</span></p></div><ul>${parts.map(p => `<li style="--k:${p[2]}"><span>${p[0]}</span><b>${Math.round(p[1] * 100)}%</b></li>`).join('')}</ul></div>`;
+}
+// Columns from one baseline; below it when negative. items: {l, v, t, c}
+function columns(items) {
+  const up = Math.max(.001, ...items.map(x => x.v || 0)), dn = Math.max(0, ...items.map(x => -(x.v || 0))), k = 104 / (up + dn);
+  return `<div class="cols" style="--n:${items.length}">${items.map(x => `<div><span class="cu" style="height:${(up * k + 24).toFixed(0)}px"><b>${x.t}</b>${x.v > 0 ? `<i style="height:${Math.max(2, x.v * k).toFixed(1)}px;background:${x.c}"></i>` : ''}</span><span class="cd" style="height:${(dn * k).toFixed(0)}px">${x.v < 0 ? `<i style="height:${Math.max(2, -x.v * k).toFixed(1)}px;background:var(--good)"></i>` : ''}</span><small>${x.l}</small></div>`).join('')}</div>`;
+}
+
+// One round, hole by hole: shots against par so far, and the pace that was expected
+function runLine(v, pace, off) {
+  const W = 340, H = 190, L = 40, R = 46, T = 14, B = 26, n = v.length, all = [0, ...v, ...(pace == null ? [] : [pace])]; let a = Math.min(...all), b = Math.max(...all); const st = [1, 2, 5, 10, 20].find(s => (b - a) / s <= 4) || 40; a = Math.floor(a / st) * st; b = Math.max(a + st, Math.ceil(b / st) * st);
+  const X = i => L + i * (W - L - R) / n, Y = q => T + (b - q) / (b - a) * (H - T - B), f = q => q === 0 ? 'E' : (q > 0 ? '+' : '−') + Math.abs(q), P = [0, ...v].map((q, i) => `${X(i).toFixed(1)} ${Y(q).toFixed(1)}`).join('L'); let s = '';
+  for (let q = a; q <= b; q += st) s += `<line x1="${L}" x2="${W - R}" y1="${Y(q)}" y2="${Y(q)}" class="grid"/><text x="${L - 8}" y="${Y(q) + 4.5}" text-anchor="end">${f(q)}</text>`;
+  const e = v[n - 1]; return `<svg class="run" viewBox="0 0 ${W} ${H}" role="img" aria-label="Shots against par after each hole: ${v.map(f).join(', ')}"><defs><linearGradient id="wash2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1f4f91" stop-opacity=".2"/><stop offset="1" stop-color="#1f4f91" stop-opacity="0"/></linearGradient></defs>${s}<path d="M${P}L${X(n)} ${H - B}L${L} ${H - B}Z" fill="url(#wash2)"/>${pace == null ? '' : `<path class="ref" d="M${X(0)} ${Y(0)}L${X(n)} ${Y(pace)}"/>`}<path class="ln" d="M${P}"/><circle class="dot" cx="${X(n)}" cy="${Y(e)}" r="6"/><text class="end" x="${X(n) + 10}" y="${Y(e) + 5}">${f(e)}</text>${[...new Set(n > 9 ? [1, 6, 9, 12, n] : [1, 3, 6, n])].map(i => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${i + off}</text>`).join('')}</svg>`;
+}
+// Where a score fell against the range that was likely that day
+function gauge(v, exp, sd) {
+  const lo = Math.min(exp - 2 * sd, v - 1), hi = Math.max(exp + 2 * sd, v + 1), p = q => ((q - lo) / (hi - lo) * 100).toFixed(1);
+  return `<div class="gauge" role="img" aria-label="Scored ${v}, expected ${exp.toFixed(1)}, likely ${Math.round(exp - sd)} to ${Math.round(exp + sd)}"><div><i style="left:${p(exp - sd)}%;right:${(100 - p(exp + sd)).toFixed(1)}%"></i><u style="left:${p(exp)}%"></u><b style="left:${p(v)}%"></b></div></div>`;
 }
 
 // Score marks: circles under par, squares over, as on a paper card
 const mark = (s, par) => { const d = s - par; return `<span class="mk ${d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'dd' : ''}">${s}</span>`; };
 
-// One dot per round, one line. pts: {x label, v, ref, lo, hi, tip, id}
+// One dot per round, joined up. pts: {x label, v, ref, lo, hi, tip, id}
 function trend(svg, pts, o) {
-  const W = svg.clientWidth || 600, H = svg.clientHeight || 230, L = 38, R = 14, T = 14, B = 26;
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 230, L = 44, R = 14, T = 14, B = 26;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const all = pts.flatMap(p => [p.v, p.ref, p.lo, p.hi]).filter(v => v != null);
   let a = Math.min(...all), b = Math.max(...all); const step = [1, 2, 5, 10, 20].find(s => (b - a) / s <= 5) || 25;
@@ -72,7 +98,8 @@ function trend(svg, pts, o) {
   if (band.length > 1) s += `<path class="band" d="M${band.map(p => X(p.i) + ' ' + Y(p.hi)).join('L')}L${band.reverse().map(p => X(p.i) + ' ' + Y(p.lo)).join('L')}Z"/>`;
   const ref = pts.map((p, i) => ({ ...p, i })).filter(p => p.ref != null);
   if (ref.length > 1) s += `<path class="ref" d="M${ref.map(p => X(p.i) + ' ' + Y(p.ref)).join('L')}"/>`;
-  s += pts.map((p, i) => `<circle class="dot" data-i="${i}" cx="${X(i)}" cy="${Y(p.v)}" r="5"/>`).join('');
+  if (pts.length > 1) { const ln = pts.map((p, i) => X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('L'); s += `<defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1f4f91" stop-opacity=".2"/><stop offset="1" stop-color="#1f4f91" stop-opacity="0"/></linearGradient></defs>${band.length ? '' : `<path class="wash" d="M${ln}L${X(pts.length - 1)} ${H - B}L${X(0)} ${H - B}Z"/>`}<path class="ln" d="M${ln}"/>`; }
+  s += pts.map((p, i) => `<circle class="dot" data-i="${i}" cx="${X(i)}" cy="${Y(p.v)}" r="${i === pts.length - 1 ? 6 : 4}"/>`).join('');
   const n = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor((W - L) / 78))));
   pts.forEach((p, i) => { if ((pts.length - 1 - i) % n === 0) s += `<text x="${Math.min(W - R - 16, Math.max(L + 12, X(i)))}" y="${H - 6}" text-anchor="middle">${esc(p.x)}</text>`; });
   svg.innerHTML = s;

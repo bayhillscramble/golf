@@ -22,7 +22,7 @@ module.exports = async ({ mk, I, safe, errs, out }) => {
     const leave = async n => { for (let k = 0; k < 4; k++) { if (!await P.evaluate(() => !!document.querySelector('dialog[open]'))) return; await P.evaluate(() => [...document.querySelectorAll('dialog [data-act=close],dialog [data-act=leave]')][0]?.click()); await P.waitForTimeout(20); } errs.push(n + ': STUCK in pop-up'); };
     const sc = 'main button,main a,main [role=button],.top button,.top a', ds = 'dialog button,dialog a';
     for (const s of list) { await load(s); say(s.n, await P.evaluate(chk)); await P.screenshot({ path: `${out}/a-${s.n.replace(/\W+/g, '-')}.png` });
-      const acts = new Set(); for (const t of await targets(sc)) { const kind = t.a.replace(/^#round-.*/, '#round') + (['row', 'hole', 'by', 'who', 'shot', 'score', 'putts', 'tee', 'app'].includes(t.a) ? '' : t.t); if (acts.has(kind)) continue; acts.add(kind); await load(s); await tap(sc, t.i); await P.waitForTimeout(320); count++; const n = `${s.n} > ${t.t || t.a}`; say(n, await P.evaluate(chk));
+      const acts = new Set(); for (const t of await targets(sc)) { const kind = t.a.replace(/^#round-.*/, '#round') + (['row', 'heat', 'hole', 'by', 'who', 'shot', 'score', 'putts', 'tee', 'app'].includes(t.a) ? '' : t.t); if (acts.has(kind)) continue; acts.add(kind); await load(s); await tap(sc, t.i); await P.waitForTimeout(320); count++; const n = `${s.n} > ${t.t || t.a}`; say(n, await P.evaluate(chk));
         if (await P.evaluate(() => !!document.querySelector('dialog[open]')) && !seen.has('d' + t.a)) { seen.add('d' + t.a); await P.screenshot({ path: `${out}/a-pop-${t.a}.png` }); const D = await targets(ds), da = new Set(); for (const d of D) { if (da.has(d.a) && d.a) continue; da.add(d.a); await load(s); await tap(sc, t.i); await P.waitForTimeout(40); await tap(ds, d.i); await P.waitForTimeout(320); count++; say(`${n} > ${d.t}`, await P.evaluate(chk)); await leave(`${n} > ${d.t}`); say(`${n} > ${d.t} > left`, await P.evaluate(chk)); } }
         else await leave(n); } }
   };
@@ -31,6 +31,8 @@ module.exports = async ({ mk, I, safe, errs, out }) => {
     [{ n: 'home', url: u + 'home' }, { n: 'expected', url: u + 'expected' }, { n: 'home live', url: u + 'home', live: 'solo' }, { n: 'rounds', url: u + 'rounds' }],
     [{ n: 'setup solo', url: u + 'play' }, { n: 'setup scramble', url: u + 'play', do: G('scramble') }, { n: 'setup best', url: u + 'play', do: G('best') }, { n: 'setup alt', url: u + 'play', do: G('alt') }],
     [{ n: 'hole solo', url: u + 'play', live: 'solo' }, { n: 'hole scramble', url: u + 'play', live: 'scramble' }, { n: 'hole best', url: u + 'play', live: 'best' }, { n: 'hole alt', url: u + 'play', live: 'alt' }],
-    [{ n: 'round solo', url: u + 'round-RID' }, { n: 'round scramble', url: u + 'round-scr' }, { n: 'round best', url: u + 'round-bst' }, { n: 'round gone', url: u + 'round-zzz' }, ...['shots', 'misses', 'putting', 'trend', 'team'].map(t => ({ n: 'insights ' + t, url: u + 'insights', do: T(t) }))]
+    [{ n: 'round solo', url: u + 'round-RID' }, { n: 'round scramble', url: u + 'round-scr' }, { n: 'round best', url: u + 'round-bst' }, { n: 'round gone', url: u + 'round-zzz' }],
+    ['shots', 'misses'].map(t => ({ n: 'insights ' + t, url: u + 'insights', do: T(t) })), ['putting', 'trend', 'team'].map(t => ({ n: 'insights ' + t, url: u + 'insights', do: T(t) })),
+    ['RID', 'scr', 'bst'].map(t => ({ n: 'by round ' + t, url: u + 'round-' + t, do: ['[data-act=insof]'] }))
   ].map(run)); for (let i = errs.length; i--;) if (/^SecurityError/.test(errs[i])) errs.splice(i, 1); console.log('taps checked', count);
 };
