@@ -127,7 +127,7 @@ nav{left:0;right:0;max-width:480px;margin:auto}.wide{width:100%}
 .playing .holehd h1{font-size:44px}.playing .keys{margin-top:5px}.playing .keys button{min-height:54px;font-size:26px}.playing .keys.txt button{min-height:46px;font-size:14px}.playing h3{font-size:18px}.playing .pads h3{font-size:15px;min-height:0;margin-bottom:5px}.playing .strip button{height:48px}
 dialog{width:100%;max-width:480px;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 20px);padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog:has(#findf),dialog:has(#cf){height:calc(100dvh - env(safe-area-inset-top,0px) - 20px)}
-dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(60%)}}
+dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(28px);opacity:0}}
 .shead{display:flex;justify-content:space-between;align-items:center}.busy{margin-top:18px;font-weight:600}.hit{padding:14px 0;border-top:1px solid var(--line)}
 .tees{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.tees button{background:var(--soft);border-radius:12px;padding:10px 12px;text-align:left;min-height:56px;display:grid;line-height:1.3}
 .pars{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:8px 0}.pars button{background:var(--soft);border-radius:9px;min-height:50px;display:grid;justify-items:center;align-content:center;line-height:1.1}.pars small{font-size:13px;color:var(--mut)}.pars b{font:700 21px/1 var(--c)}
@@ -467,3 +467,5 @@ main h1.mid,main .band.mid h1{font-size:29px}.band h2{font-size:24px}.band h3{fo
 /* The front door: two buttons, then one short form */
 .doors{display:grid;gap:12px}.doors .mark{margin-bottom:22px}.doors p{margin:-10px 0 10px!important}.door .auth .btn.glass{min-height:56px;font-size:18px;color:#fff;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff66;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .door .auth.in h1{font-size:38px!important;letter-spacing:-.025em}.doorback{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;min-height:44px;padding:0 10px;display:flex;align-items:center;gap:8px;font-weight:600;color:#fff;text-shadow:0 1px 8px #0009}.doorback svg{width:10px;height:18px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}.door .wf input::placeholder{color:#ffffff8c}
+dialog.typing[open]{animation:seen .2s ease-out}@keyframes seen{from{opacity:0}}html:has(dialog[open]){overscroll-behavior:none}
+dialog form:has(>.bar3){margin-top:0}dialog input.codein.codein.codein{text-align:center;text-align-last:center}#jgo{min-height:56px;font-size:18px;margin-top:14px}#jerr:empty{display:none}
