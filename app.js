@@ -23,7 +23,10 @@ const temp = t => metric() ? Math.round((t - 32) / 1.8) + '°C' : Math.round(t) 
 const wxText = w => w ? `${temp(w.temp ?? 70)}, ${(w.wind ?? 0) < 3 ? 'calm' : wind(w.wind) + ' wind'}${w.rain === 'light' ? ', light rain' : w.rain === 'heavy' ? ', heavy rain' : ''}` : '';
 const versus = x => x.vs == null ? '' : Math.abs(x.vs) < .5 ? 'As expected' : `<span class="${x.vs < 0 ? 'up' : 'dn'}">${Math.abs(x.vs).toFixed(1)} ${x.vs < 0 ? 'better' : 'worse'}</span>`;
 const seg = (act, opts, cur, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" data-k="${act}${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
-const toast = (t, undo) => { const el = $('#toast'); el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button>Undo</button>' : ''}`; el.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => el.className = '', undo ? 7000 : 2000); if (undo) $('button', el).onclick = () => { el.className = ''; undo(); }; };
+const hush = () => { clearTimeout(toast.t); $('#toast').className = ''; };
+const toast = (t, undo) => { const el = $('#toast'), ms = undo ? 5000 : 2000; el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button>Undo</button>' : ''}`; el.className = 'on'; clearTimeout(toast.t); toast.at = Date.now(); toast.end = toast.at + ms; toast.t = setTimeout(hush, ms); if (undo) $('button', el).onclick = () => { hush(); undo(); }; };
+// A message belongs to the page it appeared on, and never outlives its time if the phone was asleep
+addEventListener('hashchange', () => { if (Date.now() - (toast.at || 0) > 400) hush(); }); for (const e of ['visibilitychange', 'pageshow']) addEventListener(e, () => { if (Date.now() > (toast.end || 0)) hush(); }, true);
 
 // ---- Weather controls shared by the forecast and round setup
 const wxCtl = (p, w) => `<div><span class="lab"><label for="${p}wind">Wind</label><output id="${p}windo">${wind(w.wind)}</output></span><input type="range" id="${p}wind" data-wx="${p}" min="0" max="35" value="${w.wind}"></div>
@@ -934,7 +937,7 @@ function render(top) {
   forecast(); drawTrend(); fitBars(); liveTick(); fillPhotos(); if (v === 'play') Photos.pull();
   if (v.startsWith('round-')) { const x = round(v.slice(6)); if (x?.wxDue && !S.wxBusy[x.id] && !S.wxTried[x.id]) checkWx(x.id, 'after'); } // the app was closed before the second check finished
   if ((v === 'expected' || $('#hexp')) && hist().base != null) wxFetch(fcCourse());
-  if (top === true) { if (v === 'play' && !$('#toast button')) $('#toast').className = ''; if (S.y != null) S.y = 0; scrollTo(0, 0); if (k === 'next' || k === 'prev' || !k) return main.focus({ preventScroll: true }); }
+  if (top === true) { if (v === 'play' && !$('#toast button') && Date.now() - (toast.at || 0) > 400) hush(); if (S.y != null) S.y = 0; scrollTo(0, 0); if (k === 'next' || k === 'prev' || !k) return main.focus({ preventScroll: true }); }
   const back = k ? $(`[data-k="${CSS.escape(k)}"]`, main) : id && main.contains(document.getElementById(id)) ? document.getElementById(id) : null; back?.focus({ preventScroll: true });
 }
 addEventListener('hashchange', () => { if (view() !== 'play') { S.forceSetup = false; if (S.editing && round(S.editing)?.status === 'done') S.editing = null; } if (dlg.open) dlg.close(); render(true); });
