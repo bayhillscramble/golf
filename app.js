@@ -82,7 +82,7 @@ function wxSheet() {
 const courseHcp = (hcp, x, n, par) => hcp == null || !x.rating || !x.slope ? null : Math.round(hcp * n / 18 * x.slope / 113 + x.rating - par);
 const fresh = () => { const p = profile(); return !p.seen && !p.name && p.startHcp == null && !rounds().length; };
 function welcome() {
-  return `<section class="auth"><form id="welf" novalidate><h1>Your details</h1><p>Your handicap shows how each round compares.</p><div class="group soft"><label class="item" for="wn">First name<input id="wn" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Required"></label><label class="item" for="wh">Handicap<input id="wh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Optional"></label></div><p id="welerr" role="alert"></p><button class="btn go">Continue</button></form></section>`;
+  return `<section class="auth"><h1 class="mid">Your details</h1><form id="welf" novalidate><p>Your handicap shows how each round compares.</p><div class="group soft"><label class="item" for="wn">First name<input id="wn" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Required"></label><label class="item" for="wh">Handicap<input id="wh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Optional"></label></div><p id="welerr" role="alert"></p><button class="btn go">Continue</button></form></section>`;
 }
 function startUp() {
   const v = $('#wh').value.trim().replace(',', '.').replace(/^\+/, '-'), n = v === '' ? null : Number(v); if (n != null && !(n >= -10 && n <= 54)) return void ($('#welerr').textContent = 'A handicap is a number up to 54.');
@@ -98,7 +98,7 @@ function home() { // the front page: start, continue, or go anywhere
     : S.lobby ? `<a class="resume gloss" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>` : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries({ solo: 'Solo', ...GAMES }).map(([k, l]) => `<button data-act="start" data-v="${k}"><b>${l}</b><small>${{ solo: 'Just your own score', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`).join('')}</div></div>${Cloud ? '<button class="btn joinb" data-act="joincode">Join a friend’s round</button>' : ''}`}
   <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : f1(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? last.t && !last.t.complete ? `${last.t.n} hole${last.t.n === 1 ? '' : 's'}, ${day(last.r.date)}` : day(last.r.date) : 'None yet')}${tile('courses', 'Courses', cs.length, cs.length ? 'View or add' : 'Add your first')}</div>
   ${(m => m ? `<div><div class="hd"><h2>Photos</h2></div>${m}</div>` : '')(reel(Photos.all().slice(0, 12), 'all'))}
-  ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="link" href="#rounds">See all</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}${Cloud ? `<div class="group soft homeend"><button class="item" data-act="tell"><span class="grow"><b>Share this app</b></span>${chev}</button></div>` : ''}</section>`;
+  ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="link" href="#rounds">See all</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}</section>`;
 }
 function expected() {
   const h = hist(), done = nav(h), L = live(), resume = L && `Continue ${L.game ? GAMES[L.game].toLowerCase() : 'round'}, hole ${Math.max(0, L.holes.findIndex(q => q.score == null)) + 1 + (L.nine === 'back' ? 9 : 0)}`;
@@ -452,7 +452,7 @@ function shotPicker(r, h) {
   const K = G.strokeKinds(h), n = K.length, on = activeShot(h), u = G.shotsUsed([r]), last = h.score != null && on === n - 1;
   const q = on < 0 ? 'Every shot is in' : last ? 'Who holed it?' : `Whose ${h.par === 3 && K[on] === 'tee' ? 'tee shot' : K[on] === 'mid' ? 'second shot' : KIND[K[on]].toLowerCase()} did you use?`;
   return `<div class="spick"><h3>${q}</h3>${strip(r, h, h.by, on)}
-  <div class="team" style="--n:${r.team.length}">${r.team.map(p => { const x = u[p.id] || { n: 0, tee: 0 }; return `<button data-act="by" data-v="${esc(p.id)}" data-k="by${esc(p.id)}" aria-pressed="${on >= 0 && h.by?.[on] === p.id}">${av(r, p.id, 'lg')}<b>${esc(p.name.split(' ')[0])}</b><small>${r.drives ? x.tee > r.drives ? `${x.tee} drives` : `${x.tee} of ${r.drives} drives` : `${x.n} shot${x.n === 1 ? '' : 's'}`}</small></button>`; }).join('')}</div></div>`;
+  <div class="team" style="--n:${r.team.length}">${r.team.map(p => { const x = u[p.id] || { n: 0, tee: 0 }; return `<button data-act="by" data-v="${esc(p.id)}" data-k="by${esc(p.id)}" aria-pressed="${on >= 0 && h.by?.[on] === p.id}">${av(r, p.id, 'lg')}<b>${esc(p.name.split(' ')[0])}</b><small>${r.drives ? x.tee > r.drives ? `${x.tee} drives` : `${x.tee} of ${r.drives}` : `${x.n} shot${x.n === 1 ? '' : 's'}`}</small></button>`; }).join('')}</div></div>`;
 }
 function carried(r) { // the round's shots, by player
   const u = G.shotsUsed([r]), N = G.sum(Object.values(u).map(x => x.n)); if (!N) return '';
@@ -616,8 +616,9 @@ function signIn() {
   const page = (id, h, p, body, go, swap) => `<section class="auth"><div class="shot"></div><form id="${id}" novalidate><h1 class="mark">Bay Hill<br>Scramble</h1><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}<div class="wf">${body}</div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${go}</button>${swap}</form></section>`;
   if (Cloud.texts) return S.texted ? page('codef', 'Enter your code', `Sent to ${esc(niceNo(S.texted))}`, '<label for="ac">Code<input id="ac" class="otp" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"></label>', 'Sign in', '<button type="button" class="swap" data-act="resend">Send a new code</button><button type="button" class="swap" data-act="renumber">Use a different number</button>')
     : page('phonef', 'Sign in', Cloud.load('golf.join', null) ? 'Then you’ll join the round.' : '', `<label for="at">Mobile number<input id="at" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" value="${esc(S.typed)}"></label>`, 'Text me a code', '');
-  const make = S.make ??= !Cloud.load('golf.known', false), inv = Cloud.load('golf.join', null);
-  return page('authf', make ? 'Create account' : 'Sign in', inv ? 'Then you’ll join the round.' : '', `<label for="ae">Email<input id="ae" type="email" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label for="ap">Password<input id="ap" type="password" maxlength="72" autocomplete="${make ? 'new-password' : 'current-password'}"></label>`, make ? 'Create account' : 'Sign in', `<button type="button" class="swap" data-act="swap">${make ? 'I already have an account' : 'Create an account'}</button>`);
+  const inv = Cloud.load('golf.join', null), make = S.door === 'new';
+  if (!S.door) return `<section class="auth"><div class="shot"></div><div class="doors"><h1 class="mark">Bay Hill<br>Scramble</h1>${inv ? '<p>You’re invited to a round.</p>' : ''}<button class="btn go" data-act="door" data-v="new">Create account</button><button class="btn glass" data-act="door" data-v="in">Log in</button></div></section>`;
+  return `<section class="auth in"><div class="shot"></div><button type="button" class="doorback" data-act="door" data-v=""><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>Back</button><form id="authf" novalidate><h1>${make ? 'Create account' : 'Log in'}</h1><div class="wf"><label for="ae">Email<input id="ae" type="email" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(S.typedE || '')}"></label><label for="ap">Password<input id="ap" type="password" maxlength="72" ${make ? 'placeholder="At least 8 characters" ' : ''}autocomplete="${make ? 'new-password' : 'current-password'}"></label></div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${make ? 'Create account' : 'Log in'}</button></form></section>`;
 }
 const working = async (label, f) => { const b = $('#ago'), t = b.textContent; $('#welerr').textContent = ''; b.disabled = true; b.textContent = label; const bad = await f(); if (b.isConnected) { b.disabled = false; b.textContent = t; } if (bad && $('#welerr')) $('#welerr').textContent = bad; return !bad; };
 async function sendCode() {
@@ -630,8 +631,8 @@ async function useCode() {
 }
 async function enter() {
   const e = $('#ae').value.trim(), p = $('#ap').value, say = t => { $('#welerr').textContent = t; }, b = $('#ago'), t = b.textContent;
-  if (!/^\S+@\S+\.\S+$/.test(e)) return say('Enter your email address.'); if (S.make ? p.length < 8 : !p) return say(S.make ? 'Use at least 8 characters for your password.' : 'Enter your password.');
-  say(''); b.disabled = true; b.textContent = 'One moment'; const bad = await Cloud.enter(S.make, e, p); if (!bad) { Cloud.save('golf.known', true); return location.reload(); } b.disabled = false; b.textContent = t; say(bad);
+  if (!/^\S+@\S+\.\S+$/.test(e)) return say('Enter your email address.'); const make = S.door === 'new'; if (make ? p.length < 8 : !p) return say(make ? 'Use at least 8 characters for your password.' : 'Enter your password.');
+  say(''); b.disabled = true; b.textContent = 'One moment'; const bad = await Cloud.enter(make, e, p); if (!bad) { Cloud.save('golf.known', true); return location.reload(); } b.disabled = false; b.textContent = t; say(bad);
 }
 
 // ---- Dialogs
@@ -645,22 +646,21 @@ const teeRow = (t, a, on) => `<button type="button" class="item" ${a} ${on == nu
 const leave = () => { if (S.back) { S.back = false; S.list ? courseList() : settings(); } else dlg.close(); };
 const courseItems = () => `<div class="group">${courses().map(c => `<button class="item" data-act="course1" data-v="${esc(c.id)}">${dot(c.tee)}<span class="grow"><b>${esc(c.name)}</b><small>${c.tee ? esc(c.tee) + ' tees' : 'No tees set'}${c.guessed ? ', needs a rating' : ''}</small></span>${chev}</button>`).join('')}<button class="item add" data-act="find" data-v="s">Add a course</button></div>`;
 function courseList() { open(`${bar3('<span></span>', 'Courses', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">${courseItems()}</div>`); if (courses().length < 7) dlg.classList.add('short'); S.list = true; }
-async function tell() { const url = location.origin + location.pathname; if (navigator.share) try { return await navigator.share({ title: 'Bay Hill Scramble', text: 'Keep score with me on Bay Hill Scramble', url }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } }
 function settings() {
   S.list = false;
   const p = profile(), cs = courses();
   open(`${bar3('<span></span>', 'Settings', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">
-  <div class="group"><label class="item" for="sname"><span class="grow"><b>Name</b></span><input id="sname" class="inl" style="width:180px" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Add" value="${esc(p.name)}"></label><label class="item" for="shcp"><span class="grow"><b>Handicap</b></span><input id="shcp" class="inl" inputmode="decimal" maxlength="5" placeholder="Add" value="${esc(p.startHcp)}"></label></div><p id="seterr" class="foot2" role="alert">Your starting point. Your own rounds take over as you play.</p>
+  <div class="group"><label class="item" for="sname"><span class="grow"><b>Name</b></span><input id="sname" class="inl" style="width:180px" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Add" value="${esc(p.name)}"></label><label class="item" for="shcp"><span class="grow"><b>Handicap</b></span><input id="shcp" class="inl" inputmode="decimal" maxlength="5" placeholder="Add" value="${esc(p.startHcp)}"></label></div><p id="seterr" class="foot2" role="alert">Used until you have rounds of your own.</p>
   <h3>Courses</h3>${courseItems()}
   <h3>Players</h3><div class="group">${mates().map(m => `<button class="item" data-act="editmate" data-v="${esc(m.id)}"><span class="grow"><b>${esc(m.name)}</b></span><span class="val">${m.hcp ?? ''}</span>${chev}</button>`).join('')}<button class="item add" data-act="newmate" data-v="s">Add someone else</button></div>
   <h3>Weather</h3>${seg('units', [['us', '°F and mph'], ['metric', '°C and km/h']], p.units || 'us', 'Units')}
-  ${Cloud ? `<h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(Cloud.email)}</span></div><button class="item" data-act="signout"><span class="grow">Sign out</span></button><button class="item del" data-act="delme">Delete account</button></div>` : ''}
-  <h3>More</h3><div class="group">${Cloud ? `<button class="item" data-act="tell"><span class="grow">Share this app</span>${chev}</button>` : ''}<button class="item" data-act="how"><span class="grow">How the numbers work</span>${chev}</button></div></div>`);
+  ${Cloud ? `<h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(Cloud.email)}</span></div><button class="item add" data-act="signout">Log out</button><button class="item del" data-act="delme">Delete account</button></div>` : ''}
+  <h3>More</h3><div class="group"><button class="item" data-act="how"><span class="grow">How the numbers work</span>${chev}</button></div></div>`);
 }
 function saveHcp(el) {
   const v = el.value.trim().replace(',', '.'), n = v === '' ? null : Number(v);
   if (n != null && !(n >= -10 && n <= 54)) { $('#seterr').textContent = 'A handicap is a number up to 54.'; return; }
-  $('#seterr').textContent = n == null ? 'Your starting point. Your own rounds take over as you play.' : 'Saved'; setProfile({ startHcp: n }); render();
+  $('#seterr').textContent = n == null ? 'Used until you have rounds of your own.' : 'Saved'; setProfile({ startHcp: n }); render();
 }
 
 // ---- Courses, looked up by Claude
@@ -808,12 +808,12 @@ const A = {
     editCourse(n); if (c.pars && t.rating && t.slope) saveCourse(); }, // complete: one tap adds it. Otherwise the sheet stays open for the gaps
   cpar: (v, el) => { const p = S.draft.pars; p[v] = p[v] === 5 ? 3 : p[v] + 1; $('b', el).textContent = p[v]; el.setAttribute('aria-label', `Hole ${+v + 1}, par ${p[v]}`); $('#cpt').textContent = G.sum(p); },
   choles: () => { const c = readDraft(); c.pars = c.pars.length === 18 ? c.pars.slice(0, 9) : [...DEF]; c.rating = null; editCourse(c); },
-  settings, lobby: () => lobby(), joincode: () => joinSheet(), phones: v => { S.setup.phones = v; setProfile({ phones: v }); render(); }, resend: async () => { if (await working('Sending', () => Cloud.text(S.texted))) toast('New code sent'); }, renumber: () => { S.texted = null; render(); $('#at').focus(); }, swap: () => { S.make = !S.make; const v = $('#ae').value; render(); $('#ae').value = v; },
+  settings, lobby: () => lobby(), joincode: () => joinSheet(), phones: v => { S.setup.phones = v; setProfile({ phones: v }); render(); }, resend: async () => { if (await working('Sending', () => Cloud.text(S.texted))) toast('New code sent'); }, renumber: () => { S.texted = null; render(); $('#at').focus(); }, door: v => { if ($('#ae')) S.typedE = $('#ae').value; S.door = v || null; render(); scrollTo(0, 0); if (v) $('#ae')?.focus(); },
   share: async () => { const url = inviteUrl(); if (navigator.share) try { return await navigator.share({ title: 'Bay Hill Scramble', text: `Join my round at ${S.game.setup.course.name}`, url }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { $('#lerr').textContent = url; } },
   lside: v => { const p = S.game.players.find(p => p.user_id === v), was = p.side; p.side = was ? 0 : 1; lobby(); Cloud.live.side(S.game.id, v, p.side).catch(e => { p.side = was; if ($('#lobby')) { lobby(); $('#lerr').textContent = why(e); } }); }, lfirst: v => { S.firstId = v; lobby(); },
   lvlobby: () => { const id = S.lobby, stop = async () => { try { await Cloud.live.leave(id); setLobby(null); if (dlg.open) dlg.close(); render(); } catch (e) { if ($('#lerr')) $('#lerr').textContent = why(e); else toast(why(e)); } }; S.game && S.game.host === Cloud.uid && S.game.players.length > 1 ? ask('Call off this round?', 'Everyone who joined will be taken out.', [['Call it off', stop]]) : stop(); },
   livego: async (v, el) => { const d = S.game; el.disabled = true; el.textContent = 'Starting'; try { await Cloud.live.start(d.id, d.setup.game === 'alt' ? d.players.some(p => p.user_id === S.firstId) ? S.firstId : d.host : null); } catch (e) { S.lobbyHtml = ''; if ($('#lobby')) { lobby(); $('#lerr').textContent = why(e); } } },
-  signout: () => Store.sync === 'saved' ? Cloud.leave() : ask('Some scores haven’t been sent yet', 'They stay on this phone and are sent the next time you sign in here.', [['Sign out', () => Cloud.leave()]]),
+  signout: () => Store.sync === 'saved' ? Cloud.leave() : ask('Some scores haven’t been sent yet', 'They stay on this phone and are sent the next time you log in here.', [['Log out', () => Cloud.leave()]]),
   delme: () => ask('Delete your account?', 'Your rounds, stats and courses will be deleted for good.', [['Delete account', () => Cloud.remove().catch(e => toast(why(e)))]]),
   close: () => dlg.close(), finish: () => finish(), past: () => { S.editing = null; S.setup = { ...setup0('totals'), past: true }; S.forceSetup = true; go('play'); },
   start: v => { S.setup = { ...setup0(), game: v }; go('play'); }, courses: () => courseList(),
@@ -841,7 +841,6 @@ const A = {
   wxagain: v => { dlg.close(); const r = round(v); if (r.weather?.src === 'you') { r.weather = r.wxStart ? { ...r.wxStart, src: 'start' } : null; put('rounds', r); } checkWx(v, r.start ? 'after' : 'day'); },
   wxnow: () => wxFetch(fcCourse(), true), wxsheet: () => wxSheet(), card: () => cardSheet(), pens: () => penSheet(),
   photo: (v, el) => viewer(v, el.dataset.in), sharephoto: () => sharePhoto(), delphoto: () => { const { L, at } = S.view, p = L[at]; ask('Delete this photo?', 'It will be gone for everyone in the round.', [['Delete photo', () => { Photos.drop(p.id); render(); toast('Photo deleted'); }]]); },
-  tell: () => tell(),
   penat: v => { setHole(h => { h.penAt = v; }); penSheet(); },
   pen: v => { const [k, d] = v.split('.'); setHole(h => { if (+d > 0 && (h.pen || 0) >= penRoom(h)) return; const P = { ...pensOf(h) }; P[k] = Math.max(0, (P[k] || 0) + +d); h.pens = P; h.pen = G.sum(Object.values(P)); }); penSheet(); if (+d > 0) { document.body.classList.add('pop'); setTimeout(() => document.body.classList.remove('pop'), 400); } },
   delcourse: v => { const c = courses().find(c => c.id === v); del('courses', v); leave(); render(); toast('Course removed. Its rounds are kept.', () => { put('courses', c); render(); }); },

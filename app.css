@@ -393,7 +393,6 @@ dialog.viewer.viewer{width:100vw;max-width:none;height:100dvh;max-height:none;ma
 
 /* Said without a rundown */
 .play1 .games button{min-height:68px;display:grid;align-content:center;justify-items:center;gap:1px}.play1 .games b{font:600 17px/1.200 var(--c)}.play1 .games small{font-size:14px;font-weight:500;line-height:1.250;color:#ffffffc9;white-space:nowrap}
-.homeend{margin-top:4px;box-shadow:var(--lift)}.homeend b{font-weight:600}.homeend .item{width:100%;text-align:left}
 .code span{display:block;font-size:15px;font-weight:500;color:var(--mut)}
 #setup h3.mid+.seg{margin-top:-6px}
 .playing .hole.best.oth{gap:14px;align-content:start;justify-content:flex-start}.oth .btn.out{background-image:linear-gradient(light-dark(#fff,#262a2d),light-dark(#f9fafb,#17191b));box-shadow:var(--lift)}.oth .board .group{margin-top:0}.oth .hfoot{margin-top:auto}
@@ -461,3 +460,10 @@ main h1.mid,main .band.mid h1{font-size:29px}.band h2{font-size:24px}.band h3{fo
 .playing .hole .ptop .hname h1{font-size:30px}.phead b{font-size:19px}
 @media(max-width:389px){.row{grid-template-columns:38px minmax(0,1fr) auto;gap:4px 10px}.row .sc{font-size:25px}main .band.mid h1{font-size:27px}}
 .fit .num{font-size:92px}.band .pads h3{font-size:15px}.band.mid p{text-wrap:balance}
+.hole .steps{margin-top:0}.seg button{flex:1 1 0;padding:0 2px;letter-spacing:-.01em}
+.auth>h1.mid.mid{margin:-28px -24px 24px!important;font-size:29px}.new:not(.door) .auth p{text-align:center}
+#dlg .lab,dialog .lab:has(output){display:grid;justify-items:center;line-height:1.35}
+.wx .lab.lab{display:grid;width:100%;grid-template-columns:1fr;justify-items:center}.wx>div:nth-child(3)>.lab.lab{display:none}
+/* The front door: two buttons, then one short form */
+.doors{display:grid;gap:12px}.doors .mark{margin-bottom:22px}.doors p{margin:-10px 0 10px!important}.door .auth .btn.glass{min-height:56px;font-size:18px;color:#fff;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff66;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.door .auth.in h1{font-size:38px!important;letter-spacing:-.025em}.doorback{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;min-height:44px;padding:0 10px;display:flex;align-items:center;gap:8px;font-weight:600;color:#fff;text-shadow:0 1px 8px #0009}.doorback svg{width:10px;height:18px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}.door .wf input::placeholder{color:#ffffff8c}

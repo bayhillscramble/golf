@@ -10,11 +10,11 @@ const Cloud = window.claude ? null : (() => {
   const C = { uid, email: user?.email || (user?.phone ? '+' + user.phone.replace(/^1(\d{3})(\d{3})(\d{4})$/, '1 $1-$2-$3') : ''), load, save };
 
   // ---- Accounts
-  const WHY = { invalid_credentials: 'That email and password don’t match.', user_already_exists: 'You already have an account. Sign in instead.', email_exists: 'You already have an account. Sign in instead.', weak_password: 'Choose a longer password.', email_address_invalid: 'Check the email address.', validation_failed: 'Check the email address.', email_not_confirmed: 'Open the link in your confirmation email first, then sign in.', email_address_not_authorized: 'New accounts aren’t open yet. Try again soon.', over_email_send_rate_limit: 'New accounts are busy right now. Try again in an hour.', signup_disabled: 'New accounts aren’t open yet. Try again soon.', over_request_rate_limit: 'Too many tries. Wait a few minutes.' };
+  const WHY = { invalid_credentials: 'That email and password don’t match.', user_already_exists: 'You already have an account. Go back and log in.', email_exists: 'You already have an account. Go back and log in.', weak_password: 'Choose a longer password.', email_address_invalid: 'Check the email address.', validation_failed: 'Check the email address.', email_not_confirmed: 'Open the link in your confirmation email first, then log in.', email_address_not_authorized: 'New accounts aren’t open yet. Try again soon.', over_email_send_rate_limit: 'New accounts are busy right now. Try again in an hour.', signup_disabled: 'New accounts aren’t open yet. Try again soon.', over_request_rate_limit: 'Too many tries. Wait a few minutes.' };
   C.enter = async (make, email, password) => { // returns a message, or nothing when it worked
     const { data, error } = await (make ? sb.auth.signUp({ email, password }) : sb.auth.signInWithPassword({ email, password })).catch(error => ({ error }));
     if (error) return WHY[error.code] || (error.status >= 400 ? 'That didn’t work. Try again.' : 'Can’t connect. Check your signal and try again.');
-    if (!data.session) return 'Check your email to confirm your account, then sign in.';
+    if (!data.session) return 'Check your email to confirm your account, then log in.';
   };
   C.texts = load('golf.texts', false); // whether text sign-in is switched on in Supabase; until then the app asks for an email and password
   C.ways = async () => { const r = await fetch(`https://${REF}.supabase.co/auth/v1/settings`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : null).catch(() => null); if (r) save('golf.texts', C.texts = !!r.external?.phone); };
@@ -48,11 +48,12 @@ const Cloud = window.claude ? null : (() => {
 
   // ---- Live rounds
   const L = C.live = { onchange() {} }, PK = 'golf.live.' + uid; let gid = null, chan = null, soon, poll, pend = load(PK, {}), sending = false, retry;
-  async function look() {
-    clearTimeout(poll); const g = gid; if (!g) return; let wait = 15000;
+  let asked = 0, shown = 0;
+  async function look() { // several can be on the way at once; a slow older answer never replaces a newer one
+    clearTimeout(poll); const g = gid, no = ++asked; if (!g) return; let wait = 15000;
     if (document.visibilityState !== 'hidden') {
       const [a, b, c] = await Promise.all([sb.from('games').select('*').eq('id', g).maybeSingle(), sb.from('players').select('*').eq('game_id', g).order('joined_at'), sb.from('holes').select('ball,hole,data').eq('game_id', g)]);
-      if (g !== gid) return; if (!a.error && !b.error && !c.error) { L.onchange(g, a.data && { ...a.data, players: b.data, holes: c.data }); if (a.data?.status === 'lobby') wait = 4000; }
+      if (g !== gid || no < shown) return; if (!a.error && !b.error && !c.error) { shown = no; L.onchange(g, a.data && { ...a.data, players: b.data, holes: c.data }); if (a.data?.status === 'lobby') wait = 4000; }
     }
     clearTimeout(poll); poll = setTimeout(look, wait);
   }
