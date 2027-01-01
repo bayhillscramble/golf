@@ -14,7 +14,7 @@ suite('insights', async ({ open, ok, equal }) => {
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what}: too wide`);
   };
   for (const metric of ['hcp', 'putts', 'gir', 'fir', 'score']) {
-    await page.click(`[data-act=metric][data-v=${metric}]`);
+    await page.selectOption('#metric', metric);
     await page.waitForSelector('#trend .ln');
     ok(!/NaN/.test(await page.innerHTML('#trend')), `trend of ${metric}`);
   }

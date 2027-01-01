@@ -2,6 +2,7 @@
 // A round someone else scored counts for each player in it who has an account.
 import * as G from './golf.js';
 import { load, rpc, save, uid } from './cloud/client.js';
+import { pictureCache, savePictureCache, validPicture } from './pictures.js';
 import { refresh } from './screen.js';
 import { GAMES, allDocs, oneBall, ownBall, profile, rounds, saveDoc, state } from './state.js';
 import { Store } from './store.js';
@@ -182,6 +183,8 @@ export async function pullGolfers() {
     const was = JSON.stringify(people);
     people = ((await rpc('golfers')) || []).map(cleanPerson);
     save(KEY, people);
+    for (const p of people) if (p.id !== uid && validPicture(p.pic)) pictureCache.who[p.id] = p.pic;
+    savePictureCache();
     takeMine();
     if (JSON.stringify(people) !== was) refresh();
   } catch {

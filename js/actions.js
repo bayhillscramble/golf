@@ -375,10 +375,6 @@ export const actions = {
     state.insR = v;
     goTo('insights');
   },
-  metric: (v) => {
-    state.metric = v;
-    render();
-  },
   heat: (v) => {
     state.heat = +v;
     $('#heat').outerHTML = heatCard();
@@ -753,6 +749,9 @@ export function startActions() {
       render();
     } else if (el.id === 'fwx') {
       state.fWx = v;
+      render();
+    } else if (el.id === 'metric') {
+      state.metric = v;
       render();
     } else if (el.id === 'goal') {
       if (lookingAt()) state.goals[state.golfer] = +v;

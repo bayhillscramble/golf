@@ -2,7 +2,7 @@ import * as G from './golf.js';
 import { $ } from './dom.js';
 import { esc, trend } from './draw.js';
 import { formatDay, weatherText } from './format.js';
-import { factGrid, segmented } from './markup.js';
+import { factGrid } from './markup.js';
 
 export const METRICS = {
   score: ['Score', (x) => (x.r.holesN === 18 ? x.t.score : null), (v) => v.toFixed(0)],
@@ -38,7 +38,21 @@ export function trendPts(rows, m) {
 
 export const TYPICAL = { putts: 'putts', gir: 'gir', fir: 'fir' };
 
-export function trendHtml(rows, m, T, go) {
+const TITLES = {
+  score: 'Average score',
+  hcp: 'Handicap',
+  putts: 'Putts a round',
+  gir: 'Greens hit',
+  fir: 'Fairways hit',
+};
+
+// The measures with enough rounds to draw a line, and the one showing
+const measures = (rows) => Object.keys(METRICS).filter((k) => trendPts(rows, k).length > 1);
+
+export function trendHtml(rows, want, T, go) {
+  const able = measures(rows);
+  if (!able.length) return '';
+  const m = able.includes(want) ? want : able[0];
   const p = trendPts(rows, m).slice(-30);
   const s = m === 'score';
   const hc = m === 'hcp';
@@ -48,14 +62,7 @@ export function trendHtml(rows, m, T, go) {
   const n = V.length;
   const in1 = p.filter((q) => q.ref != null && s);
   const beat = in1.filter((q) => q.v < q.ref).length;
-  const pick = segmented(
-    'metric',
-    Object.entries(METRICS).map(([k, v]) => [k, v[0]]),
-    m,
-    'Measure',
-  );
-  if (!n)
-    return `<section class="ic"><h2>Trend</h2>${pick}<p class="none1">${s ? '18-hole scores show up here.' : 'No rounds with this recorded yet.'}</p></section>`;
+  const pick = `<select id="metric" class="pickm" aria-label="Measure">${able.map((k) => `<option value="${k}" ${k === m ? 'selected' : ''}>${TITLES[k]}</option>`).join('')}</select>`;
   const one = (v) => (m === 'gir' || m === 'fir' ? Math.round(v) + '%' : v.toFixed(1));
   const k = Math.min(5, Math.floor(n / 2));
   const d = hc ? (n > 1 ? V[n - 1] - V[0] : null) : k > 1 ? G.mean(V.slice(-k)) - G.mean(V.slice(-2 * k, -k)) : null;
@@ -79,7 +86,7 @@ export function trendHtml(rows, m, T, go) {
             : ['Rounds', n]
           : [go ? `${go} handicap` : 'Scratch', one(tv)],
       ];
-  return `<section class="ic trendc deep">${pick}<div class="big1"><span>${{ score: 'Average score', hcp: 'Handicap now', putts: 'Putts a round', gir: 'Greens hit', fir: 'Fairways hit' }[m]}</span><b>${hc ? one(V[n - 1]) : one(G.mean(V))}</b>${d == null ? '' : `<p>${flat ? '<em>No change</em>,' : `<em class="${good ? 'gd' : 'bd'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${d < 0 ? 'M1 2.500h8L5 8.500z' : 'M1 7.500h8L5 1.500z'}"/></svg>${dt}</em>`} ${hc ? `since ${formatDay(p[0].r.date)}` : `last ${k} rounds vs the ${k} before`}</p>`}</div>
+  return `<section class="ic trendc deep">${pick}<div class="big1"><b>${hc ? one(V[n - 1]) : one(G.mean(V))}</b>${d == null ? '' : `<p>${flat ? '<em>No change</em>,' : `<em class="${good ? 'gd' : 'bd'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${d < 0 ? 'M1 2.500h8L5 8.500z' : 'M1 7.500h8L5 1.500z'}"/></svg>${dt}</em>`} ${hc ? `since ${formatDay(p[0].r.date)}` : `last ${k} rounds vs the ${k} before`}</p>`}</div>
   <svg class="chart" id="trend" data-m="${m}" tabindex="0" role="img" aria-label="${METRICS[m][0]} by round. Use left and right arrow keys to read each round."></svg>
   ${hc ? '' : `<div class="key">${s ? (in1.length ? '<span>Score</span><span class="l">Expected</span><span class="a">Likely range</span>' : '') : '<span>Each round</span><span class="l">5-round average</span>'}</div>`}
   ${factGrid(three)}

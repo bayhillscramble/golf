@@ -4,7 +4,7 @@ import { formatDay, oneDecimal, percent, shortCourse, signed, weatherText } from
 import { bar, factGrid, segmented } from './markup.js';
 import { duelTable, handicapBase, matchOf, matchSays, teamOver, versusTeam } from './match.js';
 import { golfers, lookingAt } from './golfers.js';
-import { pictureBadge, playerFace, validPicture } from './pictures.js';
+import { playerFace } from './pictures.js';
 import { penaltiesByType } from './round-detail.js';
 import { counts, shotSplit } from './shots.js';
 import {
@@ -43,9 +43,10 @@ export const SCORE_COLORS = ['#2a7d6c', '#b3bfcc', '#e3b29d', '#b9543e']; // bet
 const people = () => {
   const L = golfers();
   const at = lookingAt()?.id;
+  const faces = L.map((p) => ({ id: p.me ? 'me' : p.id, name: p.name }));
   return L.length < 2
     ? ''
-    : `<div class="who" role="group" aria-label="Whose insights">${L.map((p, k) => `<button data-act="golfer" data-v="${p.me ? '' : esc(p.id)}" data-k="golfer${esc(p.id)}" aria-pressed="${p.me ? !at : at === p.id}">${p.me ? playerFace([{ id: 'me', name: p.name }], 0) : pictureBadge(validPicture(p.pic), p.name, k)}<span>${esc(p.name.split(' ')[0])}</span></button>`).join('')}</div>`;
+    : `<div class="who" role="group" aria-label="Whose insights">${L.map((p, k) => `<button data-act="golfer" data-v="${p.me ? '' : esc(p.id)}" data-k="golfer${esc(p.id)}" aria-pressed="${p.me ? !at : at === p.id}">${playerFace(faces, k)}<span>${esc(p.name.split(' ')[0])}</span></button>`).join('')}</div>`;
 };
 
 export const insightsHeader = (by, rest) =>
@@ -88,21 +89,17 @@ function drawInsights() {
   const opt = (o, c) =>
     o.map(([v, t]) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(t)}</option>`).join('');
   const names = [...new Set(all.map((x) => x.r.course))].sort();
+  const ranges = [
+    ...[5, 10, 20].filter((n) => n < all.length).map((n) => [String(n), `Last ${n} rounds`]),
+    ['all', 'All rounds'],
+  ];
   const top =
     insightsHeader(
       'me',
       `${
-        tab === 'team'
+        tab === 'team' || !(ranges.length > 1 || names.length > 1)
           ? ''
-          : `<div class="ifil"><select id="frange" aria-label="Rounds">${opt(
-              [
-                ['5', 'Last 5 rounds'],
-                ['10', 'Last 10 rounds'],
-                ['20', 'Last 20 rounds'],
-                ['all', 'All rounds'],
-              ],
-              state.range,
-            )}</select><select id="fcourse" aria-label="Course">${opt([['all', 'All courses'], ...names.map((n) => [n, n])], state.fCourse)}</select></div>`
+          : `<div class="ifil">${ranges.length > 1 ? `<select id="frange" aria-label="Rounds">${opt(ranges, ranges.some(([v]) => v === state.range) ? state.range : 'all')}</select>` : ''}${names.length > 1 ? `<select id="fcourse" aria-label="Course">${opt([['all', 'All courses'], ...names.map((n) => [n, n])], state.fCourse)}</select>` : ''}</div>`
       }`,
     ) + `<div class="ins">${T1.length > 1 ? segmented('tab', T1, tab, 'Section') : ''}`;
   if (tab === 'team') return top + teamInsights(TR) + '</div>';
@@ -124,29 +121,30 @@ function drawInsights() {
   const body = {
     shots() {
       const g = G.gaps(s, go);
+      const compare = `<label class="vs1" for="goal"><span>Compared with a</span><select id="goal">${opt(
+        [0, 5, 10, 15, 20, 25, 30]
+          .concat([0, 5, 10, 15, 20, 25, 30].includes(go) ? [] : [go])
+          .sort((a, b) => a - b)
+          .map((v) => [String(v), v ? `${v} handicap` : 'scratch golfer']),
+        String(go),
+      )}</select></label>`;
       const tot = g && G.sum(g.map((x) => x.gap));
       return (
         trendHtml(complete, state.metric, T, go) +
-        `<label class="vs1" for="goal"><span>Compare with</span><select id="goal">${opt(
-          [0, 5, 10, 15, 20, 25, 30]
-            .concat([0, 5, 10, 15, 20, 25, 30].includes(go) ? [] : [go])
-            .sort((a, b) => a - b)
-            .map((v) => [String(v), v ? `${v} handicap` : 'Scratch golfer']),
-          String(go),
-        )}</select></label>` +
         card(
-          'The game',
-          `<div class="rings">${ring(s.fir, T.fir, 'Fairways', 'Typical ' + percent(T.fir))}${ring(s.gir, T.gir, 'Greens', 'Typical ' + percent(T.gir))}${ring(s.ud, T.ud, 'Par saves', 'Typical ' + percent(T.ud))}</div><hr>${factGrid(
-            [
-              ['Birdies', oneDecimal(s.birdies), 'per 18 holes'],
-              ['Sand saves', s.sandOf ? `${s.sandSaves} of ${s.sandOf}` : '–', 'up and down'],
-              ['Doubles or worse', oneDecimal(s.holes ? s.mix[3] * 18 : null), 'per 18 holes'],
-            ],
-          )}<hr>${factGrid([
-            ['Putts', oneDecimal(s.putts), 'Typical ' + oneDecimal(T.putts)],
-            ['Three-putts', s.three == null ? '–' : oneDecimal(s.three * 18), 'Typical ' + oneDecimal(T.three)],
-            ['Penalties', oneDecimal(s.pen), 'Typical ' + oneDecimal(T.pen)],
-          ])}<p class="foot1">The mark on each ring is a typical ${who}.</p>`,
+          'At a glance',
+          compare +
+            `<div class="rings">${ring(s.fir, T.fir, 'Fairways', 'Typical ' + percent(T.fir))}${ring(s.gir, T.gir, 'Greens', 'Typical ' + percent(T.gir))}${ring(s.ud, T.ud, 'Par saves', 'Typical ' + percent(T.ud))}</div><hr>${factGrid(
+              [
+                ['Birdies', oneDecimal(s.birdies), 'per 18 holes'],
+                ['Sand saves', s.sandOf ? `${s.sandSaves} of ${s.sandOf}` : '–', 'up and down'],
+                ['Doubles or worse', oneDecimal(s.holes ? s.mix[3] * 18 : null), 'per 18 holes'],
+              ],
+            )}<hr>${factGrid([
+              ['Putts', oneDecimal(s.putts), 'Typical ' + oneDecimal(T.putts)],
+              ['Three-putts', s.three == null ? '–' : oneDecimal(s.three * 18), 'Typical ' + oneDecimal(T.three)],
+              ['Penalties', oneDecimal(s.pen), 'Typical ' + oneDecimal(T.pen)],
+            ])}<p class="foot1">The mark on each ring is typical.</p>`,
         ) +
         card(
           'Where the shots go',

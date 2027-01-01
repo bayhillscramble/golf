@@ -85,7 +85,7 @@ for (const tab of ['shots', 'misses', 'putting', 'trend', 'team']) {
   screens.push([`insights-${tab}`, 'insights', { do: [press('tab', tab)] }]);
 }
 for (const metric of ['hcp', 'putts', 'gir', 'fir']) {
-  screens.push([`trend-${metric}`, 'insights', { do: [press('metric', metric)] }]);
+  screens.push([`trend-${metric}`, 'insights', { do: [(page) => page.selectOption('#metric', metric)] }]);
 }
 
 const list = screens.filter(([name]) => !only || new RegExp(only).test(name));

@@ -4493,20 +4493,42 @@ table.duelc tbody tr:first-child td:not(.ct) {
   background: var(--navy);
 }
 .ifil {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 4px 28px;
+  margin: -4px 0 -8px;
+}
+/* A choice that reads as words, with a small arrow */
+main .ifil select,
+main .vs1 select,
+main .pickm {
+  field-sizing: content;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 0 19px !important;
+  border: 0;
+  text-align-last: left;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: right 0 center;
+  font-weight: 600;
+  text-overflow: ellipsis;
 }
 .ifil select {
-  margin: 0;
-  min-height: 44px;
-  padding: 0 30px 0 14px;
-  border: 1px solid #ffffff40;
-  background-color: #ffffff14;
+  min-width: 0;
   color: #fff;
-  font-weight: 600;
-  text-align: center;
-  text-align-last: center;
+}
+main .pickm {
+  justify-self: center;
+  margin: -8px 0 -14px;
+  font-size: 18px;
+  color: #fff;
+}
+.pickm option {
+  color: #15181a;
 }
 .ifil option {
   color: #15181a;
@@ -4558,10 +4580,6 @@ table.duelc tbody tr:first-child td:not(.ct) {
   text-align: center;
   margin: auto;
   padding: 8px 0;
-}
-.ic.trendc .seg button {
-  font-size: 13px;
-  letter-spacing: -0.02em;
 }
 .big1 {
   display: grid;
@@ -4664,18 +4682,11 @@ table.duelc tbody tr:first-child td:not(.ct) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 5px;
+  margin: -16px 0 -6px;
   font-size: 16px;
-  margin: 4px 0;
-}
-.vs1 select {
-  width: auto;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 38px 0 16px;
-  border-radius: 12px;
-  font-weight: 600;
-  background-color: #fff;
+  font-weight: 400;
+  color: var(--mut);
 }
 .rings {
   display: grid;
@@ -5314,6 +5325,7 @@ table.duelc tbody tr:first-child td:not(.ct) {
 .ring b {
   font-size: 19px;
 }
+.ins > .ic:first-child,
 .ins > .seg + .ic,
 .ins .deep + .ic {
   border-top: 0;
@@ -5340,9 +5352,6 @@ table.duelc tbody tr:first-child td:not(.ct) {
   .ins > .seg button {
     letter-spacing: -0.04em;
     font-size: 13px;
-  }
-  .ic.trendc .seg button {
-    letter-spacing: -0.055em;
   }
   .ipick {
     gap: 5px;
