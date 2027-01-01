@@ -670,3 +670,11 @@ html main h1{text-shadow:none}html #setup .group{border-top:0}
 html .extras>*,html .team button,html .pc,html .btn:not(.go):not(.red):not(.out){background:#fff}
 html #setup>h1+.seg{box-shadow:0 -10px 0 #14294a!important}html #setup .gi{margin-right:0}html #setup .item{gap:12px}html .hfoot{background:linear-gradient(#f8f5ee00,#f8f5ee 6px)}html .ins>.seg{margin:14px 0}html .ins>.seg+.ic.deep{margin-top:0}
 html main h1.mid,html main .hello h1,html .hole .hname h1,html main .band.mid h1,html main .mid>h1{text-shadow:none!important}.cph{margin-top:-20px}
+/* Whose shots: a bar for each kind of shot, and putts that were given */
+.split{display:grid;gap:14px;margin:14px 0 20px}.split .who{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-size:15px}.split .who span{display:inline-flex;align-items:center;gap:6px}
+.split div>p{display:flex;justify-content:space-between;max-width:none;margin:0 0 6px;font-size:15px}.split div>p b{font-weight:600}.split div>p span{color:var(--mut)}.split .share{height:30px;margin:0;border-radius:4px}.split .share i{font-size:15px;min-width:20px}.split>.mut{margin:0;text-align:center;font-size:14px}
+.av.given{display:grid;place-items:center;background:#14294a}.av.given svg{width:58%;fill:none;stroke:#fff;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
+/* A player's name, handicap and expected score beside their tees */
+.texp .item>.pname{display:block;flex:1 0 96px;min-width:0;text-align:left;line-height:1.3}.texp .pname b{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}.team .from{display:flex;align-items:center;gap:5px}.team .from i{width:10px;height:10px}
+.team .notes{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 10px}dialog .split{margin-bottom:22px}dialog .teeset .item select{padding-left:2px!important}.teeset .item{gap:8px}
+.team button{align-content:start}#setup .texp .item select{font-size:15px;letter-spacing:-.015em}

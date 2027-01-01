@@ -126,6 +126,8 @@ const Golf = (() => {
     const n = h.score == null ? h.par : Math.max(1, h.score - (h.pen || 0)), putts = Math.min(n - 1, h.putts ?? 2), to = n - putts, reg = h.par - 2;
     return Array.from({ length: n }, (_, j) => j >= to ? 'putt' : j === 0 ? 'tee' : j + 1 > reg ? 'chip' : j + 1 === reg || j + 1 === to ? 'app' : 'mid');
   }
+  // A short last putt the group gives you: it counts on the score, but it is nobody's shot
+  const isGimme = h => !!h.gimme && strokeKinds(h).at(-1) === 'putt';
   // Scramble: whose shots were used
   function shotsUsed(rounds) {
     const o = {};
@@ -239,6 +241,6 @@ const Golf = (() => {
   }
 
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return { sum, mean, clamp, weather, isGir, known, split, played, totals, index, history, forecast, typical, stats, gaps, weatherEffect, findings, plan, strokesOn, strokeKinds, shotsUsed, ballOf, bestOn, match, iso, DIST, PARTS };
+  return { isGimme, sum, mean, clamp, weather, isGir, known, split, played, totals, index, history, forecast, typical, stats, gaps, weatherEffect, findings, plan, strokesOn, strokeKinds, shotsUsed, ballOf, bestOn, match, iso, DIST, PARTS };
 })();
 if (typeof module !== 'undefined') module.exports = Golf;
