@@ -3,7 +3,7 @@ import { $ } from './dom.js';
 import { esc } from './draw.js';
 import { formatDay, oneDecimal } from './format.js';
 import { Photos } from './hole-photos.js';
-import { CHEVRON, gameIcon } from './markup.js';
+import { CHEVRON, courseLook, gameIcon } from './markup.js';
 import { teamOver } from './match.js';
 import { joinLabel } from './open-rounds.js';
 import { reel } from './photo-views.js';
@@ -71,9 +71,9 @@ export function home() {
   const ls = last && (hasNoOwnBall(last.r) ? teamOver(last.r).sum : last.t.score);
   return `<section class="dash">${
     L
-      ? `<a class="resume gloss" href="#play" data-k="resume"><span><b>Continue round</b><small>${esc(L.course)}<br>${L.game ? GAMES[L.game] : 'Solo'}, ${n ? `${n} of ${L.holesN} holes played` : 'not started yet'}</small></span><i>Hole ${at + 1 + (L.nine === 'back' ? 9 : 0)}</i></a>`
+      ? `<a class="resume gloss ${courseLook(L.courseId)}" href="#play" data-k="resume"><span><b>Continue round</b><small>${esc(L.course)}<br>${L.game ? GAMES[L.game] : 'Solo'}, ${n ? `${n} of ${L.holesN} holes played` : 'not started yet'}</small></span><i>Hole ${at + 1 + (L.nine === 'back' ? 9 : 0)}</i></a>`
       : state.lobby
-        ? `<a class="resume gloss" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>`
+        ? `<a class="resume gloss ${courseLook(state.game?.setup.course.id)}" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>`
         : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries(MODES)
             .map(
               ([k, l]) =>

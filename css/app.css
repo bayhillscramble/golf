@@ -1599,8 +1599,27 @@ html:has(body:not(.door)) #nav {
 .fit .gloss::before {
   background: url(../img/bay.jpg) 47% 50% / cover;
 }
+.fit .gloss.evermore::before {
+  background: url(../img/evermore.jpg) 47% 50% / cover;
+}
+.resume.gloss.evermore::before {
+  background: url(../img/evermore.jpg) 50% 66% / cover;
+}
 .fit .gloss::after {
   background: linear-gradient(#0b1526b3, #0b15268c 45%, #0b1526cc);
+}
+.fit .say.evermore select,
+.fit .say.evermore .seg {
+  background-color: #1b3047b8;
+}
+.fit .say.evermore .seg button:not([aria-pressed='true']) {
+  color: #fff;
+}
+.fit .gloss.evermore::after {
+  background: linear-gradient(#0b152680, #0b152659 45%, #0b1526a6);
+}
+.resume.gloss.evermore::after {
+  background: linear-gradient(#0b152600 20%, #0b1526bf);
 }
 .play1 .joinc:active {
   background: #e2cb90;
@@ -1637,20 +1656,24 @@ html:has(body:not(.door)) #nav {
   align-self: center;
   width: 42px;
   height: 42px;
+  fill: #25435f;
+}
+.gamei .pale {
+  fill: #b3c1cf;
+}
+.gamei .flag {
+  fill: #c9973f;
+}
+.gamei .pole,
+.gamei .flight {
   fill: none;
   stroke: #25435f;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.gamei .solid {
-  fill: #c9973f;
-}
-.gamei .ball {
-  stroke: none;
-}
 .gamei .flight {
-  stroke-dasharray: 0.1 3.2;
+  stroke: #b3c1cf;
 }
 
 /* ---------- Clubhouse ---------- */
@@ -4095,6 +4118,9 @@ main .scroll {
   height: 176px;
   margin: -20px -16px 18px;
   background: url(../img/lake.jpg) 50% 60% / cover;
+}
+.cph.evermore {
+  background: url(../img/evermore-6.jpg) 50% 60% / cover;
 }
 .split {
   display: grid;

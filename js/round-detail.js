@@ -5,6 +5,7 @@ import { esc, mark } from './draw.js';
 import { formatDay, signed, weatherText } from './format.js';
 import { Photos } from './hole-photos.js';
 import { strokeIndexes } from './hole-plan.js';
+import { courseLook } from './markup.js';
 import { bestResult, duelResult } from './match.js';
 import { PENALTIES, penaltiesOf } from './penalties.js';
 import { reel } from './photo-views.js';
@@ -78,6 +79,12 @@ export function ghinSheet(id) {
   dialog.classList.add('short');
 }
 
+function coursePhoto(id = '') {
+  if (courseLook(id))
+    return `<div class="cph ${courseLook(id)}" role="img" aria-label="The sixth hole at Evermore"></div>`;
+  return id.startsWith('cbayhill') ? '<div class="cph" role="img" aria-label="Bay Hill from above"></div>' : '';
+}
+
 export function detail(id) {
   const h = roundHistory();
   const x = everyRow(h).find((x) => x.r.id === id);
@@ -123,7 +130,7 @@ export function detail(id) {
     ),
   ];
   const topd = r.game === 'best' || duel(r);
-  return `${duel(r) ? duelResult(r) : r.game === 'best' ? bestResult(r) : ''}<section class="band mid"><div class="grid2"><div>${topd ? '<h2>' : '<h1>'}${esc(r.course)}${topd ? '</h2>' : '</h1>'}${/^cbayhill/.test(r.courseId || '') ? '<div class="cph" role="img" aria-label="Bay Hill from above"></div>' : ''}<p class="mut mt-6">${formatDay(r.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. ${esc(r.tee ? r.tee + ' tees.' : '')}${r.game ? `<br>${GAMES[r.game]} with ${esc(names(r.team.slice(1).map((p) => p.name)))}` : ''}</p><button class="wxline" data-act="wx" data-v="${esc(r.id)}">${r.weather ? weatherText(r.weather) : state.wxBusy[r.id] ? '<i class="spin"></i>Getting the weather' : 'Add the weather'}</button>
+  return `${duel(r) ? duelResult(r) : r.game === 'best' ? bestResult(r) : ''}<section class="band mid"><div class="grid2"><div>${topd ? '<h2>' : '<h1>'}${esc(r.course)}${topd ? '</h2>' : '</h1>'}${coursePhoto(r.courseId)}<p class="mut mt-6">${formatDay(r.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. ${esc(r.tee ? r.tee + ' tees.' : '')}${r.game ? `<br>${GAMES[r.game]} with ${esc(names(r.team.slice(1).map((p) => p.name)))}` : ''}</p><button class="wxline" data-act="wx" data-v="${esc(r.id)}">${r.weather ? weatherText(r.weather) : state.wxBusy[r.id] ? '<i class="spin"></i>Getting the weather' : 'Add the weather'}</button>
   ${
     hasNoOwnBall(r)
       ? '</div></div></section>'

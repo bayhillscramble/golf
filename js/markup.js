@@ -12,20 +12,19 @@ export const arrowIcon = (d) =>
 
 export const icon = (d) => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
-// How each game gets to the flag. Solid: the ball that is played. Hollow: the other players'
-const FLAG = '<path d="M18 15V3"/><path class="solid" d="M18 3l8 3-8 3z"/>';
-const played = (x, y) => `<circle class="solid ball" cx="${x}" cy="${y}" r="4"/>`;
-const others = (x, y) => `<circle cx="${x}" cy="${y}" r="3.1"/>`;
+// How each game gets to the flag. Dark: the ball that counts. Pale: the other players'
+const FLAG = '<path class="pole" d="M18 3.500V18"/><path class="flag" d="M18 3l10 3.800-10 3.800z"/>';
+const played = (x, y) => `<circle cx="${x}" cy="${y}" r="3.9"/>`;
+const others = (x, y) => `<circle class="pale" cx="${x}" cy="${y}" r="3.9"/>`;
 const path = (d) => `<path class="flight" d="${d}"/>`;
-const STRAIGHT = 'M18 24.5V18';
-const BOTH_SIDES = 'M7.6 24C8.6 20 11 17 14.5 15.5M28.4 24C27.4 20 25 17 21.5 15.5';
-const THREE_BALLS = others(6.5, 29.5) + played(18, 29.5) + others(29.5, 29.5);
+const STRAIGHT = 'M18 20v8';
+const BOTH_SIDES = 'M6 28c.5-5 4.500-8.500 9.500-9.500M30 28c-.5-5-4.500-8.500-9.500-9.500';
 
 const GAME_PICTURES = {
-  solo: path(STRAIGHT) + played(18, 29.5),
-  scramble: path(STRAIGHT) + THREE_BALLS,
-  best: path(STRAIGHT + BOTH_SIDES) + THREE_BALLS,
-  alt: path('M13.4 28.2L23 24.6M23.4 20.4L18.2 17.6') + played(8, 29.5) + others(27, 22.8),
+  solo: path(STRAIGHT) + played(18, 30.5),
+  scramble: path(STRAIGHT) + others(6, 30.5) + played(18, 30.5) + others(30, 30.5),
+  best: path(STRAIGHT + BOTH_SIDES) + others(6, 30.5) + played(18, 30.5) + others(30, 30.5),
+  alt: path('M7 30.500L29 25L20 19') + played(7, 30.5) + others(29, 25),
 };
 
 export const gameIcon = (game) =>
@@ -36,5 +35,8 @@ export const ROWICON = {
     '<path d="M12 21c4.500-5 6.500-8.300 6.500-11.200a6.500 6.500 0 0 0-13 0C5.500 12.700 7.500 16 12 21z"/><circle cx="12" cy="9.800" r="2.300"/>',
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500"/>',
 };
+
+/** The class that puts a course's own photo behind a panel, for courses that have one. */
+export const courseLook = (id) => (id === 'cevermoreln' ? 'evermore' : '');
 
 export const CHEVRON = '<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';

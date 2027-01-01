@@ -2,7 +2,7 @@ import * as G from './golf.js';
 import { $ } from './dom.js';
 import { esc } from './draw.js';
 import { oneDecimal, percent } from './format.js';
-import { segmented } from './markup.js';
+import { courseLook, segmented } from './markup.js';
 import { GAMES, completeRounds, courses, liveRound, profile, roundHistory, sameName, state } from './state.js';
 import {
   courseHandicap,
@@ -144,7 +144,7 @@ export function expected() {
     ['Your shots', ch == null ? null : ch < 0 ? '+' + -ch : ch],
   ].filter((f) => f[1] != null);
   applyWeather(c);
-  return `<div class="fit"><section class="say gloss"><select id="fccourse" aria-label="Course">${(cs.length ? cs : [c]).map((x) => `<option value="${esc(x.id || '')}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}${x.tee ? ', ' + esc(x.tee) : ''}</option>`).join('')}</select>${
+  return `<div class="fit"><section class="say gloss ${courseLook(c.id)}"><select id="fccourse" aria-label="Course">${(cs.length ? cs : [c]).map((x) => `<option value="${esc(x.id || '')}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}${x.tee ? ', ' + esc(x.tee) : ''}</option>`).join('')}</select>${
     c.pars ? segmented('fcnine', holeChoices(cs.find((x) => x.id === c.id)), state.fc.nine, 'Holes') : ''
   }<div class="num" id="exp"></div><p id="rng"></p>${c.id ? '<button class="wxpill" id="wxp" data-act="wxsheet" aria-label="Weather"></button>' : ''}</section>
   <section>${facts.length ? `<div class="facts">${facts.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : ''}<button class="btn go" data-act="startfc">${resume || 'Start a round'}</button></section></div>
