@@ -68,7 +68,8 @@ suite(
         what,
         ([b, n, t]) =>
           [...document.querySelectorAll(`${b} .item`)].some(
-            (e) => e.querySelector('b')?.textContent === n && e.querySelector('select')?.value === t,
+            (e) =>
+              e.querySelector('b')?.textContent.replace(/ \(.*/, '') === n && e.querySelector('select')?.value === t,
           ),
         [box, name, tee],
       );
@@ -292,7 +293,7 @@ suite(
       await ann.click('text=Scorecard');
       await ann.click('dialog >> text=Finish round');
       await ann.click('text=Finish anyway');
-      await ann.waitForSelector('textarea#notes');
+      await ann.waitForSelector('[data-act=remove]');
       equal(await ben.locator('#hole').count(), 1, 'the others keep playing');
     }
 

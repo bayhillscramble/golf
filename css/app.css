@@ -239,7 +239,8 @@ h2:focus {
 }
 .none {
   text-align: center;
-  padding: 26vh 0;
+  padding: 20vh 0 12vh;
+  text-wrap: balance;
   display: grid;
   gap: 18px;
   justify-items: center;
@@ -487,9 +488,6 @@ main .band h2 + p + * {
 }
 main .band p.small.mut {
   text-wrap: balance;
-}
-.band label[for='notes'] {
-  text-align: center;
 }
 .band.mid p {
   text-wrap: balance;
@@ -2250,7 +2248,7 @@ dialog .teeset .item select {
 }
 .texp .item > .pname {
   display: block;
-  flex: 1 0 96px;
+  flex: 1 0 auto;
   text-align: left;
   line-height: 1.3;
 }
@@ -3256,6 +3254,9 @@ body:has(.hole) #toast {
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
+.ln {
+  fill: #5f9560;
+}
 .lf {
   fill: #79ad66;
   stroke: none;
@@ -4033,9 +4034,6 @@ main .band > table.card td:first-child {
 }
 main .scroll td.tot {
   background: none;
-}
-#notes {
-  margin-top: 8px;
 }
 .ic.how {
   padding: 6px 16px;
@@ -4991,8 +4989,8 @@ main .pickm {
 }
 .heat {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
 }
 .heat button {
   height: 52px;
@@ -5008,7 +5006,7 @@ main .pickm {
   opacity: 0.85;
 }
 .heat b {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -5093,7 +5091,7 @@ main .pickm {
 }
 .isw {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   background: none;
   border-radius: 0;
   padding: 0;
@@ -5496,4 +5494,47 @@ main .pickm {
 }
 .inl.first-name {
   width: 190px;
+}
+.hc {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--mut);
+}
+.pickp {
+  min-height: 60px;
+}
+.pickp b {
+  font-size: 16px;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #b9b3a4;
+}
+.tick svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[aria-checked='true'] > .tick {
+  background: var(--navy);
+  box-shadow: none;
+}
+[aria-checked='true'] > .tick svg {
+  stroke: #fff;
+}
+.figs > div:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+
+.pname b > span,
+.texp b > span {
+  white-space: nowrap;
 }

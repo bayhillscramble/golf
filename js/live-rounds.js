@@ -3,10 +3,10 @@ import { Live } from './cloud/live.js';
 import { $, dialog } from './dom.js';
 import { esc } from './draw.js';
 import { expectedTag } from './expected.js';
-import { oneDecimal } from './format.js';
 import { segmented } from './markup.js';
 import { joinSheet } from './open-rounds.js';
 import { holeNo } from './photo-views.js';
+import { nameAndHcp } from './markup.js';
 import { pictureCache, playerFace, pullPictures, sendPicture, syncMyPicture } from './pictures.js';
 import { tidyHole } from './play.js';
 import { playerCard, putTee, recard, sendTee } from './scorecard.js';
@@ -193,7 +193,7 @@ export function lobby() {
   const first = state.firstId && P.some((p) => p.user_id === state.firstId) ? state.firstId : d.host;
   const kept = dialog.open && $('#lobby') ? document.activeElement?.dataset?.k : null;
   const html = `${sheetHeader('<button class="tbtn" data-act="lvlobby">Leave</button>', GAMES[d.setup.game], '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="foot2 mid">${esc(d.setup.course.name)}, ${isHalf(d.setup.course, d.setup.nine) ? `${d.setup.nine} 9` : `${holesOn(d.setup.course)} holes`}</p>
-  <div class="group gap texp">${P.map((p, k) => `<label class="item duo">${playerFace(T, k)}<span><b>${esc(p.name)}</b>${p.hcp == null ? '' : `<small>Handicap ${oneDecimal(p.hcp)}</small>`}${expectedTag(lt(p), p.hcp, p.user_id === me)}</span>${LT.length > 1 ? `<select data-ltee="${esc(p.user_id)}" data-k="lt${esc(p.user_id)}" aria-label="${esc(p.name)}’s tees">${teeOpts(LT, lt(p))}</select>` : ''}</label>`).join('')}</div>
+  <div class="group gap texp">${P.map((p, k) => `<label class="item duo">${playerFace(T, k)}<span><b>${nameAndHcp(p)}</b>${expectedTag(lt(p), p.hcp, p.user_id === me)}</span>${LT.length > 1 ? `<select data-ltee="${esc(p.user_id)}" data-k="lt${esc(p.user_id)}" aria-label="${esc(p.name)}’s tees">${teeOpts(LT, lt(p))}</select>` : ''}</label>`).join('')}</div>
   ${
     (d.setup.game === 'best' || d.setup.vs === true) && P.length > 1
       ? `<h3 class="mid gap2">Teams</h3><div class="group">${P.slice(1)

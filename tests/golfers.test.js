@@ -93,5 +93,44 @@ suite('golfers', async ({ open, ok, equal, out }) => {
     ok(!(await page.docs())[key], 'a round you deleted stays deleted');
   }
 
-  await Promise.all([others(), scoredForMe()]);
+  // Players are picked from the people with accounts, or typed in
+  async function picking() {
+    const people = [
+      { id: ME, name: 'Cam', hcp: 14, rounds: [] },
+      { id: RICH, name: 'Rich', hcp: 10, rounds: [] },
+      { id: SAJ, name: 'Saj', hcp: 21, rounds: [] },
+    ];
+    const page = await open({ docs: docsOf([], { startHcp: 14 }), golfers: people, hash: '#play' });
+    await page.click('[data-act=game][data-v=solo]');
+    await page.click('[data-act=group][data-v="1"]');
+    await page.click('[data-act=newmate]');
+    await page.click('#accounts >> text=Rich');
+    await page.click('#accounts >> text=Saj');
+    await page.click('#accounts >> text=Saj');
+    equal(await page.locator('#accounts [aria-checked=true]').count(), 1, 'a second tap takes someone off');
+    await page.fill('#mn', 'Laurie');
+    await page.click('#mf button.btn');
+    equal(await page.locator('.texp .pname').count(), 3, 'you, an account and someone typed in');
+    await page.click('text=Tee off');
+    await page.waitForSelector('#hole');
+    await page.waitForTimeout(1200);
+    const round = Object.values(await page.docs()).find((d) => d.team?.length === 3);
+    equal(
+      round.team.map((p) => p.id),
+      `me,${RICH},m-laurie`,
+      'an account keeps its own id, so the round counts for them',
+    );
+  }
+
+  async function byCourse() {
+    const page = await open({ docs: docsOf(rounds), hash: '#insights' });
+    await page.click('[data-act=insby][data-v=course]');
+    await page.waitForSelector('#heat');
+    const first = await page.textContent('.rtop h2');
+    await page.click('[data-k=insc1]');
+    ok((await page.textContent('.rtop h2')) !== first, 'the next course');
+    ok(!/NaN|undefined|null/.test(await page.innerText('main')), 'every number makes sense');
+  }
+
+  await Promise.all([others(), scoredForMe(), picking(), byCourse()]);
 });

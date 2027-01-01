@@ -155,7 +155,7 @@ async function addPlayers(page, players) {
     await page.click('[data-act=newmate]');
     await page.fill('#mn', name);
     await page.fill('#mh', String(handicap));
-    await page.click('dialog >> text=Save');
+    await page.click('#mf button.btn');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
   }
 }

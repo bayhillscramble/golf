@@ -238,7 +238,7 @@ suite('team games', async ({ open, ok, equal, out }) => {
       await setStep(page, 'score', 5);
       await page.click('[data-k=next]');
     }
-    await page.waitForSelector('textarea#notes');
+    await page.waitForSelector('[data-act=remove]');
     await page.waitForTimeout(900);
     const docs = Object.values(await page.docs());
     const round = docs.find((d) => d.courseId === 'cbayhillch' && d.holesN === 18);

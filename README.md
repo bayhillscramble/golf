@@ -37,6 +37,6 @@ A new module goes in the `modulepreload` list in `index.html`; `tests/files.test
 ## Credits
 
 Typeface: Libre Franklin (`fonts/font-license.txt`). Animal pictures: see `img/animals-license.txt`. Hole shapes:
-© OpenStreetMap contributors. Weather: Open-Meteo.
+© OpenStreetMap contributors; aerial photos: US Geological Survey (public domain). Weather: Open-Meteo.
 
 This repository is public: no player data, passwords or private keys belong in it.

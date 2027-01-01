@@ -120,8 +120,13 @@ export function detail(id) {
     }</tbody></table></div>`;
   };
   const scr = oneBall(r);
+  const putted = (r.holes || []).filter((h) => h.score != null && h.putts != null);
   const facts = [
-    ['Putts', t.putts],
+    [
+      'Putts',
+      putted.length ? G.sum(putted.map((h) => h.putts)) : t.putts,
+      putted.length < t.n && putted.length ? `on ${putted.length} holes` : '',
+    ],
     ['Greens hit', t.gir == null ? null : `${t.gir} of ${t.girOf}`],
     ...(scr ? [] : [['Fairways hit', t.fw == null ? null : `${t.fw} of ${t.fwOf}`]]),
     ['Penalties', t.pen],
@@ -142,7 +147,7 @@ export function detail(id) {
   ${r.game === 'stroke' ? `<section class="band board2"><h2>Leaderboard</h2>${leaders(r)}</section>` : ''}
   ${r.holes && !(r.game && !t.n) ? `<section class="band">${nine(0, 9, r.nine === 'back' ? 'In' : 'Out')}${nine(9, 18, 'In')}<p class="small mut">Circles are under par, squares are over.${scr ? '' : ' Arrows show which way you missed: ↓ is short, ↑ is long.'}</p><button class="btn wide mt-16" data-act="insof" data-v="${esc(r.id)}">See round insights</button></section>` : ''}
   ${((L) => (L.length ? `<section class="band"><h2>Photos</h2>${reel(L, 'round')}</section>` : ''))(Photos.of(r))}
-  <section class="band"><label for="notes">Notes</label><textarea id="notes" data-id="${esc(id)}" rows="3" maxlength="1000" placeholder="What worked, what didn’t">${esc(r.notes)}</textarea><div class="two mt-12"><button class="btn" data-act="edit" data-v="${esc(id)}">Edit round</button><button class="btn" data-act="remove" data-v="${esc(id)}">Delete round</button></div></section>`;
+  <section class="band"><div class="two"><button class="btn" data-act="edit" data-v="${esc(id)}">Edit round</button><button class="btn" data-act="remove" data-v="${esc(id)}">Delete round</button></div></section>`;
 }
 
 export function editQuick(r) {
@@ -179,24 +184,4 @@ export function editQuick(r) {
     toast('Changes saved');
     repost(r.id);
   };
-}
-
-let noteTimer;
-
-const saveNote = (el) => {
-  const r = findRound(el.dataset.id);
-  if (r && (r.notes || '') !== el.value) {
-    r.notes = el.value;
-    saveDoc('rounds', r);
-  }
-};
-
-/** Notes save themselves: shortly after typing stops, or as soon as you leave the field. */
-export function noteTyped(el) {
-  clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => saveNote(el), 500);
-}
-export function noteLeft(el) {
-  clearTimeout(noteTimer);
-  saveNote(el);
 }

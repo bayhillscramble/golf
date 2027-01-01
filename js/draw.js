@@ -21,7 +21,7 @@ export const smooth = (d) =>
     return s + 'Z';
   })); // curves instead of corners
 export const land = (o, big = 1) =>
-  ['r', 'm', 's', 'w', 'cut', 'f', 't', 'b', 'fringe', 'g']
+  ['r', 'm', 's', 'w', 'n', 'cut', 'f', 't', 'b', 'fringe', 'g']
     .map((k) => {
       const d = o[{ cut: 'f', fringe: 'g' }[k] || k];
       return d ? `<path class="l${k}" d="${smooth(d)}"/>` : '';
@@ -67,7 +67,7 @@ export const viewTee = (o, H) => {
 export const viewGreen = (o, H) => {
   const [a, g] = o.p.slice(-2);
   const r = -Math.PI / 2 - Math.atan2(g[1] - a[1], g[0] - a[0]);
-  const s = 1.2;
+  const s = Math.max(0.72, Math.min(1.2, 76 / Math.max(...(greenReach(o) || [0])))); // big shared greens fit too
   const c = Math.cos(r) * s;
   const n = Math.sin(r) * s;
   const y0 = H / 2;
@@ -86,9 +86,10 @@ export const viewSide = (o, W, H) => {
   const y0 = H / 2 - 6 - ((lo + hi) / 2) * s;
   return viewAt(s, x0, y0);
 };
-export const viewClose = (o, W, H) => {
-  const [x, y] = o.p.at(-1); // this hole's own green, filling the picture
-  const g = (o.g || '')
+// How far this hole's own green reaches from the flag: [along, across]
+const greenReach = (o) => {
+  const [x, y] = o.p.at(-1);
+  return (o.g || '')
     .split(/[MZ]+/)
     .filter(Boolean)
     .map((p) => {
@@ -101,12 +102,15 @@ export const viewClose = (o, W, H) => {
       const e = Math.max(...Y);
       return {
         far: Math.hypot((a + b) / 2 - x, (c + e) / 2 - y),
-        w: Math.max(b - x, x - a),
-        h: Math.max(e - y, y - c),
+        reach: [Math.max(b - x, x - a), Math.max(e - y, y - c)],
       };
     })
-    .sort((a, b) => a.far - b.far)[0];
-  const s = g ? Math.max(1.1, Math.min(2, (W / 2 - 8) / g.w, (H / 2 - 8) / g.h)) : 1.3;
+    .sort((a, b) => a.far - b.far)[0]?.reach;
+};
+export const viewClose = (o, W, H) => {
+  const [x, y] = o.p.at(-1); // this hole's own green, filling the picture
+  const g = greenReach(o);
+  const s = g ? Math.max(1.1, Math.min(2, (W / 2 - 8) / g[0], (H / 2 - 8) / g[1])) : 1.3;
   return viewAt(s, W / 2 - x * s, H / 2 - y * s);
 };
 export const viewAt = (s, x0, y0) => ({

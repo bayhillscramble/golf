@@ -28,6 +28,9 @@ import { teamInsights } from './team-insights.js';
 import { courseHole } from './tees.js';
 import { trendHtml, setTrendRows } from './trends.js';
 
+const card = (title, body, sub = '') =>
+  `<section class="ic"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${body}</section>`;
+
 export const gapRow = (l, v, m, sub = '') =>
   `<div class="gr"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b>${v == null ? '–' : signed(v, 1).replace('E', '0.0')}</b><div class="gt"><span>${v < 0 ? `<i style="width:${(Math.abs(v) / m) * 100}%"></i>` : ''}</span><span>${v > 0 ? `<i style="width:${(v / m) * 100}%"></i>` : ''}</span></div></div>`;
 
@@ -40,6 +43,22 @@ export const gapBars = (g) => {
 };
 
 export const SCORE_COLORS = ['#2a7d6c', '#b3bfcc', '#e3b29d', '#b9543e']; // better, par, a shot worse, two or more worse
+
+// What a hole came to against par
+const KINDS = [
+  ['Birdie', (d) => d < 0, SCORE_COLORS[0]],
+  ['Par', (d) => d === 0, SCORE_COLORS[1]],
+  ['Bogey', (d) => d === 1, SCORE_COLORS[2]],
+  ['Double', (d) => d === 2, SCORE_COLORS[3]],
+  ['Worse', (d) => d > 2, '#7f3a2b'],
+];
+const scoreColumns = (H) =>
+  columns(
+    KINDS.map(([l, is, c]) => {
+      const v = H.filter((q) => is(q.score - q.par)).length;
+      return { l, v, t: v, c };
+    }),
+  );
 
 const people = () => {
   const L = golfers();
@@ -54,6 +73,7 @@ export const insightsHeader = (by, rest) =>
   `<section class="ihead">${people()}<div class="isw" role="group" aria-label="Show">${[
     ['me', 'Overall'],
     ['round', 'By round'],
+    ['course', 'By course'],
   ]
     .map(
       ([v, t]) => `<button data-act="insby" data-v="${v}" data-k="insby${v}" aria-pressed="${v === by}">${t}</button>`,
@@ -68,6 +88,10 @@ export function insights() {
 function drawInsights() {
   if (state.insBy === 'round') {
     const o = roundInsights();
+    if (o) return o;
+  }
+  if (state.insBy === 'course') {
+    const o = courseInsights();
     if (o) return o;
   }
   const h = roundHistory();
@@ -89,7 +113,6 @@ function drawInsights() {
   const tab = T1.some((t) => t[0] === state.tab) ? state.tab : T1[0][0];
   const opt = (o, c) =>
     o.map(([v, t]) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(t)}</option>`).join('');
-  const names = [...new Set(all.map((x) => x.r.course))].sort();
   const ranges = [
     ...[5, 10, 20].filter((n) => n < all.length).map((n) => [String(n), `Last ${n} rounds`]),
     ['all', 'All rounds'],
@@ -98,15 +121,13 @@ function drawInsights() {
     insightsHeader(
       'me',
       `${
-        tab === 'team' || !(ranges.length > 1 || names.length > 1)
+        tab === 'team' || ranges.length < 2
           ? ''
-          : `<div class="ifil">${ranges.length > 1 ? `<select id="frange" aria-label="Rounds">${opt(ranges, ranges.some(([v]) => v === state.range) ? state.range : 'all')}</select>` : ''}${names.length > 1 ? `<select id="fcourse" aria-label="Course">${opt([['all', 'All courses'], ...names.map((n) => [n, n])], state.fCourse)}</select>` : ''}</div>`
+          : `<div class="ifil"><select id="frange" aria-label="Rounds">${opt(ranges, ranges.some(([v]) => v === state.range) ? state.range : 'all')}</select></div>`
       }`,
     ) + `<div class="ins">${T1.length > 1 ? segmented('tab', T1, tab, 'Section') : ''}`;
   if (tab === 'team') return top + teamInsights(TR) + '</div>';
-  let L = all.filter((x) => state.fCourse === 'all' || x.r.course === state.fCourse);
-  if (state.range !== 'all') L = L.slice(-state.range);
-  if (!L.length) return top + '<section class="ic"><p class="none1">No rounds match those choices.</p></section></div>';
+  const L = state.range === 'all' ? all : all.slice(-state.range);
   const go = goal(h);
   const s = G.stats(L.map((x) => x.r));
   const T = G.typical(go);
@@ -116,8 +137,6 @@ function drawInsights() {
   const complete = L.filter((x) => x.t.complete);
   setTrendRows(complete);
   state.insL = L;
-  const card = (t, b, sub = '') =>
-    `<section class="ic"><h2>${t}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${b}</section>`;
   const need = '<p class="none1">Score a round hole by hole, with putts, to see this.</p>';
   const body = {
     shots() {
@@ -150,12 +169,12 @@ function drawInsights() {
               ['Penalties', oneDecimal(s.pen), 'Typical ' + oneDecimal(T.pen)],
             ])}<p class="foot1">The mark on each ring is typical.</p>`,
         ) +
-        card(
-          'Where the shots go',
-          g
-            ? `<div class="big1"><b>${Math.abs(tot).toFixed(1)}</b><p>shots a round ${tot > 0 ? 'more' : 'fewer'} than a ${who}</p></div>${gapBars(g)}`
-            : need,
-        )
+        (g
+          ? card(
+              'Where the shots go',
+              `<div class="big1"><b>${Math.abs(tot).toFixed(1)}</b><p>shots a round ${tot > 0 ? 'more' : 'fewer'} than a ${who}</p></div>${gapBars(g)}`,
+            )
+          : '')
       );
     },
     misses() {
@@ -168,7 +187,7 @@ function drawInsights() {
       const pb = penaltiesByType(L.flatMap((x) => x.r.holes || []));
       const gp = [3, 4, 5].map((p) => {
         const M = K.filter((q) => q.par === p);
-        return [p, M.length ? M.filter(G.isGir).length / M.length : null];
+        return [p, M.filter(G.isGir).length, M.length];
       });
       return (
         card(
@@ -193,16 +212,16 @@ function drawInsights() {
                 ])
             : need,
         ) +
-        card(
-          'From the sand',
-          s.sandOf
-            ? `<div class="rings one">${ring(s.sandSaves / s.sandOf, null, 'Up and down', `${s.sandSaves} of ${s.sandOf}`)}</div>`
-            : '<p class="none1">Choose Sand on a hole while scoring and this fills in.</p>',
-        ) +
+        (s.sandOf
+          ? card(
+              'From the sand',
+              `<div class="rings one">${ring(s.sandSaves / s.sandOf, null, 'Up and down', `${s.sandSaves} of ${s.sandOf}`)}</div>`,
+            )
+          : '') +
         (K.length
           ? card(
               'Greens hit by hole',
-              `<div class="rings">${gp.map(([p, v]) => ring(v, null, `Par ${p}s`, v == null ? 'None yet' : `${Math.round(v * 10)} in 10`)).join('')}</div>`,
+              `<div class="rings">${gp.map(([p, hit, n]) => ring(n ? hit / n : null, null, `Par ${p}s`, n ? `${hit} of ${n}` : 'None yet')).join('')}</div>`,
             )
           : '') +
         (pb.length
@@ -260,13 +279,6 @@ function drawInsights() {
     trend() {
       const over = H.map((q) => q.score - q.par);
       const rate = (f) => (H.length ? (over.filter(f).length / H.length) * 18 : 0);
-      const kinds = [
-        ['Birdie', (x) => x < 0, SCORE_COLORS[0]],
-        ['Par', (x) => x === 0, SCORE_COLORS[1]],
-        ['Bogey', (x) => x === 1, SCORE_COLORS[2]],
-        ['Double', (x) => x === 2, SCORE_COLORS[3]],
-        ['Worse', (x) => x > 2, '#7f3a2b'],
-      ];
       const full = L.map((x) => x.r).filter((r) => r.holes && r.holesN === 18 && G.totals(r).complete);
       const st = full.length
         ? [0, 3, 6, 9, 12, 15].map((a) => [
@@ -274,15 +286,18 @@ function drawInsights() {
             G.mean(full.map((r) => G.sum(r.holes.slice(a, a + 3).map((q) => q.score - q.par)))),
           ])
         : null;
-      const we = G.weatherEffect(all);
+      // Worth showing once there are two kinds of day to compare
+      const we = G.weatherEffect(all)
+        .map((b) => ({ ...b, rows: b.rows.filter((r) => r.n) }))
+        .filter((b) => b.rows.length > 1);
       const wm = Math.max(2, ...we.flatMap((b) => b.rows.map((r) => Math.abs(r.v || 0))));
       const par = (v) => (v == null ? '–' : signed(v, 2).replace('E', '0'));
       return (
         card(
-          'Scores on 18 holes',
+          'Scores by hole',
           H.length
             ? columns(
-                kinds.map(([l, f, c]) => {
+                KINDS.map(([l, f, c]) => {
                   const v = rate(f);
                   return { l, v, t: v.toFixed(1), c };
                 }),
@@ -290,29 +305,28 @@ function drawInsights() {
                 '<hr>' +
                 factGrid(s.byPar.map((b) => [`Par ${b.p}s`, par(b.avg), 'per hole']))
             : need,
-          H.length ? 'How many of each in a typical round' : '',
+          H.length ? 'For every 18 holes' : '',
         ) +
         heatCard() +
-        card(
-          'Through the round',
-          st
-            ? columns(st.map(([l, v]) => ({ l, v, t: signed(v, 1).replace('E', '0'), c: '#34557f' })))
-            : '<p class="none1">Needs a full 18-hole scorecard.</p>',
-          st ? 'Shots over par on every three holes' : '',
-        ) +
-        card(
-          'What weather costs',
-          we
-            .map(
-              (b) =>
-                `<h3>${b.name}</h3><div class="gaps">${b.rows
-                  .filter((r) => r.n)
-                  .map((r) => gapRow(r.l, r.v, wm, `${r.n} round${r.n === 1 ? '' : 's'}`))
-                  .join('')}</div>`,
+        (st
+          ? card(
+              'Through the round',
+              columns(st.map(([l, v]) => ({ l, v, t: signed(v, 1).replace('E', '0'), c: '#34557f' }))),
+              'Shots over par on every three holes',
             )
-            .join(''),
-          'Shots against the usual level, from every round',
-        ) +
+          : '') +
+        (we.length
+          ? card(
+              'What weather costs',
+              we
+                .map(
+                  (b) =>
+                    `<h3>${b.name}</h3><div class="gaps">${b.rows.map((r) => gapRow(r.l, r.v, wm, `${r.n} round${r.n === 1 ? '' : 's'}`)).join('')}</div>`,
+                )
+                .join(''),
+              'Shots against the usual level, from every round',
+            )
+          : '') +
         `<section class="ic how"><details><summary>How these numbers are worked out</summary><div class="form mt-8">${HOW}</div></details></section>`
       );
     },
@@ -351,8 +365,6 @@ export function roundInsights() {
       )
       .join('')}</select>${step(1, 'Later round')}</div>`,
   );
-  const card = (t, b, sub = '') =>
-    `<section class="ic"><h2>${t}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${b}</section>`;
   const o = r.game === 'stroke' ? { n: 0 } : none || r.game === 'best' ? teamOver(r) : null;
   const sc = none ? o.sum : t.score;
   const ov = none ? o.over : t.over;
@@ -364,7 +376,9 @@ export function roundInsights() {
   const s = G.stats([r]);
   const u = G.stats(rest);
   const has = u.holes >= 18;
-  const us = (v) => (has && v !== '–' ? 'Usual ' + v : 'This round');
+  const us = (v, here = '') => (has && v !== '–' ? 'Usual ' + v : here);
+  const putted = P.filter((q) => q.putts != null); // some holes may have been left without putts
+  const missed = P.filter((q) => G.known(q) && !G.isGir(q)).length;
   const kind = r.game ? GAMES[r.game] : 'Solo';
   const w = r.weather ? weatherText(r.weather) : '';
   const facts = [
@@ -413,11 +427,19 @@ export function roundInsights() {
   const num = (v) => (v == null ? '–' : (v * f).toFixed(1));
   if (s.gir != null || s.putts != null)
     out += card(
-      one ? 'Against the team’s usual' : 'Against a usual round',
-      `<div class="rings ${one ? 'two' : ''}">${one ? '' : ring(s.fir, has ? u.fir : null, 'Fairways', us(percent(u.fir)))}${ring(s.gir, has ? u.gir : null, 'Greens', us(percent(u.gir)))}${ring(s.ud, has ? u.ud : null, 'Par saves', us(percent(u.ud)))}</div><hr>${factGrid(
+      has ? (one ? 'Against the team’s usual' : 'Against a usual round') : 'At a glance',
+      `<div class="rings ${one ? 'two' : ''}">${one ? '' : ring(s.fir, has ? u.fir : null, 'Fairways', us(percent(u.fir), `${t.fw} of ${t.fwOf}`))}${ring(s.gir, has ? u.gir : null, 'Greens', us(percent(u.gir), `${t.gir} of ${t.girOf}`))}${ring(s.ud, has ? u.ud : null, 'Par saves', us(percent(u.ud), `${Math.round((s.ud || 0) * missed)} of ${missed}`))}</div><hr>${factGrid(
         [
-          ['Putts', t.putts ?? '–', us(num(u.putts))],
-          ['Three-putts', P.filter((q) => q.putts >= 3).length, us(u.three == null ? '–' : num(u.three * 18))],
+          [
+            'Putts',
+            putted.length ? G.sum(putted.map((q) => q.putts)) : (t.putts ?? '–'),
+            putted.length && putted.length < n ? `on ${putted.length} holes` : us(num(u.putts)),
+          ],
+          [
+            'Three-putts',
+            putted.length ? putted.filter((q) => q.putts >= 3).length : '–',
+            us(u.three == null ? '–' : num(u.three * 18)),
+          ],
           ['Penalties', t.pen ?? '–', us(num(u.pen))],
         ],
       )}<hr>${factGrid([
@@ -436,18 +458,7 @@ export function roundInsights() {
   if (P.length)
     out += card(
       one ? 'Team scores by hole' : 'Scores by hole',
-      columns(
-        [
-          ['Birdie', (d) => d < 0, SCORE_COLORS[0]],
-          ['Par', (d) => d === 0, SCORE_COLORS[1]],
-          ['Bogey', (d) => d === 1, SCORE_COLORS[2]],
-          ['Double', (d) => d === 2, SCORE_COLORS[3]],
-          ['Worse', (d) => d > 2, '#7f3a2b'],
-        ].map(([l, z, c]) => {
-          const v = P.filter((q) => z(q.score - q.par)).length;
-          return { l, v, t: v, c };
-        }),
-      ) +
+      scoreColumns(P) +
         '<hr>' +
         factGrid(
           [3, 4, 5].map((p) => {
@@ -461,6 +472,65 @@ export function roundInsights() {
         ),
     );
   return top + `<div class="ins">${out}</div>`;
+}
+
+// One course: how you score there, and how each hole plays for you
+export function courseInsights() {
+  const all = roundHistory().rows;
+  if (!all.length) return '';
+  const by = {};
+  all.forEach((x) => (by[x.r.courseId] ||= []).push(x));
+  const L = Object.values(by).sort((a, b) => b.length - a.length || (a.at(-1).r.date < b.at(-1).r.date ? 1 : -1));
+  const on = by[state.insC] || L[0];
+  const at = L.indexOf(on);
+  const step = (d, label) =>
+    `<button data-act="insc" data-v="${esc(L[at + d]?.[0].r.courseId || '')}" data-k="insc${d}" ${L[at + d] ? '' : 'disabled'} aria-label="${label}"><svg viewBox="0 0 8 14" aria-hidden="true"><path d="${d < 0 ? 'M7 1L1 7l6 6' : 'M1 1l6 6-6 6'}"/></svg></button>`;
+  const top = insightsHeader(
+    'course',
+    L.length > 1
+      ? `<div class="ipick">${step(-1, 'Course before')}<select id="insc" aria-label="Course">${L.map((x) => `<option value="${esc(x[0].r.courseId)}" ${x === on ? 'selected' : ''}>${esc(x[0].r.course)}</option>`).join('')}</select>${step(1, 'Next course')}</div>`
+      : '',
+  );
+  const R = on.map((x) => x.r);
+  const s = G.stats(R);
+  const rest = G.stats(all.filter((x) => x.r.courseId !== on[0].r.courseId).map((x) => x.r));
+  const other = (v, here) => (rest.holes >= 9 && v != null ? `Elsewhere ${percent(v)}` : here);
+  const whole = on.filter((x) => x.t.complete);
+  // Full rounds of the length played most here, so nines and eighteens never mix in an average
+  const long = whole.filter((x) => x.r.holesN === 18);
+  const full = long.length * 2 >= whole.length ? long : whole.filter((x) => x.r.holesN < 18);
+  const score = full.map((x) => x.t.score);
+  const vs = full.filter((x) => x.vs != null).map((x) => x.vs);
+  const last = on.at(-1).r;
+  state.insL = on;
+  const lead = `<section class="ic deep"><div class="rtop"><h2>${esc(last.course)}</h2><p>${on.length === 1 ? 'Played once' : `Played ${on.length} times`}, last on ${formatDay(last.date)}</p></div>${
+    full.length
+      ? `<div class="big1"><span>${full.length > 1 ? 'Average score' : 'Score'}${full[0].r.holesN < 18 ? `, ${full[0].r.holesN} holes` : ''}</span><b class="xl">${full.length > 1 ? G.mean(score).toFixed(1) : score[0]}</b></div>${factGrid(
+          [
+            ['Best', full.length > 1 ? Math.min(...score) : null],
+            ['Against par', signed(G.mean(full.map((x) => x.t.over)), full.length > 1 ? 1 : 0)],
+            ['Vs expected', vs.length ? signed(G.mean(vs), 1) : null],
+            ['Rounds', full.length > 1 ? null : 1],
+          ],
+        )}`
+      : ''
+  }</section>`;
+  const H = R.filter((r) => r.holes).flatMap((r) => G.played(r));
+  const glance =
+    s.holes || s.gir != null
+      ? card(
+          'At a glance',
+          `<div class="rings">${ring(s.fir, rest.holes >= 9 ? rest.fir : null, 'Fairways', other(rest.fir, 'hit'))}${ring(s.gir, rest.holes >= 9 ? rest.gir : null, 'Greens', other(rest.gir, 'hit'))}${ring(s.ud, rest.holes >= 9 ? rest.ud : null, 'Par saves', other(rest.ud, 'after a miss'))}</div><hr>${factGrid(
+            [
+              ['Birdies', oneDecimal(s.birdies), 'per 18 holes'],
+              ['Putts', oneDecimal(s.putts), 'per 18 holes'],
+              ['Penalties', oneDecimal(s.pen), 'per 18 holes'],
+            ],
+          )}${rest.holes >= 9 ? '<p class="foot1">The mark on each ring is your other courses.</p>' : ''}`,
+        )
+      : '';
+  const mix = H.length ? card('Scores by hole', scoreColumns(H), 'Every hole you’ve played here') : '';
+  return top + `<div class="ins">${lead}${heatCard()}${glance}${mix}</div>`;
 }
 
 // Every hole of one course, shaded by how hard it plays for you. Tap one for more.
@@ -486,7 +556,7 @@ export function heatCard() {
   const Q = H[at];
   const k = Q.filter(G.known);
   const P = k.length ? G.mean(k.map((q) => q.putts)).toFixed(1) : '–';
-  return `<section class="ic" id="heat"><h2>Hole by hole</h2><p class="sub">${esc(R[0].course)}, average against par</p><div class="heat">${A.map(
+  return `<section class="ic" id="heat"><h2>Hole by hole</h2><p class="sub">${R.length > 1 ? 'Average against par' : 'Against par'}${state.insBy === 'course' ? '' : ' at ' + esc(R[0].course)}</p><div class="heat">${A.map(
     (v, i) => {
       const o = v == null ? 0 : Math.min(1, Math.abs(v) / 1.6);
       return `<button data-act="heat" data-v="${i}" data-k="heat${i}" aria-pressed="${i === at}" ${v == null ? 'disabled' : ''} aria-label="Hole ${i + 1}${v == null ? ', not played' : `, ${signed(v, 1)}`}" style="background:color-mix(in srgb,${v < 0 ? '#2a7d6c' : '#b04a34'} ${Math.round(o > 0.7 ? 82 + (o - 0.7) * 60 : o * 72)}%,#f6f8fa);color:${o > 0.7 ? '#fff' : '#15181a'}"><small>${i + 1}</small><b>${v == null ? '–' : signed(v, 1)}</b></button>`;
@@ -504,7 +574,7 @@ export function heatCard() {
 
 export const HOW = `<p><b>Expected score</b> starts with the course rating, adds your recent form scaled by the slope, then adds shots for the weather. Your form is the average of your last 12 rounds with the newest counting most, after taking out what the weather cost. Each round’s expected score uses only the rounds before it. The likely range should hold about two rounds in three.</p>
   <p><b>Weather</b> is looked up for you, including again after you finish for the hours you played. It comes from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Its effect starts from rules of thumb: about 0.13 shots for each mph of wind above 6, 0.03 for each degree below 70°F (double below 50), 0.05 for each degree above 90, 0.9 for light rain and 2.2 for heavy. After eight 18-hole rounds it scales to your own results.</p>
-  <p><b>Animals</b> are from Microsoft’s <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent set</a>. <b>Hole maps</b> use data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+  <p><b>Animals</b> are from Microsoft’s <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent set</a>. <b>Hole maps</b> use data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> and aerial photos from the US Geological Survey.</p>
   <p><b>Team games</b>: in best ball, and in stroke play with friends, you play your own ball, so it counts toward your handicap and stats like any round. Scrambles and alternate shot are team scores, so they only count toward your team stats. After two rounds of the same game with the same size team, the average you see on each hole comes from those rounds.</p>
   <p><b>Net scores</b> take off the shots each player gets on the holes played so far, worked out from the tees that player is on. Team games use the USGA’s recommended share of each handicap. In a best ball match, shots count from the lowest handicap.</p>
   <p><b>Handicap</b> is the one you enter in Settings. If you leave it blank, it is estimated from your rounds, and the handicap chart in Insights always is. The estimate uses the World Handicap System table, the best 8 of your last 20 rounds. It is not an official index: big holes are capped without your course’s stroke index, and 9-hole rounds are filled out with your expected score for the other nine.</p>

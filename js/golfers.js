@@ -136,14 +136,16 @@ function seenFrom(r, p, scorer) {
 
 // Rounds other people scored with this person in them, unless the person has the round already
 export function scoredFor(person, all = people) {
-  if (all.filter((p) => firstName(p.name) === firstName(person.name)).length !== 1) return [];
+  const onlyOne = all.filter((p) => firstName(p.name) === firstName(person.name)).length === 1;
   const same = (a) => (b) => a.date === b.date && a.courseId === b.courseId && a.holesN === b.holesN;
   const found = [];
   for (const scorer of all) {
     if (scorer.id === person.id) continue;
     for (const r of scorer.rounds) {
       if (r.live || r.from || !r.team || !r.holes) continue;
-      const p = r.team.find((q) => q.id !== 'me' && firstName(q.name) === firstName(person.name));
+      const p = r.team.find(
+        (q) => q.id === person.id || (onlyOne && q.id.startsWith('m-') && firstName(q.name) === firstName(person.name)),
+      );
       if (!p || [...person.rounds, ...found].some(same(r))) continue;
       const mine = seenFrom(r, p, scorer);
       if (G.played(mine).length && (ownBall(r) || oneBall(r))) found.push(mine);

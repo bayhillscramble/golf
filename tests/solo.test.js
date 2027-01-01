@@ -125,7 +125,9 @@ suite('solo golfer', async ({ open, ok, equal, out }) => {
   await page.evaluate(() => (localStorage.offline = '1'));
   await page.click('nav >> text=Rounds');
   await page.click('#rlist a >> nth=0');
-  await page.fill('textarea#notes', 'Played in the wind');
+  await page.click('text=Edit round');
+  await page.fill('#eqputts', '31');
+  await page.click('dialog >> text=Save');
   await page.waitForFunction(() => document.querySelector('#sync').textContent === 'Offline');
   await page.evaluate(() => {
     delete localStorage.offline;
@@ -135,8 +137,8 @@ suite('solo golfer', async ({ open, ok, equal, out }) => {
   const docs = await page.docs();
   equal(Object.keys(docs).length, before, 'nothing added or lost');
   ok(
-    Object.values(docs).some((d) => d.notes === 'Played in the wind'),
-    'the note arrives once there is a signal',
+    Object.values(docs).some((d) => d.quick?.putts === 31),
+    'the change arrives once there is a signal',
   );
 
   // A season of rounds on the largest iPhone

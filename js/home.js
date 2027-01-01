@@ -54,9 +54,9 @@ export function home() {
   const c = plannedCourse();
   const all = everyRow(h);
   const last = all.at(-1);
-  const best = completeRounds(h)
-    .filter((x) => x.r.holesN === 18)
-    .reduce((a, x) => (!a || x.t.score <= a.t.score ? x : a), null);
+  const whole = completeRounds(h);
+  const long = whole.filter((x) => x.r.holesN === 18);
+  const best = (long.length ? long : whole).reduce((a, x) => (!a || x.t.score <= a.t.score ? x : a), null);
   applyWeather(c);
   const at =
     L &&
@@ -81,7 +81,7 @@ export function home() {
             )
             .join('')}</div><button class="joinc" data-act="joins">${joinLabel()}${CHEVRON}</button></div>`
   }
-  <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : oneDecimal(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? (last.t && !last.t.complete ? `${last.t.n} hole${last.t.n === 1 ? '' : 's'}, ${formatDay(last.r.date)}` : formatDay(last.r.date)) : 'None yet')}${tile(best ? '#round-' + esc(best.r.id) : '#rounds', 'Best round', best ? best.t.score : '–', best ? formatDay(best.r.date) : last ? '18 holes' : 'None yet')}</div>
+  <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : oneDecimal(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? (last.t && !last.t.complete ? `${last.t.n} hole${last.t.n === 1 ? '' : 's'}, ${formatDay(last.r.date)}` : formatDay(last.r.date)) : 'None yet')}${tile(best ? '#round-' + esc(best.r.id) : '#rounds', 'Best round', best ? best.t.score : '–', best ? (long.length ? formatDay(best.r.date) : `${best.r.holesN} holes`) : 'None yet')}</div>
   ${clubStrip()}
   ${((m) => (m ? `<div><div class="hd"><h2>Photos</h2></div>${m}</div>` : ''))(reel(Photos.all().slice(0, 12), 'all'))}
   ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="all" href="#rounds" aria-label="See all rounds">See all${CHEVRON}</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}</section>`;

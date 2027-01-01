@@ -117,7 +117,7 @@ suite('clubhouse', async ({ open, ok, equal }) => {
     await page.click('text=Scorecard');
     await page.click('dialog >> text=Finish round');
     if (early) await page.click('text=Finish anyway');
-    await page.waitForSelector('textarea#notes');
+    await page.waitForSelector('[data-act=remove]');
   };
   const nextRound = async (page, round) => {
     await page.evaluate((r) => (localStorage.docs = JSON.stringify({ ...JSON.parse(localStorage.docs), ...r })), round);

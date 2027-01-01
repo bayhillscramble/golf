@@ -2,9 +2,9 @@ import * as G from './golf.js';
 import { $, dialog } from './dom.js';
 import { esc } from './draw.js';
 import { expectedTag } from './expected.js';
-import { oneDecimal } from './format.js';
+import { golfers } from './golfers.js';
 import { invite, liveBlock } from './live-rounds.js';
-import { CHEVRON, ROWICON, icon, segmented } from './markup.js';
+import { CHEVRON, ROWICON, icon, nameAndHcp, segmented } from './markup.js';
 import { playerFace } from './pictures.js';
 import { goTo, render } from './screen.js';
 import { leaveSheet, openSheet, sheetHeader } from './sheets.js';
@@ -358,8 +358,8 @@ export function playersBlock(s, c) {
         : 'Your team';
   const player = (p, k) => {
     const tee = k ? pickTee(s, c, p.id) : s.tee || c.tee;
-    const info = `<small>${p.hcp == null ? '' : `Handicap ${oneDecimal(p.hcp)}`}</small>${expectedTag(tee, p.hcp, !k)}`;
-    return `<div class="item duo">${playerFace(T, k)}${k ? `<button type="button" class="pname" data-act="editmate" data-v="${esc(p.id)}" data-k="m${esc(p.id)}" aria-label="Edit ${esc(p.name)}"><b>${esc(p.name)}${PENCIL}</b>${info}</button>` : `<span class="pname"><b>${esc(p.name)}</b>${info}</span>`}${tees.length > 1 ? `<select ${k ? `data-ptee="${esc(p.id)}"` : 'id="stee"'} aria-label="${esc(p.name)}’s tees">${teeOpts(tees, tee)}</select>` : ''}</div>`;
+    const info = expectedTag(tee, p.hcp, !k);
+    return `<div class="item duo">${playerFace(T, k)}${k ? `<button type="button" class="pname" data-act="editmate" data-v="${esc(p.id)}" data-k="m${esc(p.id)}" aria-label="Edit ${esc(p.name)}"><b>${nameAndHcp(p)}${PENCIL}</b>${info}</button>` : `<span class="pname"><b>${nameAndHcp(p)}</b>${info}</span>`}${tees.length > 1 ? `<select ${k ? `data-ptee="${esc(p.id)}"` : 'id="stee"'} aria-label="${esc(p.name)}’s tees">${teeOpts(tees, tee)}</select>` : ''}</div>`;
   };
   const sides =
     (s.game === 'best' || vs) && on.length
@@ -387,12 +387,62 @@ export function playersBlock(s, c) {
   return `<div><h3 class="mid">${title}</h3><div class="group soft texp">${T.map(player).join('')}${on.length >= (alt ? 1 : 4) ? '' : `<button type="button" class="item add" data-act="newmate">${alt ? 'Add your partner' : 'Add a player'}</button>`}</div>${sides}${options}<button type="button" class="link ctr" data-act="rules" data-v="${s.game}">${GAMES[s.game]} rules</button></div>`;
 }
 
+const PLAYER_FIELDS = (m) =>
+  `<p id="merr" role="alert" class="foot2"></p><div class="group"><label class="item" for="mn"><span class="grow"><b>Name</b></span><input id="mn" class="first-name inl" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(m?.name)}"></label><label class="item" for="mh"><span class="grow"><b>Handicap</b></span><input id="mh" class="inl" inputmode="decimal" maxlength="5" placeholder="Optional" value="${esc(m?.hcp)}"></label></div>`;
+
+/** Change a player's name or handicap. */
 export function playerSheet(m) {
   openSheet(
-    `<form id="mf" data-id="${esc(m?.id || '')}">${sheetHeader('<button type="button" class="tbtn" data-act="leave">Cancel</button>', m ? 'Player' : 'Add a player', '<button class="tbtn strong">Save</button>')}<div class="sheet"><p id="merr" role="alert" class="foot2"></p><div class="group"><label class="item" for="mn"><span class="grow"><b>Name</b></span><input id="mn" class="first-name inl" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(m?.name)}"></label><label class="item" for="mh"><span class="grow"><b>Handicap</b></span><input id="mh" class="inl" inputmode="decimal" maxlength="5" placeholder="Optional" value="${esc(m?.hcp)}"></label></div>${m && state.back !== 'card' ? `<div class="group gap"><button type="button" class="item del" data-act="delmate" data-v="${esc(m.id)}">Remove player</button></div>` : ''}</div></form>`,
-    m ? null : '#mn',
+    `<form id="mf" data-id="${esc(m.id)}">${sheetHeader('<button type="button" class="tbtn" data-act="leave">Cancel</button>', 'Player', '<button class="tbtn strong">Save</button>')}<div class="sheet">${PLAYER_FIELDS(m)}${state.back !== 'card' ? `<div class="group gap"><button type="button" class="item del" data-act="delmate" data-v="${esc(m.id)}">Remove player</button></div>` : ''}</div></form>`,
   );
-  if (m) dialog.classList.add('short');
+  dialog.classList.add('short');
+}
+
+const room = () => (state.setup?.game === 'alt' ? 1 : 4) - typedPlayers().length;
+
+const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.500l3.800 3.800 7.200-8.300"/></svg>';
+
+// Everyone with an account, ticked when they're playing
+function accountRows() {
+  const L = golfers().filter((p) => !p.me);
+  const faces = [{ id: 'me', name: myName() }, ...L];
+  return L.map((p, k) => {
+    const on = typedPlayers().some((m) => m.id === p.id);
+    return `<button type="button" class="item pickp" data-act="pickmate" data-v="${esc(p.id)}" data-k="pm${esc(p.id)}" role="checkbox" aria-checked="${on}" ${on || room() > 0 ? '' : 'disabled'}>${playerFace(faces, k + 1)}<span class="grow"><b>${nameAndHcp(p)}</b></span><i class="tick">${TICK}</i></button>`;
+  }).join('');
+}
+
+/** Add players: anyone with an account, or someone typed in. */
+export function addPlayersSheet() {
+  const rows = accountRows();
+  const partner = state.setup?.game === 'alt';
+  openSheet(
+    `<form id="mf" data-id="">${sheetHeader('<span></span>', partner ? 'Add your partner' : 'Add players', '<button type="button" class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">${rows ? `<div class="group" id="accounts">${rows}</div><h3 class="mid gap2">Someone else</h3>` : ''}${PLAYER_FIELDS()}<button class="btn wide mt-16">Add</button></div></form>`,
+  );
+}
+
+const join = (m) => {
+  const s = state.setup;
+  const against = s.game === 'scramble' && s.vs && typedPlayers().length;
+  setTypedPlayers([...typedPlayers(), m]);
+  s.picks[m.id] = against ? 1 : 0;
+};
+
+export function pickPlayer(id) {
+  const p = golfers().find((g) => g.id === id);
+  if (!p || !state.setup) return;
+  if (typedPlayers().some((m) => m.id === id)) {
+    setTypedPlayers(typedPlayers().filter((m) => m.id !== id));
+    delete state.setup.picks[id];
+  } else if (room() > 0) {
+    const typed = typedPlayers().find((m) => sameName(m.name, p.name)); // typed in by hand before
+    if (typed) setTypedPlayers(typedPlayers().filter((m) => m !== typed));
+    join({ id, name: p.name, hcp: p.hcp });
+  }
+  render();
+  if (state.setup.game === 'alt' && !room()) return dialog.close();
+  $('#accounts').innerHTML = accountRows();
+  $(`#accounts [data-v="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 }
 
 export function savePlayer() {
@@ -421,16 +471,13 @@ export function savePlayer() {
     render();
     return leaveSheet();
   }
-  const m = { id: id || 'm-' + name.toLowerCase().replace(/[|\s]+/g, '-'), name, hcp };
-  if (typedPlayers().some((x) => x.id === m.id && x.id !== id)) m.id = newId('m');
-  setTypedPlayers(id ? typedPlayers().map((x) => (x.id === id ? m : x)) : [...typedPlayers(), m]);
-  if (!id && state.setup)
-    state.setup.picks[m.id] =
-      state.setup.game === 'scramble' &&
-      state.setup.vs &&
-      chosen({ ...state.setup, game: 'scramble' }).filter((p) => p.id !== m.id).length
-        ? 1
-        : 0;
+  if (id) {
+    setTypedPlayers(typedPlayers().map((x) => (x.id === id ? { id, name, hcp } : x)));
+  } else {
+    if (room() < 1) return bad('That’s everyone for this game.');
+    const made = 'm-' + name.toLowerCase().replace(/[|\s]+/g, '-');
+    join({ id: typedPlayers().some((x) => x.id === made) ? newId('m') : made, name, hcp });
+  }
   leaveSheet();
   render();
 }

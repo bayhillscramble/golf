@@ -30,7 +30,7 @@ import { penaltiesOf, penaltyRoom, penaltySheet } from './penalties.js';
 import { addPhotos, sharePhoto, viewer } from './photo-views.js';
 import { pictureSheet, setPicture, usePhotoAsPicture } from './pictures.js';
 import { finish, setHole } from './play.js';
-import { editQuick, ghinSheet, noteLeft, noteTyped } from './round-detail.js';
+import { editQuick, ghinSheet } from './round-detail.js';
 import { csv, roundRows } from './rounds.js';
 import { cardSheet, changeTee, playerCard, recard } from './scorecard.js';
 import { goTo, render } from './screen.js';
@@ -39,6 +39,8 @@ import {
   begin,
   chosen,
   newSetup,
+  addPlayersSheet,
+  pickPlayer,
   playerSheet,
   rulesSheet,
   savePlayer,
@@ -356,11 +358,12 @@ export const actions = {
   },
   golfer: (v) => {
     state.golfer = v || null;
-    Object.assign(state, { fCourse: 'all', insR: null, heat: null });
+    Object.assign(state, { insR: null, insC: null, heat: null });
     render();
   },
   insby: (v) => {
     state.insBy = v;
+    state.heat = null;
     render();
     scrollTo(0, 0);
   },
@@ -369,6 +372,11 @@ export const actions = {
       state.insR = v;
       render();
     }
+  },
+  insc: (v) => {
+    if (!v) return;
+    Object.assign(state, { insC: v, heat: null });
+    render();
   },
   insof: (v) => {
     state.golfer = null;
@@ -478,7 +486,8 @@ export const actions = {
     state.setup.net = !state.setup.net;
     render();
   },
-  newmate: () => playerSheet(),
+  newmate: () => addPlayersSheet(),
+  pickmate: (v) => pickPlayer(v),
   editin: (v) => {
     state.cardY = dialog.scrollTop;
     state.back = 'card';
@@ -697,8 +706,6 @@ export function startActions() {
     } else if (el.id === 'q') {
       state.q = el.value;
       $('#rlist').innerHTML = roundRows(roundHistory(), state.q.toLowerCase());
-    } else if (el.id === 'notes') {
-      noteTyped(el);
     }
   });
   document.addEventListener('change', (e) => {
@@ -733,9 +740,7 @@ export function startActions() {
     if (el.id === 'pdist') {
       setHole((h) => (h.dist = v || null));
     }
-    if (el.id === 'notes') {
-      noteLeft(el);
-    } else if (el.id === 'fccourse') {
+    if (el.id === 'fccourse') {
       state.fc.cid = v;
       state.fc.mine = null;
       render();
@@ -745,8 +750,9 @@ export function startActions() {
     } else if (el.id === 'frange') {
       state.range = v;
       render();
-    } else if (el.id === 'fcourse') {
-      state.fCourse = v;
+    } else if (el.id === 'insc') {
+      state.insC = v;
+      state.heat = null;
       render();
     } else if (el.id === 'fwx') {
       state.fWx = v;

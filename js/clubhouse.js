@@ -286,7 +286,7 @@ export function postSheet(id) {
   if (!canPost(x)) return;
   const on = posted(id);
   openSheet(
-    `${sheetHeader('<button class="tbtn" data-act="close">Close</button>', on ? 'Your post' : 'Post this round', '<span></span>')}<div class="sheet"><p class="foot2 mid">${on ? 'Everyone who uses the app can see this.' : 'Everyone who uses the app will see this and your first name. Your notes, photos and other rounds stay private.'}</p>${postFull(postOf(x))}<p class="foot2 mid" id="posterr" role="alert"></p>${on ? `<button class="btn wide" data-act="unpost" data-v="${esc(id)}">Take it down</button>` : `<button class="btn go wide" data-act="postgo" data-v="${esc(id)}">Post</button>`}</div>`,
+    `${sheetHeader('<button class="tbtn" data-act="close">Close</button>', on ? 'Your post' : 'Post this round', '<span></span>')}<div class="sheet"><p class="foot2 mid">${on ? 'Everyone who uses the app can see this.' : 'Everyone who uses the app will see this and your first name. Your photos and other rounds stay private.'}</p>${postFull(postOf(x))}<p class="foot2 mid" id="posterr" role="alert"></p>${on ? `<button class="btn wide" data-act="unpost" data-v="${esc(id)}">Take it down</button>` : `<button class="btn go wide" data-act="postgo" data-v="${esc(id)}">Post</button>`}</div>`,
   );
 }
 

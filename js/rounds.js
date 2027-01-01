@@ -73,7 +73,6 @@ export function csv() {
       'Rain',
       'Hole scores',
       'Hole putts',
-      'Notes',
       'Game',
       'Players',
     ],
@@ -95,7 +94,6 @@ export function csv() {
       r.weather?.rain,
       (r.holes || []).map((h) => h.score ?? '').join(' '),
       (r.holes || []).map((h) => h.putts ?? '').join(' '),
-      r.notes,
       GAMES[r.game] || 'Solo',
       (r.team || [])
         .slice(1)

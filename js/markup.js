@@ -1,8 +1,18 @@
+import { esc } from './draw.js';
+import { oneDecimal } from './format.js';
 export const segmented = (act, opts, cur, label) =>
   `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" data-k="${act}${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 
-export const factGrid = (L) =>
-  `<div class="trio" style="--n:${L.length}">${L.map(([l, v, sub]) => `<div><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`).join('')}</div>`;
+/** A player's name with their handicap after it. */
+export const nameAndHcp = (p) =>
+  `<span>${esc(p.name)}${p.hcp == null ? '' : ` <i class="hc">(${oneDecimal(p.hcp).replace(/\.0$/, '')})</i>`}</span>`;
+
+/** Numbers side by side. One with nothing to say yet is left out. */
+export const factGrid = (all) => {
+  const L = all.filter(([, v]) => v != null && v !== '–');
+  if (!L.length) return '';
+  return `<div class="trio" style="--n:${L.length}">${L.map(([l, v, sub]) => `<div><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`).join('')}</div>`;
+};
 
 export const bar = (l, v, max, txt, ref) =>
   `<div class="bar"><span>${l}</span><span class="m">${!v ? '' : `<i style="width:${(Math.max(0, v) / max) * 100}%"></i>`}${ref != null ? `<u style="left:${(ref / max) * 100}%"></u>` : ''}</span><b>${txt}</b></div>`;

@@ -10,7 +10,6 @@ export const state = {
   setup: null,
   metric: 'score',
   range: '10',
-  fCourse: 'all',
   fWx: 'all',
   q: '',
   tab: 'shots',

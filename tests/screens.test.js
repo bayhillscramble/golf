@@ -67,6 +67,7 @@ const screens = [
   ['player-card', 'play', { live: ['stroke', 'mid'], do: ['text=Scorecard', '.lead .item >> nth=1'] }],
   ['insights-duel', 'insights'],
   ['insights-by-round', 'insights', { docs: justStarted, do: [press('insby', 'round')] }],
+  ['insights-by-course', 'insights', { do: [press('insby', 'course')] }],
   ['insights-start', 'insights', { docs: justStarted }],
 ];
 for (const game of ['solo', 'scramble', 'best', 'alt', 'stroke', 'duel']) {
