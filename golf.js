@@ -193,7 +193,7 @@ const Golf = (() => {
   }
 
   // Strokes a round lost (+) or gained (−) against a typical golfer of the goal handicap
-  const PARTS = { miss: 'Missed greens', extra: 'Extra recovery shots', putt: 'Putting', pen: 'Penalties' };
+  const PARTS = { miss: 'Missed greens', extra: 'Recovery shots', putt: 'Putting', pen: 'Penalties' };
   function gaps(s, goal) {
     if (s.known < 18) return null;
     const t = typical(goal).split;
