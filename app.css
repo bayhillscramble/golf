@@ -419,3 +419,22 @@ main h1.mid,main .band.mid h1{margin:-28px -16px 20px!important;padding:12px 20p
 .ptop .hname button{background:#ffffff1f;box-shadow:none;color:#fff}.ptop .phead span,.ptop .hname p{color:#ffffffc4}.ptop .hname p i{background:#ffffff80}.ptop .moved span{color:inherit}
 @media(max-height:812px){.ptop{gap:6px;padding-bottom:9px}.playing .hole .ptop .hname h1{font-size:31px}.ptop .hname p{margin-top:1px}.ptop .hname button{width:44px;height:44px}.ptop .phead{min-height:44px}.playing .hole.best .pads h3{margin-bottom:3px}}
 .hole.best .ptop,.hole.alt .ptop{gap:7px;padding-bottom:10px}
+/* One thin line round every shape, the same everywhere; navy when chosen */
+:root{--edge:#cfd7e2;--line:#dfe5ec;--lift:0 0 0 1px var(--edge),0 1px 2px #14294a12}
+.tile,.fit .facts,#setup .group,.auth .group,.extras>*,.team button,.whos button,.pc,.step,.fit select,.oth .btn.out,.btn:not(.go):not(.red){background-image:none}
+.group,.btn:not(.go):not(.red):not(.out),.pick button,.share{box-shadow:var(--lift)}.btn.go{box-shadow:0 0 0 1px #0f203b,inset 0 1px 0 #ffffff2e}.door .auth .btn.go{box-shadow:none}
+.step button:not(.sv){background:#f6f8fa;box-shadow:0 0 0 1px var(--edge)}
+.seg{background:#eaeef3;box-shadow:inset 0 0 0 1px var(--edge)}.seg [aria-pressed=true]{background:#fff;color:#14294a;box-shadow:0 0 0 1px #14294a}
+input:not([type=range]),select,textarea{border-width:1px;border-color:var(--edge)}
+.team button[aria-pressed=true],.whos [aria-pressed=true],.pc.on{outline:0;box-shadow:0 0 0 2px #14294a}
+.hole .pad,.shots .strack.strack.strack,.missp .pad,main .pads svg.pad{box-shadow:0 0 0 1px #2d5138}.reel button{box-shadow:0 0 0 1px var(--edge)}
+.gloss{box-shadow:0 0 0 1px #0b1526,inset 0 0 0 1px #ffffff24}.hello+.dash .gloss{box-shadow:0 0 0 1px #ffffff3d,0 6px 16px -8px #0b152680}.play1 .games button{box-shadow:inset 0 0 0 1px #ffffff52}
+.rows{background:#fff;border-radius:16px;box-shadow:var(--lift);overflow:hidden}.rows li a,.rows li>*{padding-left:14px;padding-right:14px}
+.board{padding:1px}nav{border-top:1px solid var(--edge)}.ptop .hname button{box-shadow:inset 0 0 0 1px #ffffff40}.ptop .moved{box-shadow:none}.sidebtn{box-shadow:0 0 0 1px var(--edge)}
+main input:not([type=range]):not(.inl),main .filters select{background-color:#fff}.btn{border-radius:14px}
+main .scroll,main table.utab,main .awards>div{background:#fff;border-radius:16px;box-shadow:var(--lift)}main .scroll{overflow:hidden;overflow-x:auto}main .awards>div{padding:12px 8px}
+.oth .board .item{min-height:49px;padding-top:4px;padding-bottom:4px}
+main .scroll{padding:2px 7px}main table.utab,main .band>table.card{border-collapse:separate;border-spacing:0;background:#fff;border-radius:16px;box-shadow:var(--lift);overflow:hidden}
+main .scroll tr:last-child td,main .utab tr:last-child td,main .band>table.card tr:last-child td{border-bottom:0}.utab td:first-child{border-bottom:0}.utab th:first-child,.utab td:first-child{padding-left:12px}.utab th:last-child,.utab td:last-child{padding-right:12px}main .utab td:not(:first-child),main .utab th{border-bottom:0}
+main .band>table.card th:first-child,main .band>table.card td:first-child{padding-left:10px}main .scroll .tot{background:none}main textarea{background-color:#fff}
+.pm{background:#f6f8fa!important;box-shadow:inset 0 0 0 1px var(--edge)}
