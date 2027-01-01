@@ -89,6 +89,9 @@ const Cloud = window.claude ? null : (() => {
     clear: async () => { const { data, error } = await sb.from('photos').select('id').eq('user_id', uid); if (error) fail(error); if (data.length) { const a = await shots.remove(data.map(p => file(uid, p.id))); if (a.error) fail(a.error); } save('golf.photos.' + uid, null); indexedDB.deleteDatabase('golf-photos'); }
   };
 
+  // ---- Profile pictures: an animal, or a small square photo
+  C.pics = { mine: async () => { const { data, error } = await sb.from('pics').select('pic').eq('user_id', uid).maybeSingle(); if (error) fail(error); return data?.pic || null; }, set: async pic => { const { error } = await sb.from('pics').upsert({ user_id: uid, pic, updated_at: new Date().toISOString() }); if (error) fail(error); }, of: game => rpc('pics_in', { game }) };
+
   // ---- When the app was last opened: one time per person, which only the owner can read
   let seenAt = 0; const seen = () => { if (document.visibilityState !== 'visible' || Date.now() - seenAt < 3e5) return; seenAt = Date.now(); rpc('seen_now').catch(() => { seenAt = 0; }); };
   seen(); document.addEventListener('visibilitychange', seen);

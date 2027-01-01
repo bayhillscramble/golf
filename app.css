@@ -584,3 +584,11 @@ html #setup .texp .item select,html .texp .item select{flex:none;width:auto;max-
 html .texp .item{padding-top:9px;padding-bottom:9px;gap:10px}.fit .say .seg{box-shadow:inset 0 0 0 1px #ffffff26!important;border-color:transparent}.fit .say .seg [aria-pressed=true]{box-shadow:none}
 html #setup .texp .item select,html #lobby .texp .item select{flex:0 1 auto;min-width:0;width:auto;padding-inline:4px 28px!important}html .texp .item>span{flex:1 0 96px}.texp small{white-space:nowrap}
 #lobby .texp .item{padding-top:11px;padding-bottom:11px}
+
+/* Profile pictures */
+.av.ani,.av.pic{position:relative;overflow:hidden}.av.ani::before{content:"";width:84%;height:84%;background:url(animals.webp) calc(var(--a)*100%/23) 50%/2400% 100% no-repeat}.av.pic{padding:0;background:var(--c)}.av.pic img{width:100%;height:100%;object-fit:cover;border-radius:50%;box-sizing:border-box;border:2px solid var(--c)}.av.xs.pic img{border-width:1px}
+.hello{display:flex;align-items:center;justify-content:space-between;gap:12px}.mypic{flex:none;padding:0;border:0;background:none;border-radius:50%;width:48px;height:48px}.mypic .av{width:48px;height:48px;box-shadow:0 0 0 2px #ffffff59}
+.av.xl{width:112px;height:112px;margin:6px auto 16px}#pics .pick1{position:relative;overflow:hidden}.pick1 input{position:absolute;inset:0;opacity:0;font-size:60px}
+.anis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;justify-items:center;margin:20px 0 14px}.anis button{padding:0;border:0;background:none;border-radius:50%}.anis .av{width:64px;height:64px}.anis [aria-pressed=true] .av{box-shadow:0 0 0 3px var(--sheet),0 0 0 6px #14294a}
+.whos .av{width:30px;height:30px}
+.hole.best:not(.stroke) .whos .av{width:26px;height:26px}

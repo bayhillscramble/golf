@@ -101,7 +101,7 @@ function home() { // the front page: start, continue, or go anywhere
   const h = hist(), L = live(), c = fcCourse(), all = everyRow(h), last = all.at(-1), best = nav(h).filter(x => x.r.holesN === 18).reduce((a, x) => !a || x.t.score <= a.t.score ? x : a, null), hr = new Date().getHours(); wxApply(c);
   const at = L && Math.max(0, L.holes.findIndex(q => ownBall(L) ? !L.team.some(p => ballAt(q, p.id) != null) : q.score == null)), n = L && L.holes.filter(q => ownBall(L) ? L.team.some(p => ballAt(q, p.id) != null) : q.score != null).length;
   const tile = (href, l, v, sub, id = '') => `<a class="tile" ${href[0] === '#' ? `href="${href}"` : `href="#home" data-act="${href}"`}><span>${l}</span><b ${id}>${v}</b><small>${sub}</small></a>`, ls = last && (noOwn(last.r) ? teamOver(last.r).sum : last.t.score);
-  return `<section class="hello"><div><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${profile().name ? ', ' + esc(profile().name) : ''}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div></section>
+  return `<section class="hello"><div><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${profile().name ? ', ' + esc(profile().name) : ''}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><button class="mypic" data-act="pics" data-k="mypic" aria-label="Your picture">${face([{ id: 'me', name: myName() }], 0)}</button></section>
   <section class="dash">${L ? `<a class="resume gloss" href="#play" data-k="resume"><span><b>Continue round</b><small>${esc(L.course)}<br>${L.game ? GAMES[L.game] : 'Solo'}, ${n ? `${n} of ${L.holesN} holes played` : 'not started yet'}</small></span><i>Hole ${at + 1 + (L.nine === 'back' ? 9 : 0)}</i></a>`
     : S.lobby ? `<a class="resume gloss" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>` : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries(MODES).map(([k, l]) => `<button data-act="start" data-v="${k}"><b>${l}</b><small>${{ solo: 'Solo or with friends', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`).join('')}</div>${Cloud ? `<button class="joinc" data-act="joincode">Join a friend’s round${chev}</button>` : ''}</div>`}
   <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : f1(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? last.t && !last.t.complete ? `${last.t.n} hole${last.t.n === 1 ? '' : 's'}, ${day(last.r.date)}` : day(last.r.date) : 'None yet')}${tile(best ? '#round-' + esc(best.r.id) : '#rounds', 'Best round', best ? best.t.score : '–', best ? day(best.r.date) : last ? '18 holes' : 'None yet')}</div>
@@ -134,7 +134,7 @@ const postOf = x => { const { r, t } = x, [tag, val] = callout(x), H = r.holes; 
 const thumb = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7.500c1.600 0 2.600 1.200 2.300 2.800L12.800 10H18c1.400 0 2.300 1.200 2 2.500l-1.300 5.700c-.3 1.100-1.100 1.800-2.200 1.800H7"/></svg>';
 const tagOf = p => p.tag && TAGS[p.tag] ? `<em>${TAGS[p.tag](p.val)}</em>` : '', postBy = p => p.mine ? 'You' : esc(p.name);
 const cheerBtn = p => `<button class="cheer" data-act="cheer" data-v="${esc(p.id)}" data-k="cheer${esc(p.id)}" aria-pressed="${!!p.cheered}">${thumb}Nice round${p.cheers ? `<b>${p.cheers}</b>` : ''}</button>`;
-const faceOf = p => `<i class="av" style="--c:${TEAMC[[...p.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]}">${esc(initials([], { name: p.name || 'Golfer' }))}</i>`;
+const faceOf = p => badge(p.mine ? myPic() : okPic(p.pic), p.name || 'Golfer', 0, TEAMC[nameNo(p.name || 'Golfer') % 5]);
 function postCard(p) { // the whole card opens the round
   const M = p.marks;
   return `<article class="post"><button class="pb" data-act="seepost" data-v="${esc(p.id)}" data-k="post${esc(p.id)}"><span class="ph">${faceOf(p)}<span><b>${postBy(p)}</b><small>${p.eg ? 'Example' : ago(p.created_at)}</small></span><span class="ps"><b>${p.score}</b><small>${p.over ? sgn(p.over) : 'Even'}</small></span></span>
@@ -345,7 +345,7 @@ function heatCard() {
 }
 const HOW = `<p><b>Expected score</b> starts with the course rating, adds your recent form scaled by the slope, then adds shots for the weather. Your form is the average of your last 12 rounds with the newest counting most, after taking out what the weather cost. Each round’s expected score uses only the rounds before it. The likely range should hold about two rounds in three.</p>
   <p><b>Weather</b> is looked up for you, including again after you finish for the hours you played.${Cloud ? ' It comes from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>.' : ''} Its effect starts from rules of thumb: about 0.13 shots for each mph of wind above 6, 0.03 for each degree below 70°F (double below 50), 0.05 for each degree above 90, 0.9 for light rain and 2.2 for heavy. After eight 18-hole rounds it scales to your own results.</p>
-  <p><b>Photos</b> are from <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash</a>. <b>Hole maps</b> use data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+  <p><b>Animals</b> are from Microsoft’s <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent set</a>. <b>Photos</b> are from <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash</a>. <b>Hole maps</b> use data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
   <p><b>Team games</b>: in best ball, and in stroke play with friends, you play your own ball, so it counts toward your handicap and stats like any round. Scrambles and alternate shot are team scores, so they only count toward your team stats. After two rounds of the same game with the same size team, the average you see on each hole comes from those rounds.</p>
   <p><b>Net scores</b> take off the shots each player gets on the holes played so far, worked out from the tees that player is on. Team games use the USGA’s recommended share of each handicap. In a best ball match, shots count from the lowest handicap.</p>
   <p><b>Handicap</b> is the one you enter in Settings. If you leave it blank, it is estimated from your rounds, and the handicap chart in Insights always is. The estimate uses the World Handicap System table, the best 8 of your last 20 rounds. It is not an official index: big holes are capped without your course’s stroke index, and 9-hole rounds are filled out with your expected score for the other nine.</p>
@@ -553,7 +553,35 @@ const RULES = {
 const rulesSheet = g => { open(`${bar3('<span></span>', GAMES[g], '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet how"><ol>${RULES[g].map(t => `<li>${t}</li>`).join('')}</ol></div>`); dlg.classList.add('short'); };
 const nameOf = (r, id) => r.team.find(p => p.id === id)?.name || 'Someone', ballAt = (h, id) => id === 'me' ? h.score : h.o?.[id] ?? null;
 const initials = (T, p) => { if (p.id === 'me' && p.name === 'You') return 'Me'; const w = p.name.trim().split(/\s+/), one = w[0][0].toUpperCase(); return w.length > 1 ? one + w.at(-1)[0].toUpperCase() : p.name.slice(0, 2).replace(/^./, c => c.toUpperCase()); };
-const face = (T, k, cls = '') => `<i class="av ${cls}" style="--c:${TEAMC[k % 5]}">${esc(initials(T, T[k]))}</i>`;
+// Everyone has a picture: their own photo, the animal they picked, or one that goes with their name. No two alike in a round
+const ANIMALS = ['Fox', 'Tiger', 'Lion', 'Bear', 'Panda', 'Koala', 'Wolf', 'Polar bear', 'Owl', 'Eagle', 'Penguin', 'Flamingo', 'Duck', 'Shark', 'Crocodile', 'Frog', 'Monkey', 'Gorilla', 'Moose', 'Boar', 'Raccoon', 'Otter', 'Sloth', 'Dog'];
+const PICS = Object.assign({ who: {}, at: {}, due: false }, Cloud?.uid ? Cloud.load('golf.pics.' + Cloud.uid, {}) : {}), keepPics = () => Cloud?.uid && Cloud.save('golf.pics.' + Cloud.uid, PICS);
+const okPic = v => typeof v === 'string' && (/^a:\d{1,2}$/.test(v) ? +v.slice(2) < ANIMALS.length : v.length <= 3e4 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)) ? v : null;
+const nameNo = n => [...n.trim().toLowerCase()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), myPic = () => okPic(Cloud?.uid ? PICS.who[Cloud.uid] : profile().pic);
+function looks(T) {
+  const L = T.map(p => p.id === 'me' ? myPic() : okPic(PICS.who[p.id])), used = new Set(L), id = p => p.id === 'me' ? Cloud?.uid || 'me' : String(p.id);
+  T.map((p, k) => [id(p), k]).filter(([, k]) => !L[k]).sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([, k]) => { let n = nameNo(T[k].name) % ANIMALS.length; while (used.has('a:' + n) && used.size < ANIMALS.length) n = (n + 7) % ANIMALS.length; used.add(L[k] = 'a:' + n); }); return L;
+}
+const badge = (pic, name, k, color, cls = '') => { pic ||= 'a:' + nameNo(name) % ANIMALS.length; const a = pic[0] === 'a'; return `<i class="av ${a ? 'ani' : 'pic'} ${cls}" style="--c:${color || TEAMC[k % 5]}${a ? `;--a:${pic.slice(2)}` : ''}" data-i="${esc(initials([], { name }))}">${a ? '' : `<img alt="" src="${pic}">`}</i>`; };
+const face = (T, k, cls = '') => badge(looks(T)[k], T[k].name, k, null, cls);
+async function pullPics(game, ids) { // the others in a round; asked again now and then in case someone changed theirs
+  if (!Cloud?.uid || !game || S.picBusy || ids.every(u => PICS.at[u] && Date.now() - PICS.at[u] < 6e5)) return; S.picBusy = true;
+  try { const was = JSON.stringify(PICS.who); for (const x of await Cloud.pics.of(game)) if (okPic(x.pic) && x.user_id !== Cloud.uid) PICS.who[x.user_id] = x.pic; ids.forEach(u => { PICS.at[u] = Date.now(); }); keepPics(); if (JSON.stringify(PICS.who) !== was) { if (dlg.open && $('#lobby')) lobby(); refresh(); } } catch {} finally { S.picBusy = false; }
+}
+async function sendPic() { try { await Cloud.pics.set(PICS.who[Cloud.uid]); PICS.due = false; keepPics(); } catch {} }
+async function startPic() { // the picture saved to the account, if they picked one
+  if (PICS.due) return sendPic(); let p; try { p = okPic(await Cloud.pics.mine()); } catch { return; } const was = PICS.who[Cloud.uid]; if (PICS.due || p === (was || null)) return; if (p) PICS.who[Cloud.uid] = p; else delete PICS.who[Cloud.uid]; keepPics(); refresh();
+}
+function setPic(v) { if (Cloud?.uid) { PICS.who[Cloud.uid] = v; PICS.due = true; keepPics(); sendPic(); } else setProfile({ pic: v }); render(); picSheet(); }
+function picSheet() {
+  const now = myPic(), T = [{ id: 'me', name: myName() }], y = dlg.open && $('#pics') ? dlg.scrollTop : 0, on = looks(T)[0];
+  open(`${bar3(S.picBack ? '<button class="tbtn" data-act="settings">Back</button>' : '<span></span>', 'Your picture', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet" id="pics"><div class="mid">${face(T, 0, 'xl')}</div><label class="btn wide pick1">Choose a photo<input type="file" accept="image/*" data-pic aria-label="Choose a photo"></label><p id="picerr" class="foot2 mid" role="alert"></p><div class="anis">${ANIMALS.map((n, k) => `<button data-act="animal" data-v="${k}" data-k="ani${k}" aria-label="${n}" aria-pressed="${on === 'a:' + k}"><i class="av ani" style="--c:${TEAMC[k % 5]};--a:${k}"></i></button>`).join('')}</div>${Cloud ? '<p class="foot2 mid">Shown to people you play with and in the Clubhouse.</p>' : ''}</div>`); dlg.scrollTop = y;
+}
+async function photoPic(el) { // the middle of the photo, small enough to load anywhere
+  const f = el.files[0]; if (!f) return; const u = URL.createObjectURL(f);
+  try { const im = new Image(); im.src = u; await im.decode(); const n = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, (im.naturalWidth - n) / 2, (im.naturalHeight - n) / 2, n, n, 0, 0, 192, 192); let v; for (const q of [.85, .7, .5]) if (okPic(v = c.toDataURL('image/jpeg', q))) break; if (!okPic(v)) throw 0; setPic(v); }
+  catch { if ($('#picerr')) $('#picerr').textContent = 'That photo couldn’t be used. Try another one.'; } finally { URL.revokeObjectURL(u); }
+}
 const av = (r, id, cls) => { const k = r.team.findIndex(p => p.id === id); return k < 0 ? '' : face(r.team, k, cls); };
 const setupPar = (s, c) => { const p = c.pars; return s.nine === 'all' || p.length === 9 ? p : s.nine === 'front' ? p.slice(0, 9) : p.slice(9); };
 const canNet = (s, c) => !!c?.si && hist().hcp != null && chosen(s).every(m => m.hcp != null);
@@ -818,7 +846,9 @@ function mergeLive(d) { // other phones' scores into this one, leaving alone any
 if (Cloud?.uid) {
   S.lobby = Cloud.load('golf.lobby.' + Cloud.uid, null);
   Cloud.live.onmove = () => { if (view() === 'play' && !S.forceSetup) refresh(); };
+  startPic(); addEventListener('online', () => PICS.due && sendPic());
   Cloud.live.onchange = (id, d) => {
+    if (d) pullPics(id, d.players.map(p => p.user_id));
     if (id === S.lobby) { if (!d || !d.players.some(p => p.user_id === Cloud.uid)) { setLobby(null); if ($('#lobby')) dlg.close(); render(); return toast('That round was called off'); }
       if (Store.state === 'loading') return; if (d.status === 'live') return round('g' + d.id) ? setLobby(null) : startLive(d); S.game = d; if (dlg.open && $('#lobby')) lobby(); return; }
     if (d) mergeLive(d);
@@ -881,7 +911,7 @@ function teeSheet(id) { const c = courses().find(c => c.id === id); if (!c) retu
 function settings() {
   const p = profile(), cs = courses();
   open(`${bar3('<span></span>', 'Settings', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">
-  <div class="group"><label class="item" for="sname"><span class="grow"><b>Name</b></span><input id="sname" class="inl" style="width:180px" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Add" value="${esc(p.name)}"></label><label class="item" for="shcp"><span class="grow"><b>GHIN handicap</b></span><input id="shcp" class="inl" inputmode="decimal" maxlength="5" placeholder="Add" value="${esc(p.startHcp)}"></label></div><p id="seterr" class="foot2" role="alert">Used until you have rounds of your own.</p>
+  <div class="group"><button class="item" data-act="pics" data-v="s">${face([{ id: 'me', name: myName() }], 0)}<span class="grow"><b>Your picture</b></span>${chev}</button><label class="item" for="sname"><span class="grow"><b>Name</b></span><input id="sname" class="inl" style="width:180px" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Add" value="${esc(p.name)}"></label><label class="item" for="shcp"><span class="grow"><b>GHIN handicap</b></span><input id="shcp" class="inl" inputmode="decimal" maxlength="5" placeholder="Add" value="${esc(p.startHcp)}"></label></div><p id="seterr" class="foot2" role="alert"></p>
   <h3>Courses</h3>${courseItems()}
   ${Cloud ? '' : `<h3>Players</h3><div class="group">${mates().map(m => `<button class="item" data-act="editmate" data-v="${esc(m.id)}"><span class="grow"><b>${esc(m.name)}</b></span><span class="val">${m.hcp ?? ''}</span>${chev}</button>`).join('')}<button class="item add" data-act="newmate" data-v="s">Add someone else</button></div>`}
   <h3>Weather</h3>${seg('units', [['us', '°F and mph'], ['metric', '°C and km/h']], p.units || 'us', 'Units')}
@@ -1054,7 +1084,7 @@ const A = {
   mode: v => { S.setup.mode = v; render(); }, course: v => { S.setup.cid = v; S.setup.tee = ''; S.setup.tees = {}; render(); }, nine: v => { S.setup.nine = v; render(); }, fcnine: v => { S.fc.nine = v; if (S.setup) S.setup.nine = v; render(); },
   tab: v => { S.tab = v; render(); },
   clubauto: (v, el) => { const on = !profile().club; setProfile({ club: on }); el.setAttribute('aria-checked', on); if (!on) Cloud.save(dueKey(), null); },
-  ghin: v => ghinSheet(v), seepost: v => postOpen(v), post: v => postSheet(v), postgo: async (v, el) => { const x = everyRow(hist()).find(x => x.r.id === v); el.disabled = true; el.textContent = 'Posting'; try { await Cloud.club.post(postOf(x)); CLUB.mine.push(v); dlg.close(); toast('Posted to the Clubhouse'); clubPull(true); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); } catch (e) { if (el.isConnected) { el.disabled = false; el.textContent = 'Post'; $('#posterr').textContent = e.code === 'too_many' ? 'That’s ten posts today. Try again tomorrow.' : 'Can’t connect. Check your signal and try again.'; } } },
+  pics: v => { S.picBack = v === 's'; picSheet(); }, animal: v => setPic('a:' + v), ghin: v => ghinSheet(v), seepost: v => postOpen(v), post: v => postSheet(v), postgo: async (v, el) => { const x = everyRow(hist()).find(x => x.r.id === v); el.disabled = true; el.textContent = 'Posting'; try { await Cloud.club.post(postOf(x)); CLUB.mine.push(v); dlg.close(); toast('Posted to the Clubhouse'); clubPull(true); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); } catch (e) { if (el.isConnected) { el.disabled = false; el.textContent = 'Post'; $('#posterr').textContent = e.code === 'too_many' ? 'That’s ten posts today. Try again tomorrow.' : 'Can’t connect. Check your signal and try again.'; } } },
   unpost: async (v, el) => { el.disabled = true; try { await Cloud.club.unpost(v); CLUB.mine = CLUB.mine.filter(r => r !== v); CLUB.L = CLUB.L.filter(p => !(p.mine && p.round === v)); clubKeep(); if (dlg.open) dlg.close(); clubShow(); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); toast('Taken down'); } catch (e) { el.disabled = false; toast(why(e)); } },
   cheer: async v => { const p = CLUB.L.find(p => p.id === v); if (!p || p.mine) return; const set = on => { p.cheered = on; p.cheers += on ? 1 : -1; clubShow(); const b = $('#dlg .cheer'); if (b) b.outerHTML = cheerBtn(p); }, on = !p.cheered; set(on); try { await Cloud.club.cheer(v, on); clubKeep(); } catch (e) { set(!on); toast(why(e)); } },
   report: v => ask('Report this post?', 'We’ll hide this golfer’s rounds from you.', [['Report and hide', async () => { try { await Cloud.club.report(v); toast('Reported and hidden'); clubPull(true); } catch (e) { toast(why(e)); } }]]),
@@ -1103,7 +1133,7 @@ document.addEventListener('input', e => { const el = e.target, d = el.dataset;
   else if (el.id === 'ac') { if (el.value.replace(/\D/g, '').length === 6) useCode(); }
   else if (el.id === 'q') { S.q = el.value; $('#rlist').innerHTML = roundRows(hist(), S.q.toLowerCase()); }
   else if (el.id === 'notes') { clearTimeout(nt); nt = setTimeout(() => saveNote(el), 500); } });
-document.addEventListener('change', e => { const el = e.target, v = el.value; if (el.dataset.photo) return void addPhotos(el);
+document.addEventListener('change', e => { const el = e.target, v = el.value; if (el.dataset.photo) return void addPhotos(el); if ('pic' in el.dataset) return void photoPic(el);
   if (el.id === 'sname') { setProfile({ name: v.trim() }); render(); } if (el.id === 'stee') { S.setup.tee = v; render(); } if (el.dataset.ptee) { S.setup.tees = { ...S.setup.tees, [el.dataset.ptee]: v }; render(); } if (el.dataset.ltee) lobbyTee(el.dataset.ltee, v); if (el.dataset.rtee) changeTee(el.dataset.rtee, v); if (el.id === 'sdrives') S.setup.drives = +v; if (el.id === 'scourse') { if (v === '+') { el.value = S.setup.cid; finder(); } else { S.setup.cid = v; S.setup.tee = ''; S.setup.tees = {}; render(); } }
   if (el.id === 'shcp') saveHcp(el);
   if (el.id === 'pdist') { el.blur(); setHole(h => h.dist = v || null); }
@@ -1122,7 +1152,7 @@ function render(top) {
   document.body.classList.toggle('playing', v === 'play' && !S.forceSetup && !!cur()?.holes);
   const h = hist(); trendRows = nav(h);
   main.innerHTML = note + (v === 'home' ? fresh() ? welcome() : home() : v === 'expected' ? expected() : v === 'rounds' ? roundsView() : v === 'insights' ? insights() : v === 'club' ? clubView() : v === 'play' ? S.forceSetup ? setupView() : playView() : detail(v.slice(6)));
-  forecast(); drawTrend(); fitBars(); liveTick(); fillPhotos(); if (v === 'play') Photos.pull(); if (v === 'home' || v === 'club' || v.startsWith('round-')) clubPull();
+  forecast(); drawTrend(); fitBars(); liveTick(); fillPhotos(); { const g = v.startsWith('round-') && round(v.slice(6)); if (g?.live) pullPics(g.live, g.team.slice(1).map(p => p.id)); } if (v === 'play') Photos.pull(); if (v === 'home' || v === 'club' || v.startsWith('round-')) clubPull();
   if (v.startsWith('round-')) { const x = round(v.slice(6)); if (x?.wxDue && !S.wxBusy[x.id] && !S.wxTried[x.id]) checkWx(x.id, 'after'); } // the app was closed before the second check finished
   if ((v === 'expected' || $('#hexp') || $('.texp')) && hist().base != null) wxFetch(fcCourse());
   if (top === true) { if (v === 'play' && !$('#toast button') && Date.now() - (toast.at || 0) > 400) hush(); if (S.y != null) S.y = 0; scrollTo(0, 0); if (k === 'next' || k === 'prev' || !k) return main.focus({ preventScroll: true }); }
