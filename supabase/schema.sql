@@ -66,7 +66,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); g public.games; c text; abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 begin
   if me is null then raise exception 'signed_out'; end if;
-  if coalesce(setup->>'game', '') not in ('scramble', 'best', 'alt') then raise exception 'bad_game'; end if;
+  if coalesce(setup->>'game', '') not in ('scramble', 'best', 'alt', 'stroke') then raise exception 'bad_game'; end if;
   if (select count(*) from public.games x where x.host = me and x.created_at > now() - interval '1 day') >= 30 then raise exception 'too_many'; end if;
   loop
     select string_agg(substr(abc, 1 + (get_byte(b, i) % 31), 1), '') into c from (select extensions.gen_random_bytes(6) b) r, generate_series(0, 5) i;
@@ -127,7 +127,7 @@ create function public.put_hole(game uuid, hole int, patch jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare k text;
 begin
-  select case when g.setup->>'game' = 'best' then auth.uid()::text else 'team' end into k
+  select case when g.setup->>'game' in ('best', 'stroke') then auth.uid()::text else 'team' end into k
     from public.games g join public.players p on p.game_id = g.id and p.user_id = auth.uid()
     where g.id = game and g.status = 'live' and g.created_at > now() - interval '7 days';
   if k is null then raise exception 'not_allowed'; end if;

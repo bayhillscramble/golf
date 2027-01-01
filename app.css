@@ -353,8 +353,8 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 .resume.gloss{min-height:150px;align-items:flex-end;padding:18px;border-radius:22px}.resume.gloss::before{background:url(card.jpg) 50% 50%/cover}.resume.gloss::after{content:"";background:linear-gradient(#0b0d0e4d,#0b0d0ed9)}.resume b{font-size:30px}.resume i{white-space:nowrap}
 #setup a.item{text-decoration:none}#setup .val.xs{font:700 24px/1 var(--c);color:var(--ink)}
 /* Scorecard: hole, par, score, who */
-.sc9{display:grid;grid-template-columns:46px repeat(var(--k),minmax(0,1fr));padding:4px 6px 4px 10px}.sc9 button,.sc9 .lb{display:grid;grid-auto-rows:30px;grid-template-rows:28px 24px 36px;place-items:center;border-radius:10px;padding:2px 0}.sc9 .lb{justify-items:start}
-.sc9 small,.sc9 .lb b,.sc9 .lb span{font:500 14px/1 var(--c);color:var(--mut)}.sc9 button small:first-child{color:var(--ink);font-weight:600}.sc9 b{font:700 20px/1 var(--c)}.sc9 em{font:500 16px/1 var(--c);color:var(--mut)}.sc9 .mk{width:27px;height:27px;font:700 19px/1 var(--c)}.sc9 [aria-current]{background:light-dark(#e9ebed,#33383c)}.sc9 button:active{opacity:.6}
+.sc9{display:grid;grid-template-columns:46px repeat(var(--k),minmax(0,1fr));padding:4px 6px 4px 10px}.sc9 button,.sc9 .c9,.sc9 .lb{display:grid;grid-auto-rows:30px;grid-template-rows:28px 24px 36px;place-items:center;border-radius:10px;padding:2px 0}.sc9 .lb{justify-items:start}
+.sc9 small,.sc9 .lb b,.sc9 .lb span{font:500 14px/1 var(--c);color:var(--mut)}.sc9 button small:first-child,.sc9 .c9 small:first-child{color:var(--ink);font-weight:600}.sc9 b{font:700 20px/1 var(--c)}.sc9 em{font:500 16px/1 var(--c);color:var(--mut)}.sc9 .mk{width:27px;height:27px;font:700 19px/1 var(--c)}.sc9 [aria-current]{background:light-dark(#e9ebed,#33383c)}.sc9 button:active{opacity:.6}
 /* Penalties */
 .penr .pm{flex:none;background:light-dark(#eceef0,#33383c);display:grid;place-items:center;line-height:1}.penr .cnt{flex:none}
 /* Safari's bars leave less height: tighten the hole so Next hole stays on screen */
@@ -540,3 +540,7 @@ nav{padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 10px))}
 .ptop{padding-top:calc(env(safe-area-inset-top,0px) + 5px)}#dlg .foot2+.group,dialog .foot2+.group{margin-top:14px}.playing .hole .extras>*{height:48px;min-height:0}
 
 dialog .teeset .item select{flex:1 1 0;width:0;max-width:none}.teeset .item .grow{flex:0 1 auto}.teeset div.item .val{margin-left:auto}
+
+/* Stroke play with others */
+.whos small em{font:600 13px/1 var(--c);color:var(--mut);margin-left:5px}.hole.stroke .whos button{background:var(--bg)}
+.lead .item{width:100%;min-height:58px;gap:11px}.lead .pl2{width:30px;flex:none;font:650 15px/1 var(--c);color:var(--mut);text-align:left}.lead .chev{margin-left:0}.seg+.lead{margin-top:10px}.oth .board .lead .item{min-height:49px}.board2 h2{margin-bottom:12px}
