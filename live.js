@@ -37,6 +37,6 @@ const step = async (p, act, n) => { for (let i = 0; i < 24; i++) { const [now, d
   for (const p of P) await wide(p, 'hole'); 
   // finish on one phone; the others keep playing
   if (await h.locator('.resume').count()) await h.click('.resume'); await h.click('text=Scorecard'); await h.waitForTimeout(300); await shot(h, 'g-card'); await h.click('dialog >> text=Finish round'); await h.click('text=Finish anyway'); await h.waitForSelector('text=/mph wind/'); await h.waitForTimeout(500); await h.screenshot({ path: `${out}/${game}-h-done.png`, fullPage: true }); eq(await P[1].locator('#hole').count(), 1, 'others keep playing');
-  await P[1].click('text=Pause'); await P[1].click('[data-act=settings]'); await P[1].waitForTimeout(300); await P[1].evaluate(() => document.querySelector('[data-act=delme]').scrollIntoView()); await shot(P[1], 'i-settings'); await P[1].click('text=Sign out'); await P[1].waitForSelector('#authf, .acts');
+  await P[1].click('.phead >> text=Home'); await P[1].click('[data-act=settings]'); await P[1].waitForTimeout(300); await P[1].evaluate(() => document.querySelector('[data-act=delme]').scrollIntoView()); await shot(P[1], 'i-settings'); await P[1].click('text=Sign out'); await P[1].waitForSelector('#authf, .acts');
   console.log(game, 'errors', errs); await b.close(); srv.close();
 })().catch(e => { console.log(game, 'FAILED', String(e).slice(0, 700)); process.exit(1); });
