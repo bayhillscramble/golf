@@ -13,6 +13,7 @@ import { startSheets } from './sheets.js';
 import { startShots } from './shots.js';
 import { startToast } from './toast.js';
 import { startTrends } from './trends.js';
+import { startUpdates } from './updates.js';
 
 // The order matters: an invite link is read before the screen reacts to the address changing
 startToast();
@@ -37,6 +38,4 @@ if (uid) {
   checkTextSignIn().then(() => textSignIn.on !== before && render());
 }
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+startUpdates();

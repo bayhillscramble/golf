@@ -8,5 +8,5 @@ export default [
   { files: ['js/**'], languageOptions: { sourceType: 'module', globals: { ...globals.browser, supabase: 'readonly' } } },
   { files: ['js/recover.js'], languageOptions: { sourceType: 'script' } },
   { files: ['sw.js'], languageOptions: { sourceType: 'script', globals: globals.serviceworker } },
-  { files: ['tests/**'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser } } },
+  { files: ['tests/**', 'tools/**'], languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser } } },
 ];

@@ -19,11 +19,12 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
-function serve(fake) {
+function serve(fake, served) {
   const server = http.createServer((request, response) => {
     const name = request.url.split('?')[0];
     const file = fake && name === '/vendor/supabase.js' ? FAKE : path.join(ROOT, name === '/' ? 'index.html' : name);
-    fs.readFile(file, (error, body) => {
+    fs.readFile(file, (error, found) => {
+      const body = served[name] ?? found;
       response.writeHead(error ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' });
       response.end(body);
     });
@@ -45,14 +46,15 @@ function weather(request) {
 }
 
 /**
- * Runs one test file. The test gets { open, ok, equal, out, url }:
+ * Runs one test file. The test gets { open, ok, equal, out, url, served }:
  *   open({ docs, posts, hash, size, inset, signedIn, ...context }) -> a page, with page.restart(docs, hash)
  */
 async function suite(name, test, { fake = true } = {}) {
   const problems = [];
   const out = process.env.SHOTS || path.join(__dirname, '../.shots');
   fs.mkdirSync(out, { recursive: true });
-  const server = await serve(fake);
+  const served = {}; // path -> what the server sends instead of the file
+  const server = await serve(fake, served);
   const url = `http://localhost:${server.address().port}/`;
   const proxy = !fake && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost' } : undefined;
   const browser = await chromium.launch({ proxy });
@@ -122,7 +124,7 @@ async function suite(name, test, { fake = true } = {}) {
   }
 
   try {
-    await test({ open, ok, equal, out, url, browser });
+    await test({ open, ok, equal, out, url, browser, served });
   } catch (error) {
     problems.push(`stopped: ${String(error.stack || error).slice(0, 600)}`);
   }

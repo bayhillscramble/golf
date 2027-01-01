@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
+const { files: listed } = require('../tools/release.js');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -30,4 +31,8 @@ test('every file that is pointed at exists', () => {
   const kept = fs.readdirSync(path.join(ROOT, 'img')).filter((file) => !/license/.test(file));
   for (const file of kept)
     assert.ok(files.includes('img/' + file) || page.includes('img/' + file), `${file} is not used`);
+});
+
+test('the list phones check a new version against is up to date (npm run release)', () => {
+  assert.deepEqual(JSON.parse(read('files.json')).files, listed());
 });

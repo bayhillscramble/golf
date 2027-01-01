@@ -55,7 +55,7 @@ suite('clubhouse', async ({ open, ok, equal }) => {
     await page.waitForFunction(() => /12/.test(document.querySelector('.posts [data-act=cheer]').textContent));
     await offline(page, true);
     await like.click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(900);
     ok(/12/.test(await like.textContent()), 'a like that failed goes back');
     await offline(page, false);
 

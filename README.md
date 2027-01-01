@@ -3,7 +3,7 @@
 A golf scoring app for phones: stroke play, scramble, best ball and alternate shot, alone or live with friends, with
 expected scores and insights. Live at https://bayhillscramble.github.io/golf/.
 
-Plain HTML, CSS and JavaScript modules, with no build step. Pushing to `main` publishes the site.
+Plain HTML, CSS and JavaScript modules, with no build step. Run `npm run release`, then push to `main` to publish the site.
 
 ## Where things are
 
@@ -18,7 +18,7 @@ Plain HTML, CSS and JavaScript modules, with no build step. Pushing to `main` pu
 | `js/data/` | The courses every player starts with, and their hole shapes |
 | the rest of `js/` | One file for each screen or feature, named after it |
 | `supabase/schema.sql` | The database, with its access rules |
-| `sw.js` | Opens the app without a signal |
+| `sw.js`, `files.json` | Keeps one complete version on the phone, and moves to the next when every file has arrived |
 
 ## Working on it
 

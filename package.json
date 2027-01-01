@@ -4,8 +4,9 @@
   "scripts": {
     "test": "node tests/run.js",
     "test:live": "node tests/live.test.js",
-    "lint": "eslint js tests sw.js",
-    "format": "prettier --write js tests css sw.js"
+    "lint": "eslint js tests tools sw.js",
+    "format": "prettier --write js tests tools css sw.js",
+    "release": "node tools/release.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
