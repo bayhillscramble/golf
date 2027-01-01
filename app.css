@@ -393,7 +393,6 @@ dialog.viewer.viewer{width:100vw;max-width:none;height:100dvh;max-height:none;ma
 /* Said without a rundown */
 .play1 .games button{min-height:68px;display:grid;align-content:center;justify-items:center;gap:1px}.play1 .games b{font:600 17px/1.200 Barlow,sans-serif}.play1 .games small{font-size:14px;font-weight:500;line-height:1.250;color:#ffffffc9;white-space:nowrap}
 .homeend{margin-top:4px;box-shadow:var(--lift)}.homeend b{font-weight:600}.homeend .item{width:100%;text-align:left}
-.howto{list-style:none;margin:0;padding:0;display:grid;gap:14px}.howto li{display:flex;align-items:center;gap:14px;font-size:18px}.howto i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--go);color:var(--ongo);display:grid;place-items:center;font:700 19px/1 var(--c)}.howto svg{width:24px;height:24px;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
 .code span{display:block;font-size:15px;font-weight:500;color:var(--mut)}
 #setup h3.mid+.seg{margin-top:-6px}
 .playing .hole.best.oth{gap:14px;align-content:start;justify-content:flex-start}.oth .btn.out{background-image:linear-gradient(light-dark(#fff,#262a2d),light-dark(#f9fafb,#17191b));box-shadow:var(--lift)}.oth .board .group{margin-top:0}.oth .hfoot{margin-top:auto}

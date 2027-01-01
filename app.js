@@ -52,7 +52,7 @@ function figs(h) {
 }
 const noOwn = r => r.game === 'best' && !G.played(r).length;
 const shortC = n => n.replace(/^Bay Hill (?=Ch)/, '');
-const rowHtml = x => { if (noOwn(x.r)) { const o = teamOver(x.r); x = { ...x, t: { ...x.t, score: o.sum || null, over: o.over, n: o.n, complete: o.n === x.r.holesN } }; } return `<li><a class="row" href="#round-${esc(x.r.id)}"><span class="sc">${x.t.score ?? '–'}</span><span><span class="nm">${esc(shortC(x.r.course))}</span><br><span class="small mut">${x.r.game ? GAMES[x.r.game] + ', ' : ''}${day(x.r.date)}${x.t.complete ? `, ${sgn(x.t.over)}` : `, ${x.t.n} holes played`}${x.r.holesN === 9 && x.t.complete ? ', 9 holes' : ''}${(n => n ? `, ${n} photo${n === 1 ? '' : 's'}` : '')(Photos.of(x.r).length)}</span></span><span class="vs">${versus(x)}</span></a></li>`; };
+const rowHtml = x => { if (noOwn(x.r)) { const o = teamOver(x.r); x = { ...x, t: { ...x.t, score: o.sum || null, over: o.over, n: o.n, complete: o.n === x.r.holesN } }; } return `<li><a class="row" href="#round-${esc(x.r.id)}"><span class="sc">${x.t.score ?? '–'}</span><span><span class="nm">${esc(shortC(x.r.course))}</span><br><span class="small mut">${x.r.game ? GAMES[x.r.game] + ', ' : ''}${day(x.r.date)}${x.t.complete ? `, ${sgn(x.t.over)}` : `, ${x.t.n} ${x.t.n === 1 ? 'hole' : 'holes'} played`}${x.r.holesN === 9 && x.t.complete ? ', 9 holes' : ''}${(n => n ? `, ${n} photo${n === 1 ? '' : 's'}` : '')(Photos.of(x.r).length)}</span></span><span class="vs">${versus(x)}</span></a></li>`; };
 // The weather at the chosen course, kept for 45 minutes so flipping between courses doesn't look it up again
 const wxKey = c => c.loc || c.name, wxKept = () => { try { return JSON.parse(localStorage.getItem('golf.wx') || '{}'); } catch { return {}; } };
 const wxFresh = (c, min) => { const x = wxKept()[wxKey(c)]; return x && Date.now() - x.t < min * 6e4 ? x : null; };
@@ -98,7 +98,7 @@ function home() { // the front page: start, continue, or go anywhere
     : S.lobby ? `<a class="resume gloss" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>` : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries({ solo: 'Solo', ...GAMES }).map(([k, l]) => `<button data-act="start" data-v="${k}"><b>${l}</b><small>${{ solo: 'Just your own score', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`).join('')}</div></div>${Cloud ? '<button class="btn joinb" data-act="joincode">Join a friend’s round</button>' : ''}`}
   <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : f1(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? day(last.r.date) : 'None yet')}${tile('courses', 'Courses', cs.length, cs.length ? 'View or add' : 'Add your first')}</div>
   ${(m => m ? `<div><div class="hd"><h2>Photos</h2></div>${m}</div>` : '')(reel(Photos.all().slice(0, 12), 'all'))}
-  ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="link" href="#rounds">See all</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}${Cloud ? `<div class="group soft homeend">${onPhone() || Cloud.load('golf.noinstall', 0) ? '' : `<div class="item duo"><button class="grow pl" data-act="install"><b>Add it to your Home Screen</b></button><button class="tbtn" data-act="noinstall">Hide</button></div>`}<button class="item" data-act="tell"><span class="grow"><b>Share this app</b></span>${chev}</button></div>` : ''}</section>`;
+  ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="link" href="#rounds">See all</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}${Cloud ? `<div class="group soft homeend"><button class="item" data-act="tell"><span class="grow"><b>Share this app</b></span>${chev}</button></div>` : ''}</section>`;
 }
 function expected() {
   const h = hist(), done = nav(h), L = live(), resume = L && `Continue ${L.game ? GAMES[L.game].toLowerCase() : 'round'}, hole ${Math.max(0, L.holes.findIndex(q => q.score == null)) + 1 + (L.nine === 'back' ? 9 : 0)}`;
@@ -644,9 +644,6 @@ const teeRow = (t, a, on) => `<button type="button" class="item" ${a} ${on == nu
 const leave = () => { if (S.back) { S.back = false; S.list ? courseList() : settings(); } else dlg.close(); };
 const courseItems = () => `<div class="group">${courses().map(c => `<button class="item" data-act="course1" data-v="${esc(c.id)}">${dot(c.tee)}<span class="grow"><b>${esc(c.name)}</b><small>${c.tee ? esc(c.tee) + ' tees' : 'No tees set'}${c.guessed ? ', needs a rating' : ''}</small></span>${chev}</button>`).join('')}<button class="item add" data-act="find" data-v="s">Add a course</button></div>`;
 function courseList() { open(`${bar3('<span></span>', 'Courses', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">${courseItems()}</div>`); if (courses().length < 7) dlg.classList.add('short'); S.list = true; }
-const onPhone = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-const shareIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 6.500L12 3l4 3.500M7 10H5v11h14V10h-2"/></svg>';
-const install = () => { open(`${bar3('<span></span>', 'Add to Home Screen', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet"><ol class="howto"><li><i>1</i><span>Open this page in Safari</span></li><li><i>2</i><span>Tap the Share button ${shareIcon}</span></li><li><i>3</i><span>Tap <b>Add to Home Screen</b></span></li></ol><p class="foot2 mid">It then opens full screen, like any other app. Sign in once more the first time.</p></div>`); dlg.classList.add('short'); };
 async function tell() { const url = location.origin + location.pathname; if (navigator.share) try { return await navigator.share({ title: 'Bay Hill Scramble', text: 'Keep score with me on Bay Hill Scramble', url }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } }
 function settings() {
   S.list = false;
@@ -657,7 +654,7 @@ function settings() {
   <h3>Players</h3><div class="group">${mates().map(m => `<button class="item" data-act="editmate" data-v="${esc(m.id)}"><span class="grow"><b>${esc(m.name)}</b></span><span class="val">${m.hcp ?? ''}</span>${chev}</button>`).join('')}<button class="item add" data-act="newmate" data-v="s">Add someone else</button></div>
   <h3>Weather</h3>${seg('units', [['us', '°F and mph'], ['metric', '°C and km/h']], p.units || 'us', 'Units')}
   ${Cloud ? `<h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(Cloud.email)}</span></div><button class="item" data-act="signout"><span class="grow">Sign out</span></button><button class="item del" data-act="delme">Delete account</button></div>` : ''}
-  <h3>More</h3><div class="group">${Cloud ? `<button class="item" data-act="tell"><span class="grow">Share this app</span>${chev}</button>` : ''}${onPhone() ? '' : `<button class="item" data-act="install"><span class="grow">Add it to your Home Screen</span>${chev}</button>`}<button class="item" data-act="how"><span class="grow">How the numbers work</span>${chev}</button></div></div>`);
+  <h3>More</h3><div class="group">${Cloud ? `<button class="item" data-act="tell"><span class="grow">Share this app</span>${chev}</button>` : ''}<button class="item" data-act="how"><span class="grow">How the numbers work</span>${chev}</button></div></div>`);
 }
 function saveHcp(el) {
   const v = el.value.trim().replace(',', '.'), n = v === '' ? null : Number(v);
@@ -843,7 +840,7 @@ const A = {
   wxagain: v => { dlg.close(); const r = round(v); if (r.weather?.src === 'you') { r.weather = r.wxStart ? { ...r.wxStart, src: 'start' } : null; put('rounds', r); } checkWx(v, r.start ? 'after' : 'day'); },
   wxnow: () => wxFetch(fcCourse(), true), wxsheet: () => wxSheet(), card: () => cardSheet(), pens: () => penSheet(),
   photo: (v, el) => viewer(v, el.dataset.in), sharephoto: () => sharePhoto(), delphoto: () => { const { L, at } = S.view, p = L[at]; ask('Delete this photo?', 'It will be gone for everyone in the round.', [['Delete photo', () => { Photos.drop(p.id); render(); toast('Photo deleted'); }]]); },
-  tell: () => tell(), install: () => install(), noinstall: () => { Cloud.save('golf.noinstall', 1); render(); },
+  tell: () => tell(),
   penat: v => { setHole(h => { h.penAt = v; }); penSheet(); },
   pen: v => { const [k, d] = v.split('.'); setHole(h => { if (+d > 0 && (h.pen || 0) >= penRoom(h)) return; const P = { ...pensOf(h) }; P[k] = Math.max(0, (P[k] || 0) + +d); h.pens = P; h.pen = G.sum(Object.values(P)); }); penSheet(); if (+d > 0) { document.body.classList.add('pop'); setTimeout(() => document.body.classList.remove('pop'), 400); } },
   delcourse: v => { const c = courses().find(c => c.id === v); del('courses', v); leave(); render(); toast('Course removed. Its rounds are kept.', () => { put('courses', c); render(); }); },
