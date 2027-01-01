@@ -98,8 +98,9 @@ function home() { // the front page: start, continue, or go anywhere
   const tile = (href, l, v, sub, id = '') => `<a class="tile" ${href[0] === '#' ? `href="${href}"` : `href="#home" data-act="${href}"`}><span>${l}</span><b ${id}>${v}</b><small>${sub}</small></a>`, ls = last && (noOwn(last.r) ? teamOver(last.r).sum : last.t.score);
   return `<section class="hello"><div><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${profile().name ? ', ' + esc(profile().name) : ''}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div></section>
   <section class="dash">${L ? `<a class="resume gloss" href="#play" data-k="resume"><span><b>Continue round</b><small>${esc(L.course)}<br>${L.game ? GAMES[L.game] : 'Solo'}, ${n ? `${n} of ${L.holesN} holes played` : 'not started yet'}</small></span><i>Hole ${at + 1 + (L.nine === 'back' ? 9 : 0)}</i></a>`
-    : S.lobby ? `<a class="resume gloss" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>` : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries({ solo: 'Solo', ...GAMES }).map(([k, l]) => `<button data-act="start" data-v="${k}"><b>${l}</b><small>${{ solo: 'Just your own score', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`).join('')}</div></div>${Cloud ? '<button class="btn joinb" data-act="joincode">Join a friend’s round</button>' : ''}`}
+    : S.lobby ? `<a class="resume gloss" href="#home" data-act="lobby"><span><b>Round waiting</b><small>See who’s joined</small></span><i>Open</i></a>` : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries({ solo: 'Solo', ...GAMES }).map(([k, l]) => `<button data-act="start" data-v="${k}"><b>${l}</b><small>${{ solo: 'Just your own score', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`).join('')}</div>${Cloud ? `<button class="joinc" data-act="joincode">Join a friend’s round${chev}</button>` : ''}</div>`}
   <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : f1(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? last.t && !last.t.complete ? `${last.t.n} hole${last.t.n === 1 ? '' : 's'}, ${day(last.r.date)}` : day(last.r.date) : 'None yet')}${tile('courses', 'Courses', cs.length, cs.length ? 'View or add' : 'Add your first')}</div>
+  ${clubStrip()}
   ${(m => m ? `<div><div class="hd"><h2>Photos</h2></div>${m}</div>` : '')(reel(Photos.all().slice(0, 12), 'all'))}
   ${all.length ? `<div><div class="hd"><h2>Recent rounds</h2><a class="link" href="#rounds">See all</a></div><ul class="rows">${all.slice(-3).reverse().map(rowHtml).join('')}</ul></div>` : ''}</section>`;
 }
@@ -111,6 +112,56 @@ function expected() {
   <section>${facts.length ? `<div class="facts">${facts.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : ''}<button class="btn go" data-act="startfc">${resume || 'Start a round'}</button></section></div>
   ${done.length ? `<section class="band">${figs(h)}</section>` : ''}`;
 }
+
+// ---- Clubhouse: rounds golfers chose to post, and what made them worth a look
+const CLUB = S.club = { L: [], mine: [], at: 0, got: false, more: false, ...(Cloud?.uid ? Cloud.load('golf.club.' + Cloud.uid, {}) : {}), busy: false };
+const clubKeep = () => Cloud.save('golf.club.' + Cloud.uid, { L: CLUB.L.slice(0, 30), mine: CLUB.mine, got: true }), posted = id => CLUB.mine.includes(id);
+const canPost = x => !!(Cloud?.uid && x && x.r.status === 'done' && !noOwn(x.r) && x.t.complete && x.t.score && [9, 18].includes(x.r.holesN));
+const ago = t => { const m = (Date.now() - Date.parse(t)) / 6e4; return m < 2 ? 'Just now' : m < 60 ? `${Math.round(m)} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : m < 2880 ? 'Yesterday' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const TAGS = { ace: () => 'Hole in one', eagle: () => 'Made an eagle', best: () => 'Best round yet', expected: v => `${(+v).toFixed(1)} better than expected`, birdies: v => `${Math.round(v)} birdies` };
+function callout(x) { // the one thing worth calling out, if there is one
+  const { r, t } = x, one = oneBall(r), H = r.holes ? G.played(r) : [], b = H.filter(h => h.score < h.par).length; if (H.some(h => h.score === 1)) return ['ace', null]; if (H.some(h => h.score - h.par <= -2)) return ['eagle', null];
+  if (!one && r.holesN === 18) { const old = nav(hist()).filter(y => y.r.id !== r.id && y.r.holesN === 18 && y.r.date <= r.date); if (old.length >= 3 && old.every(y => y.t.score > t.score)) return ['best', t.score]; }
+  return !one && x.vs <= -4 ? ['expected', Math.min(99, -x.vs)] : b >= (one ? 6 : 3) ? ['birdies', b] : [null, null];
+}
+const postOf = x => { const { r, t } = x, [tag, val] = callout(x), H = r.holes; return { round: r.id, name: (profile().name || 'Golfer').slice(0, 24), course: r.course.slice(0, 60), score: t.score, over: t.over, holes: r.holesN, game: r.game && r.game !== 'solo' ? r.game : null, played: r.date, marks: H ? H.map(h => h.score - h.par) : null, tag, val: val == null ? null : Math.round(val * 10) / 10 }; };
+const thumb = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7.500c1.600 0 2.600 1.200 2.300 2.800L12.800 10H18c1.400 0 2.300 1.200 2 2.500l-1.300 5.700c-.3 1.100-1.100 1.800-2.200 1.800H7"/></svg>';
+function postCard(p, full) {
+  const k = [...p.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5, M = p.marks, n = p.cheers || 0, say = M && `${M.filter(m => m < 0).length} under par, ${M.filter(m => !m).length} pars, ${M.filter(m => m > 0).length} over`;
+  return `<article class="post"><header><i class="av" style="--c:${TEAMC[k]}">${esc(initials([], { name: p.name || 'Golfer' }))}</i><span><b>${p.mine ? 'You' : esc(p.name)}</b><small>${p.created_at ? ago(p.created_at) : 'Just now'}</small></span><span class="ps"><b>${p.score}</b><small>${p.over ? sgn(p.over) : 'Even'}</small></span></header>
+  <p>${p.tag && TAGS[p.tag] ? `<em>${TAGS[p.tag](p.val)}</em>` : ''}<span>${p.game ? GAMES[p.game] + ', ' : ''}${esc(p.course)}${p.holes === 9 ? ', 9 holes' : ''}</span></p>
+  ${M ? `<div class="pm18" role="img" aria-label="${say}">${M.map(m => `<i style="background:${m < 0 ? C4[0] : m === 0 ? '#ccd5df' : m === 1 ? C4[2] : C4[3]}"></i>`).join('')}</div>` : ''}
+  ${p.id ? `<footer>${p.mine ? `<span class="got">${thumb}${n ? `${n} ${n === 1 ? 'golfer' : 'golfers'} liked this` : 'No likes yet'}</span>` : `<button data-act="cheer" data-v="${p.id}" data-k="cheer${p.id}" aria-pressed="${!!p.cheered}">${thumb}Nice round${n ? `<b>${n}</b>` : ''}</button>`}${full ? p.mine ? `<button class="more" data-act="unpost" data-v="${esc(p.round)}">Take down</button>` : `<button class="more" data-act="report" data-v="${p.id}">Report</button>` : ''}</footer>` : ''}</article>`;
+}
+function clubPicks() { // highlights first; recent rounds fill in when there are only a few
+  const hot = CLUB.L.filter(p => p.tag || p.cheers >= 3).slice(0, 8), rest = CLUB.L.filter(p => !hot.includes(p)).slice(0, Math.max(0, 4 - hot.length)); return [...hot, ...rest];
+}
+function clubStrip() {
+  if (!Cloud?.uid) return ''; const L = clubPicks(), last = everyRow(hist()).filter(canPost).at(-1);
+  return `<div id="club"><div class="hd"><h2>Clubhouse</h2>${L.length ? '<a class="link" href="#club">See all</a>' : ''}</div>${L.length ? `<div class="posts ${L.length === 1 ? 'one' : ''}">${L.map(p => postCard(p)).join('')}</div>` : last && !posted(last.r.id) ? `<button class="clubgo" data-act="post" data-v="${esc(last.r.id)}"><span><b>Post your last round</b><small>${last.t.score} at ${esc(shortC(last.r.course))}</small></span>${chev}</button>` : '<p class="clubno">Rounds that golfers post show up here.</p>'}</div>`;
+}
+function clubView() {
+  const L = CLUB.L; return `<section class="band" id="clubv"><h1 class="mid">Clubhouse</h1>${L.length ? `<div class="feed">${L.map(p => postCard(p, true)).join('')}</div>${CLUB.more ? '<button class="btn wide" data-act="clubmore" style="margin-top:14px">Show more</button>' : ''}` : `<div class="none"><p>${CLUB.got ? 'No rounds posted yet. Open a finished round to post the first one.' : CLUB.bad ? 'Can’t connect. Check your signal and try again.' : 'Opening the Clubhouse'}</p>${CLUB.got ? '<a class="btn go" href="#rounds">Your rounds</a>' : ''}</div>`}</section>`;
+}
+function clubShow() { // swap in new posts without moving anything else
+  const a = $('#club'), b = $('#clubv'), k = document.activeElement?.dataset?.k, put = (el, html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const x = $('.posts', el)?.scrollLeft; if (t.content.firstElementChild.outerHTML === el.outerHTML) return; el.replaceWith(t.content.firstElementChild); if (x) $('.posts').scrollLeft = x; };
+  if (a) put(a, clubStrip()); if (b) put(b, clubView()); if (k?.startsWith('cheer')) $(`[data-k="${k}"]`)?.focus({ preventScroll: true });
+}
+async function clubPull(force) {
+  if (!Cloud?.uid || CLUB.busy || !force && Date.now() - CLUB.at < 20000) return; CLUB.busy = true; CLUB.at = Date.now();
+  try { await clubTidy(); const [L, M] = await Promise.all([Cloud.club.feed(), Cloud.club.mine()]); Object.assign(CLUB, { L, mine: M, got: true, more: L.length === 30, bad: false }); clubKeep(); } catch { CLUB.bad = true; }
+  CLUB.busy = false; clubShow(); const b = $('#postb'); if (b) b.outerHTML = postBtn(b.dataset.v);
+}
+const postBtn = id => `<button class="btn wide" id="postb" data-act="post" data-v="${esc(id)}">${posted(id) ? 'Posted to the Clubhouse' : 'Post to the Clubhouse'}</button>`;
+function postSheet(id) {
+  const x = everyRow(hist()).find(x => x.r.id === id); if (!canPost(x)) return; const on = posted(id), mineP = CLUB.L.find(p => p.mine && p.round === id);
+  open(`${bar3('<button class="tbtn" data-act="close">Close</button>', on ? 'Your post' : 'Post this round', '<span></span>')}<div class="sheet">${postCard({ ...postOf(x), cheers: mineP?.cheers, created_at: mineP?.created_at })}<p class="foot2 mid">${on ? 'Everyone who uses the app can see this.' : 'Everyone who uses the app will see this. Your notes, photos and other rounds stay private.'}</p><p class="foot2 mid" id="posterr" role="alert"></p>${on ? `<button class="btn red wide" data-act="unpost" data-v="${esc(id)}">Take it down</button>` : `<button class="btn go wide" data-act="postgo" data-v="${esc(id)}">Post</button>`}</div>`); dlg.classList.add('short');
+}
+// A posted round that is changed is posted again; one that is deleted is taken down once Undo has gone
+function repost(id) { if (posted(id)) { const x = everyRow(hist()).find(x => x.r.id === id); (canPost(x) ? Cloud.club.post(postOf(x)) : Cloud.club.unpost(id)).then(() => clubPull(true)).catch(() => {}); } }
+const goneKey = () => 'golf.unpost.' + Cloud.uid;
+function dropPost(id) { if (!Cloud?.uid || !posted(id)) return; Cloud.save(goneKey(), [...Cloud.load(goneKey(), []), id]); setTimeout(() => clubPull(true), 6000); }
+async function clubTidy() { const L = Cloud.load(goneKey(), []); if (!L.length || Store.state === 'loading') return; for (const id of L) if (!round(id)) await Cloud.club.unpost(id); Cloud.save(goneKey(), null); }
 
 // ---- Trends
 const METRICS = {
@@ -168,6 +219,7 @@ function detail(id) {
   return `${r.game === 'best' ? bestResult(r) : ''}<section class="band mid"><div class="grid2"><div>${r.game === 'best' ? '<h2>' : '<h1>'}${esc(r.course)}${r.game === 'best' ? '</h2>' : '</h1>'}<p class="mut" style="margin-top:6px">${day(r.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. ${esc(r.tee ? r.tee + ' tees.' : '')}${r.game ? `<br>${GAMES[r.game]} with ${esc(names(r.team.slice(1).map(p => p.name)))}` : ''}</p><button class="wxline" data-act="wx" data-v="${esc(r.id)}">${r.weather ? wxText(r.weather) : S.wxBusy[r.id] ? '<i class="spin"></i>Getting the weather' : 'Add the weather'}</button>
   ${noOwn(r) ? '</div></div></section>' : `${r.game === 'best' ? '<p class="mut" style="margin-top:14px">Your own ball</p>' : ''}<div class="num">${t.score ?? '–'}</div><p style="font-size:18px">${t.complete ? t.over ? `${sgn(t.over)} against par.` : "Even with par." : `${t.n} of ${r.holesN} holes played, ${scr ? 'so this is a part round.' : 'so this round counts toward your hole stats but not your handicap or expected score.'}`} ${x.exp != null ? `Expected ${x.exp.toFixed(1)} in these conditions, so you were <b>${Math.abs(x.vs) < .5 ? 'right on it' : Math.abs(x.vs).toFixed(1) + ' shots ' + (x.vs < 0 ? 'better' : 'worse')}</b>.` : ''}${x.wx >= .3 ? ` The weather cost you about ${x.wx.toFixed(1)} shots.` : ''}</p>${r.holes ? `<div class="mixrow">${mix(r)}</div>` : ''}</div>
   <div class="figs" style="grid-template-columns:repeat(${scr ? 3 : 2},minmax(0,1fr))">${facts.map(([l, v, sub]) => `<div><span class="small">${l}</span><b class="fact">${v ?? '–'}</b>${sub ? `<span class="small mut">${sub}</span>` : ''}</div>`).join('')}</div></div></section>`}
+  ${canPost(x) ? `<section class="band postband">${postBtn(r.id)}</section>` : ''}
   ${scr ? carried(r) : ''}
   ${r.holes && !(r.game && !t.n) ? `<section class="band">${nine(0, 9, r.nine === 'back' ? 'In' : 'Out')}${nine(9, 18, 'In')}<p class="small mut">Circles are under par, squares are over.${scr ? '' : ' Arrows show which way you missed: ↓ is short, ↑ is long.'}</p><button class="btn wide" style="margin-top:16px" data-act="insof" data-v="${esc(r.id)}">See round insights</button></section>` : ''}
   ${(L => L.length ? `<section class="band"><h2>Photos</h2>${reel(L, 'round')}</section>` : '')(Photos.of(r))}
@@ -408,7 +460,7 @@ function finish(force) {
   if (n < r.holesN && r.holesN === 18 && n === 9 && (f || b)) Object.assign(r, { holes: f ? r.holes.slice(0, 9) : r.holes.slice(9), nine: f ? 'front' : 'back', holesN: 9, rating: Math.round(r.rating * 5) / 10 });
   else if (n < r.holesN && !force) { const m = P.indexOf(false); return ask(`${r.holesN - n} hole${r.holesN - n === 1 ? ' has' : 's have'} no score`, oneBall(r) ? 'You can still finish. Your team’s stats will cover the holes you played.' : 'You can still finish. The holes you played count toward your stats, but the round won’t count toward your handicap or expected score.', [['Finish anyway', () => finish(true)], [`Go to hole ${m + 1 + (r.nine === 'back' ? 9 : 0)}`, () => { S.hole = m; render(); }]]); }
   r.par = G.sum(r.holes.map(h => h.par)); const was = r.status, after = was === 'live' && r.start && r.weather?.src !== 'you'; r.status = 'done'; if (after) r.wxDue = true; put('rounds', r); if (after) checkWx(r.id, 'after');
-  S.editing = null; S.hole = 0; S.who = S.shot = null; go('round-' + r.id); if (was === 'done') toast('Changes saved');
+  S.editing = null; S.hole = 0; S.who = S.shot = null; go('round-' + r.id); if (was === 'done') { toast('Changes saved'); repost(r.id); }
 }
 
 // ---- Team games: scramble and best ball
@@ -871,6 +923,11 @@ const A = {
   wrrain: v => { S.wr.rain = v; press('wrrain', v); },
   mode: v => { S.setup.mode = v; render(); }, course: v => { S.setup.cid = v; S.setup.tee = ''; render(); }, nine: v => { S.setup.nine = v; render(); },
   tab: v => { S.tab = v; render(); },
+  post: v => postSheet(v), postgo: async (v, el) => { const x = everyRow(hist()).find(x => x.r.id === v); el.disabled = true; el.textContent = 'Posting'; try { await Cloud.club.post(postOf(x)); CLUB.mine.push(v); dlg.close(); toast('Posted to the Clubhouse'); clubPull(true); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); } catch (e) { if (el.isConnected) { el.disabled = false; el.textContent = 'Post'; $('#posterr').textContent = e.code === 'too_many' ? 'That’s ten posts today. Try again tomorrow.' : 'Can’t connect. Check your signal and try again.'; } } },
+  unpost: async (v, el) => { el.disabled = true; try { await Cloud.club.unpost(v); CLUB.mine = CLUB.mine.filter(r => r !== v); CLUB.L = CLUB.L.filter(p => !(p.mine && p.round === v)); clubKeep(); if (dlg.open) dlg.close(); clubShow(); const b = $('#postb'); if (b) b.outerHTML = postBtn(v); toast('Taken down'); } catch (e) { el.disabled = false; toast(why(e)); } },
+  cheer: async v => { const p = CLUB.L.find(p => p.id === v); if (!p || p.mine) return; const set = on => { p.cheered = on; p.cheers += on ? 1 : -1; clubShow(); }, on = !p.cheered; set(on); try { await Cloud.club.cheer(v, on); clubKeep(); } catch (e) { set(!on); toast(why(e)); } },
+  report: v => ask('Report this post?', 'We’ll hide this golfer’s rounds from you.', [['Report and hide', async () => { try { await Cloud.club.report(v); toast('Reported and hidden'); clubPull(true); } catch (e) { toast(why(e)); } }]]),
+  clubmore: async (v, el) => { el.disabled = true; try { const M = await Cloud.club.feed(CLUB.L.at(-1).created_at); CLUB.L.push(...M.filter(m => !CLUB.L.some(p => p.id === m.id))); CLUB.more = M.length === 30; clubShow(); } catch (e) { el.disabled = false; toast(why(e)); } },
   insby: v => { S.insBy = v; render(); scrollTo(0, 0); }, insr: v => { if (v) { S.insR = v; render(); } }, insof: v => { S.insBy = 'round'; S.insR = v; go('insights'); },
   metric: v => { S.metric = v; render(); }, heat: v => { S.heat = +v; $('#heat').outerHTML = heatCard(); $(`[data-k=heat${+v}]`)?.focus({ preventScroll: true }); }, units: v => { setProfile({ units: v }); press('units', v); render(); },
   hole: v => { if (dlg.open) dlg.close(); S.hole = +v; S.who = S.shot = null; render(true); },
@@ -884,7 +941,7 @@ const A = {
   tee: v => { S.fly = 'tee'; if (!profile().tapped) setProfile({ tapped: true }); setHole(h => h.tee = h.tee === v ? null : v); S.fly = null; }, 
   app: v => { const g = G.isGir(cur().holes[S.hole]); if (g && v !== 'hit') return toast('Your score and putts say you hit this green'); if (g === false && v === 'hit') return toast('Your score and putts say this green was missed in regulation'); if (g) return; S.fly = 'app'; if (!profile().tapped) setProfile({ tapped: true }); setHole(h => h.app = h.app === v ? null : v); S.fly = null; },
   edit: v => { const r = round(v); if (r.quick) return editQuick(r); S.editing = v; S.hole = 0; go('play'); },
-  remove: v => { const r = round(v); del('rounds', v); if (!r.live) setTimeout(() => { if (!round(v)) Photos.of(r).forEach(p => Photos.drop(p.id)); }, 15000); go('rounds'); toast('Round deleted', () => { put('rounds', r); render(); }); },
+  remove: v => { const r = round(v); dropPost(v); del('rounds', v); if (!r.live) setTimeout(() => { if (!round(v)) Photos.of(r).forEach(p => Photos.drop(p.id)); }, 15000); go('rounds'); toast('Round deleted', () => { put('rounds', r); render(); }); },
   discard: () => ask('Discard this round?', cur().live ? 'It will be removed from your phone. The other players keep theirs.' : 'The holes you have scored so far will be deleted.', [['Discard round', () => { const r = cur(); del('rounds', r.id); if (!r.live) setTimeout(() => { if (!round(r.id)) Photos.of(r).forEach(p => Photos.drop(p.id)); }, 15000); S.editing = null; go('home'); toast('Round discarded', () => { put('rounds', r); render(); }); }]]),
   wx: v => { S.wxId = v; S.wr = { temp: 70, wind: 0, rain: 'none', ...round(v).weather }; open(`${bar3('<button class="tbtn" data-act="close">Cancel</button>', 'Weather', '<button class="tbtn strong" data-act="wxsave">Save</button>')}<div class="sheet wx">${wxCtl('wr', S.wr)}<button class="btn full" data-act="wxagain" data-v="${esc(v)}">Look it up again</button></div>`); dlg.classList.add('short'); },
   wxsave: () => { const r = round(S.wxId), { temp, wind, rain } = S.wr; r.weather = { temp, wind, rain, src: 'you' }; delete r.wxDue; put('rounds', r); dlg.close(); render(); },
@@ -902,7 +959,7 @@ function editQuick(r) {
   $('#qf').onsubmit = e => { e.preventDefault(); const q = {}, bad = t => $('#eqerr').textContent = t; for (const [k, l] of F) { const v = $('#eq' + k).value.trim(); q[k] = v === '' ? null : +v; if (q[k] != null && !(Number.isInteger(q[k]) && q[k] >= 0)) return bad(l + ' needs to be a whole number.'); }
     if (q.score == null || q.score < r.holesN * 2 || q.score > r.holesN * 12) return bad('Enter your total score.'); if (q.putts >= q.score && q.putts != null) return bad('Putts can’t be more than your score.'); if (q.gir > r.holesN || q.fwOf > r.holesN) return bad(`There were only ${r.holesN} holes.`); if (q.fw != null) q.fwOf ??= Math.round(r.holesN * 14 / 18); if (q.fw > q.fwOf) return bad('Fairways hit can’t be more than fairways on the course.');
     const d = $('#eqd').value; if (!d || d > today()) return bad('Pick a date up to today.');
-    put('rounds', { ...r, date: d, quick: q }); dlg.close(); render(); toast('Changes saved'); };
+    put('rounds', { ...r, date: d, quick: q }); dlg.close(); render(); toast('Changes saved'); repost(r.id); };
 }
 const press = (act, v) => document.querySelectorAll(`[data-act="${act}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 const act = el => A[el.dataset.act]?.(el.dataset.v, el);
@@ -924,17 +981,17 @@ document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id =
 
 // ---- Screen
 const NAV = [['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['play', 'Play', '<path d="M8 21V3l10 4-10 4M4 21h9"/>'], ['rounds', 'Rounds', '<path d="M5 4h14v16H5zM5 9h14M10 9v11"/>'], ['insights', 'Insights', '<path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/>']];
-const view = () => { const h = location.hash.slice(1); return ['home', 'expected', 'play', 'rounds', 'insights'].includes(h) || h.startsWith('round-') ? h : 'home'; };
+const view = () => { const h = location.hash.slice(1); return ['home', 'expected', 'play', 'rounds', 'insights', ...(Cloud?.uid ? ['club'] : [])].includes(h) || h.startsWith('round-') ? h : 'home'; };
 function render(top) {
   const v = view(), ae = document.activeElement, k = ae?.dataset?.k, id = ae?.id, note = Store.state === 'local' ? `<div class="note"><span>Not connected to your account, so rounds are kept in this browser only. Sign in to Claude to save them everywhere.</span></div>` : ['slow', 'lost'].includes(Store.state) ? `<div class="note"><span>Can’t reach your saved rounds right now. Anything you enter is kept on this device and sent when the connection returns.</span></div>` : '';
-  $('#nav').innerHTML = NAV.map(([h, n, p]) => `<a href="#${h}" ${v === h || h === 'play' && v === 'expected' || h === 'rounds' && v.startsWith('round-') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}</a>`).join('');
-  const up = v === 'expected' ? ['play', 'Play'] : v.startsWith('round-') ? ['rounds', 'Rounds'] : null; $('#back').innerHTML = up ? `<a href="#${up[0]}"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>${up[1]}</a>` : ''; document.body.classList.toggle('sub', !!up); document.body.classList.toggle('new', v === 'home' && Store.state !== 'loading' && fresh()); document.body.classList.remove('door');
+  $('#nav').innerHTML = NAV.map(([h, n, p]) => `<a href="#${h}" ${v === h || h === 'play' && v === 'expected' || h === 'rounds' && v.startsWith('round-') || h === 'home' && v === 'club' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}</a>`).join('');
+  const up = v === 'expected' ? ['play', 'Play'] : v.startsWith('round-') ? ['rounds', 'Rounds'] : v === 'club' ? ['home', 'Home'] : null; $('#back').innerHTML = up ? `<a href="#${up[0]}"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>${up[1]}</a>` : ''; document.body.classList.toggle('sub', !!up); document.body.classList.toggle('new', v === 'home' && Store.state !== 'loading' && fresh()); document.body.classList.remove('door');
   if (Cloud && !Cloud.uid) { document.body.classList.add('new', 'door'); main.innerHTML = signIn(); fitBars(); return; }
   if (Store.state === 'loading') return;
   document.body.classList.toggle('playing', v === 'play' && !S.forceSetup && !!cur()?.holes);
   const h = hist(); trendRows = nav(h);
-  main.innerHTML = note + (v === 'home' ? fresh() ? welcome() : home() : v === 'expected' ? expected() : v === 'rounds' ? roundsView() : v === 'insights' ? insights() : v === 'play' ? S.forceSetup ? setupView() : playView() : detail(v.slice(6)));
-  forecast(); drawTrend(); fitBars(); liveTick(); fillPhotos(); if (v === 'play') Photos.pull();
+  main.innerHTML = note + (v === 'home' ? fresh() ? welcome() : home() : v === 'expected' ? expected() : v === 'rounds' ? roundsView() : v === 'insights' ? insights() : v === 'club' ? clubView() : v === 'play' ? S.forceSetup ? setupView() : playView() : detail(v.slice(6)));
+  forecast(); drawTrend(); fitBars(); liveTick(); fillPhotos(); if (v === 'play') Photos.pull(); if (v === 'home' || v === 'club' || v.startsWith('round-')) clubPull();
   if (v.startsWith('round-')) { const x = round(v.slice(6)); if (x?.wxDue && !S.wxBusy[x.id] && !S.wxTried[x.id]) checkWx(x.id, 'after'); } // the app was closed before the second check finished
   if ((v === 'expected' || $('#hexp')) && hist().base != null) wxFetch(fcCourse());
   if (top === true) { if (v === 'play' && !$('#toast button') && Date.now() - (toast.at || 0) > 400) hush(); if (S.y != null) S.y = 0; scrollTo(0, 0); if (k === 'next' || k === 'prev' || !k) return main.focus({ preventScroll: true }); }
@@ -945,6 +1002,7 @@ Store.onchange = () => { const a = document.activeElement; if (main.contains(a) 
 dlg.addEventListener('close', () => { if (S.stale && !main.contains(document.activeElement?.closest('input,textarea,select'))) { S.stale = false; render(); } });
 document.addEventListener('focusout', () => setTimeout(() => { if (S.stale && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && view() !== 'play') { S.stale = false; render(); } }, 250));
 Store.onsync = x => $('#sync').textContent = x === 'stuck' ? 'Offline' : '';
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ['home', 'club'].includes(view())) clubPull(); });
 window.claude?.use?.('downloads').then(d => { S.downloads = d; if (view() === 'rounds') render(); }).catch(() => {});
 S.asking = Promise.resolve(window.claude?.use?.('sample')).then(async a => { S.web = !!(await a?.limits().catch(() => null))?.webSearch; return S.ask = a || null; }).catch(() => null);
 window.claude?.hot?.snapshot?.(() => ({ setup: S.setup, hole: S.hole, editing: S.editing, forceSetup: S.forceSetup, fc: S.fc, metric: S.metric, range: S.range }));

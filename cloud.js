@@ -22,7 +22,7 @@ const Cloud = window.claude ? null : (() => {
   const said = e => TEXT[e.code] || (e.status === 429 ? TEXT.over_sms_send_rate_limit : e.status >= 400 && e.status < 500 ? 'That didn’t work. Check it and try again.' : 'Can’t connect. Check your signal and try again.');
   C.text = async phone => { const { error } = await sb.auth.signInWithOtp({ phone }).catch(error => ({ error })); if (error) return said(error); };
   C.code = async (phone, token) => { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }).catch(error => ({ error })); if (error) return said(error); };
-  const forget = () => ['golf.cache.', 'golf.lobby.'].forEach(k => save(k + uid, null));
+  const forget = () => ['golf.cache.', 'golf.lobby.', 'golf.club.'].forEach(k => save(k + uid, null));
   C.leave = async () => { forget(); await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
   C.remove = async () => { await C.photos.clear(); await rpc('delete_me'); save('golf.pending.' + uid, null); save('golf.live.' + uid, null); await C.leave(); };
   if (!uid) return C;
@@ -87,6 +87,9 @@ const Cloud = window.claude ? null : (() => {
     del: async (u, id) => { const a = await shots.remove([file(u, id)]); if (a.error) fail(a.error); const b = await sb.from('photos').delete().eq('id', id); if (b.error) fail(b.error); },
     clear: async () => { const { data, error } = await sb.from('photos').select('id').eq('user_id', uid); if (error) fail(error); if (data.length) { const a = await shots.remove(data.map(p => file(uid, p.id))); if (a.error) fail(a.error); } save('golf.photos.' + uid, null); indexedDB.deleteDatabase('golf-photos'); }
   };
+
+  // ---- Clubhouse: rounds people chose to post
+  C.club = { feed: (before = null, lim = 30) => rpc('club_feed', { before, lim }), mine: () => rpc('club_mine'), post: p => rpc('club_post', p), unpost: round => rpc('club_unpost', { round }), cheer: (post, yes) => rpc('club_cheer', { post, yes }), report: post => rpc('club_report', { post }) };
 
   // ---- Weather, from Open-Meteo
   const get = async u => { const r = await fetch(u).catch(() => null); if (!r?.ok) throw { code: 'offline' }; return r.json(); }, spots = {};

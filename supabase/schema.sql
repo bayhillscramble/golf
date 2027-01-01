@@ -168,3 +168,91 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 create policy "photos read" on storage.objects for select to authenticated using (bucket_id = 'photos' and private.photo_seen(name));
 create policy "photos add" on storage.objects for insert to authenticated with check (bucket_id = 'photos' and private.photo_mine(name));
 create policy "photos delete" on storage.objects for delete to authenticated using (bucket_id = 'photos' and private.photo_mine(name));
+
+-- Clubhouse: rounds people chose to post. Everyone signed in can see them, only through the functions below, which never give out an account's id.
+create table public.posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  round text not null check (length(round) between 1 and 60),
+  name text not null check (length(name) between 1 and 24),
+  course text not null check (length(course) between 1 and 60),
+  score smallint not null check (score between 9 and 300),
+  over smallint not null check (over between -40 and 230),
+  holes smallint not null check (holes in (9, 18)),
+  game text check (game in ('scramble', 'best', 'alt')),
+  played date not null,
+  marks smallint[] check (cardinality(marks) in (9, 18)),
+  tag text check (tag in ('ace', 'eagle', 'best', 'expected', 'birdies')), -- what was worth calling out, with its number
+  val numeric(4, 1),
+  created_at timestamptz not null default now(),
+  unique (user_id, round)
+);
+create index on public.posts (created_at desc);
+create table public.cheers (
+  post_id uuid not null references public.posts on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+create index on public.cheers (user_id);
+-- Reporting a post hides that person from you; three different people reporting a post hides it from everyone
+create table public.reports (
+  post_id uuid not null references public.posts on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+create index on public.reports (user_id);
+create table public.hides (
+  user_id uuid not null references auth.users on delete cascade,
+  hidden uuid not null references auth.users on delete cascade,
+  primary key (user_id, hidden)
+);
+create index on public.hides (hidden);
+alter table public.posts enable row level security;
+alter table public.cheers enable row level security;
+alter table public.reports enable row level security;
+alter table public.hides enable row level security;
+revoke all on public.posts, public.cheers, public.reports, public.hides from anon, authenticated;
+
+create function public.club_feed(before timestamptz default null, lim int default 20)
+returns table (id uuid, name text, course text, score smallint, over smallint, holes smallint, game text, played date, marks smallint[], tag text, val numeric, created_at timestamptz, mine boolean, round text, cheers int, cheered boolean)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.name, p.course, p.score, p.over, p.holes, p.game, p.played, p.marks, p.tag, p.val, p.created_at, p.user_id = auth.uid(), case when p.user_id = auth.uid() then p.round end,
+    (select count(*)::int from public.cheers c where c.post_id = p.id), exists (select 1 from public.cheers c where c.post_id = p.id and c.user_id = auth.uid())
+  from public.posts p
+  where auth.uid() is not null and (club_feed.before is null or p.created_at < club_feed.before)
+    and (p.user_id = auth.uid() or (not exists (select 1 from public.hides h where h.user_id = auth.uid() and h.hidden = p.user_id)
+      and (select count(*) from public.reports r where r.post_id = p.id) < 3))
+  order by p.created_at desc limit least(greatest(coalesce(lim, 20), 1), 50)
+$$;
+create function public.club_mine() returns setof text language sql stable security definer set search_path = '' as
+$$ select p.round from public.posts p where p.user_id = auth.uid() $$;
+create function public.club_post(round text, name text, course text, score int, over int, holes int, game text, played date, marks int[], tag text, val numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'signed_out'; end if;
+  if (select count(*) from public.posts p where p.user_id = me and p.created_at > now() - interval '1 day' and p.round <> club_post.round) >= 10 then raise exception 'too_many'; end if;
+  insert into public.posts (user_id, round, name, course, score, over, holes, game, played, marks, tag, val)
+    values (me, club_post.round, left(trim(club_post.name), 24), left(trim(club_post.course), 60), club_post.score, club_post.over, club_post.holes, club_post.game, club_post.played, club_post.marks, club_post.tag, club_post.val)
+    on conflict on constraint posts_user_id_round_key do update set name = excluded.name, course = excluded.course, score = excluded.score, over = excluded.over, holes = excluded.holes, game = excluded.game, played = excluded.played, marks = excluded.marks, tag = excluded.tag, val = excluded.val;
+end $$;
+create function public.club_unpost(round text) returns void language sql security definer set search_path = '' as
+$$ delete from public.posts p where p.user_id = auth.uid() and p.round = club_unpost.round $$;
+create function public.club_cheer(post uuid, yes boolean) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'signed_out'; end if;
+  if yes then insert into public.cheers (post_id, user_id) select p.id, auth.uid() from public.posts p where p.id = post and p.user_id <> auth.uid() on conflict do nothing;
+  else delete from public.cheers c where c.post_id = post and c.user_id = auth.uid(); end if;
+end $$;
+create function public.club_report(post uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare them uuid;
+begin
+  select p.user_id into them from public.posts p where p.id = post and p.user_id <> auth.uid();
+  if them is null then return; end if;
+  insert into public.reports (post_id, user_id) values (post, auth.uid()) on conflict do nothing;
+  insert into public.hides (user_id, hidden) values (auth.uid(), them) on conflict do nothing;
+end $$;
+revoke all on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) from public, anon;
+grant execute on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) to authenticated;
