@@ -527,3 +527,4 @@ main h1.mid,main .band.mid h1{padding-top:18px;padding-bottom:30px;text-shadow:0
 .clubgo{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;margin-top:10px;padding:14px 16px;min-height:66px;border-radius:18px;background:#fff;box-shadow:var(--lift)}.clubgo b{display:block;font-size:16px;font-weight:650}.clubgo small,.clubno{color:var(--mut);font-size:14px}.clubno{margin-top:10px;padding:18px;text-align:center;border-radius:18px;background:#fff;box-shadow:var(--lift);max-width:none}
 .feed{display:grid;gap:12px}.postband{padding-top:0;border-top:0!important}main .band.mid:has(+.postband){padding-bottom:20px}.sheet .post{margin:6px 0 14px}.sheet .post+p{margin-bottom:14px}
 .post p{flex-direction:column;align-items:flex-start}.post p span{line-height:1.35}
+.posts+.clubgo,.posts+.clubno{margin-top:14px}.feed .clubgo,.feed .clubno{margin-top:0}
