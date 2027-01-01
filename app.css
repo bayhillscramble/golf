@@ -544,3 +544,24 @@ dialog .teeset .item select{flex:1 1 0;width:0;max-width:none}.teeset .item .gro
 /* Stroke play with others */
 .whos small em{font:600 13px/1 var(--c);color:var(--mut);margin-left:5px}.hole.stroke .whos button{background:var(--bg)}
 .lead .item{width:100%;min-height:58px;gap:11px}.lead .pl2{width:30px;flex:none;font:650 15px/1 var(--c);color:var(--mut);text-align:left}.lead .chev{margin-left:0}.seg+.lead{margin-top:10px}.oth .board .lead .item{min-height:49px}.board2 h2{margin-bottom:12px}
+
+/* One type scale: 13 to 16 for words, 18 sections, 21 cards and sheets, 25 pages. Figures 18, 24, 38, 54 */
+html h1,html main h1.mid,html main .band.mid h1,html .mid>h1,html .playing .hole .ptop .hname h1,.playing .hole.hole .hname h1{font-size:25px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+html .play1 h2,html .resume b,html .bar3 h2,html .fit .say label,html .fit label.big{font-size:21px;font-weight:650;letter-spacing:-.018em}
+html .band h2,html .hd h2,html .ic>h2,html .rtop h2,html h3,html #setup h3,html .sheet h3,html .spick h3{font-size:18px;font-weight:650;letter-spacing:-.014em}
+html .step h3,html .pads h3,html .band .pads h3{font-size:15px;font-weight:600;letter-spacing:0}
+html .sheet h3>span{font-size:18px;font-weight:650}
+.brand span{font-size:18px;font-weight:650}
+html .band .num{font-size:54px}html .fit .num{font-size:72px}html .pf .num{font-size:54px}html .big1>b,html .big1 b{font-size:38px;font-weight:650}html .big1 .xl{font-size:54px;font-weight:650}html .wexp>b{font-size:42px;font-weight:650}
+html .hole .step .sv{font-size:38px;font-weight:600}html .tile>b{font-size:24px}html .row .sc{font-size:20px}html .row span.sc{width:48px;height:42px}
+html .tot4 b,html .facts b,html .mixrow b{font-size:20px}html .fact{font-size:20px!important}html .figs b{font-size:25px}html .phead b,html .phead .figs b{font-size:18px}
+html .val.big,html #setup .val.xs,html .prow .vs{font-size:17px}html .sc9 b,html .sc9 .mk{font-size:17px}html .whos small{font-size:17px}html .whos small em{font-size:13px}
+html .btn,html .btn.go,html .sfoot .btn,html .hfoot .btn{font-size:17px;font-weight:600}html .resume i{font-size:17px;font-weight:650}html .isw button{font-size:16px;font-weight:600}
+html .say>p{font-size:16px}html .hname p{font-size:15px}html .band>p:not(.small){font-size:16px;line-height:1.45}.sum{font-size:16px;line-height:1.45;margin-top:2px}html .duo2 b{font-size:16px}html .play1 .games b{font-size:16px}html .code b{font-size:36px;font-weight:650}
+html .ring b{font-size:19px}html .step button svg{width:22px;height:22px}
+.hello h1,.ihead h1{font-size:25px!important;font-weight:650}.play1>h2{font-size:21px!important}.spick>h3{font-size:18px!important}.step>h3,.pads h3{font-size:15px!important}
+.say>p{font-size:16px!important}.band.mid>p:not(.small):not(.mut),.band p[style*="18px"]{font-size:16px!important;line-height:1.45!important}.fit .figs b,.donut b{font-size:25px!important}.item>.pm{font-size:20px}.row{grid-template-columns:48px minmax(0,1fr) auto}.share i{font-size:16px!important}
+
+/* Just too tall: close up the gaps */
+.snug .hello{padding-top:4px}.snug .dash{gap:9px;padding-bottom:4px}.snug .dash .hd{margin:0 0 7px}.snug .tile{min-height:92px;padding-top:6px;padding-bottom:6px}.snug .play1 .games button{min-height:60px}
+.snug #setup{gap:9px;padding-top:0}.snug #setup h1.mid{padding-top:6px;padding-bottom:16px}.snug #setup .item{min-height:48px;padding-top:2px;padding-bottom:2px}.snug #setup .sfoot{padding-top:2px;padding-bottom:8px}.snug #setup .sfoot .btn{min-height:52px}
