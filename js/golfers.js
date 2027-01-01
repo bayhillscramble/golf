@@ -100,7 +100,6 @@ const cleanPerson = (p) => ({
   id: p.id,
   name: cleanText(p.name, 24),
   hcp: numberWithin(p.hcp ?? NaN, -10, 54),
-  goal: numberWithin(p.goal ?? NaN, 0, 54),
   pic: p.pic,
   rounds: (Array.isArray(p.rounds) ? p.rounds : []).map(cleanRound).filter(Boolean),
 });

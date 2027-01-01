@@ -121,7 +121,7 @@ export const explain = (e) => MESSAGES[e?.code] || 'Can’t connect. Check your 
 
 export const MESSAGES = {
   no_place: 'Add the course’s town to get its weather.',
-  no_game: 'That code didn’t work. Check it with whoever sent it.',
+  no_game: 'That round isn’t open any more.',
   started: 'That round has already started.',
   full: 'That round is full.',
   too_many: 'That’s a lot of rounds for one day. Try again tomorrow.',

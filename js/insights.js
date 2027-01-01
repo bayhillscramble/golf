@@ -13,6 +13,7 @@ import {
   duel,
   everyRow,
   goal,
+  similar,
   hasNoOwnBall,
   names,
   oneBall,
@@ -121,11 +122,14 @@ function drawInsights() {
   const body = {
     shots() {
       const g = G.gaps(s, go);
+      const like = similar(h);
       const compare = `<label class="vs1" for="goal"><span>Compared with a</span><select id="goal">${opt(
-        [0, 5, 10, 15, 20, 25, 30]
-          .concat([0, 5, 10, 15, 20, 25, 30].includes(go) ? [] : [go])
-          .sort((a, b) => a - b)
-          .map((v) => [String(v), v ? `${v} handicap` : 'scratch golfer']),
+        [
+          [String(like), like ? `similar golfer, ${like} handicap` : 'similar golfer, scratch'],
+          ...[0, 5, 10, 15, 20, 25, 30]
+            .filter((v) => v !== like)
+            .map((v) => [String(v), v ? `${v} handicap` : 'scratch golfer']),
+        ],
         String(go),
       )}</select></label>`;
       const tot = g && G.sum(g.map((x) => x.gap));

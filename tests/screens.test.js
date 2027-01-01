@@ -45,7 +45,7 @@ const screens = [
   ['settings', 'home', { do: ['[data-act=settings]'] }],
   ['tees', 'home', { do: ['[data-act=settings]', 'dialog [data-act=course1] >> nth=0'] }],
   ['picture', 'home', { do: ['.mypic'] }],
-  ['join', 'home', { do: ['[data-act=joincode]'] }],
+  ['join', 'home', { do: ['[data-act=joins]'] }],
   ['clubhouse', 'club'],
   ['expected', 'expected'],
   ['weather', 'expected', { do: ['#wxp'] }],

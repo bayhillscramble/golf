@@ -5,6 +5,7 @@ import { esc } from './draw.js';
 import { expectedTag } from './expected.js';
 import { oneDecimal } from './format.js';
 import { segmented } from './markup.js';
+import { joinSheet } from './open-rounds.js';
 import { holeNo } from './photo-views.js';
 import { pictureCache, playerFace, pullPictures, sendPicture, syncMyPicture } from './pictures.js';
 import { tidyHole } from './play.js';
@@ -108,27 +109,10 @@ export function invite(s, c, game) {
   });
 }
 
-export function joinSheet(msg = '') {
-  openSheet(
-    `<form id="jf">${sheetHeader('<button type="button" class="tbtn" data-act="close">Cancel</button>', 'Join a round', '<span></span>')}<div class="sheet"><div class="group"><label class="item" for="jc"><input id="jc" class="full codein" maxlength="7" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Round code" placeholder="Round code"></label></div><p id="jerr" class="foot2 mid" role="alert">${esc(msg)}</p><button class="btn go wide" id="jgo">Join</button></div></form>`,
-    '#jc',
-  );
-}
-
 export function join(code) {
-  code = String(code)
-    .replace(/[^a-z0-9]/gi, '')
-    .toUpperCase();
-  if (code.length !== 6)
-    return $('#jerr') ? void ($('#jerr').textContent = 'The code has six letters and numbers.') : joinSheet();
   bareSetup(async () => {
-    const say = (t) => {
-      if ($('#jerr')) {
-        $('#jerr').textContent = t;
-        $('#jgo').disabled = false;
-      } else joinSheet(t);
-    };
-    if ($('#jgo')) $('#jgo').disabled = true;
+    const buttons = (off) => dialog.querySelectorAll('[data-act=joinround]').forEach((b) => (b.disabled = off));
+    buttons(true);
     try {
       const g = await Live.join(code, profile().name, myHandicap());
       if (findRound('g' + g.id)) {
@@ -151,7 +135,9 @@ export function join(code) {
       setLobby(g.id);
       toLobby();
     } catch (e) {
-      say(explain(e));
+      buttons(false);
+      if ($('#jerr')) $('#jerr').textContent = explain(e);
+      else joinSheet(explain(e));
     }
   });
 }
@@ -206,7 +192,7 @@ export function lobby() {
   const alt = d.setup.game === 'alt';
   const first = state.firstId && P.some((p) => p.user_id === state.firstId) ? state.firstId : d.host;
   const kept = dialog.open && $('#lobby') ? document.activeElement?.dataset?.k : null;
-  const html = `${sheetHeader('<button class="tbtn" data-act="lvlobby">Leave</button>', GAMES[d.setup.game], '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="foot2 mid">${esc(d.setup.course.name)}, ${isHalf(d.setup.course, d.setup.nine) ? `${d.setup.nine} 9` : `${holesOn(d.setup.course)} holes`}</p><div class="code"><span>Round code</span><b aria-label="Round code ${d.code.split('').join(' ')}">${d.code.slice(0, 3)}<i></i>${d.code.slice(3)}</b><button class="btn wide ${P.length < 2 ? 'go' : ''}" data-act="share" data-k="share">Send invite link</button></div>
+  const html = `${sheetHeader('<button class="tbtn" data-act="lvlobby">Leave</button>', GAMES[d.setup.game], '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="foot2 mid">${esc(d.setup.course.name)}, ${isHalf(d.setup.course, d.setup.nine) ? `${d.setup.nine} 9` : `${holesOn(d.setup.course)} holes`}</p>
   <div class="group gap texp">${P.map((p, k) => `<label class="item duo">${playerFace(T, k)}<span><b>${esc(p.name)}</b>${p.hcp == null ? '' : `<small>Handicap ${oneDecimal(p.hcp)}</small>`}${expectedTag(lt(p), p.hcp, p.user_id === me)}</span>${LT.length > 1 ? `<select data-ltee="${esc(p.user_id)}" data-k="lt${esc(p.user_id)}" aria-label="${esc(p.name)}’s tees">${teeOpts(LT, lt(p))}</select>` : ''}</label>`).join('')}</div>
   ${
     (d.setup.game === 'best' || d.setup.vs === true) && P.length > 1
@@ -228,7 +214,7 @@ export function lobby() {
         )}`
       : ''
   }
-  ${host ? (P.length < 2 ? '<p class="state" role="status">Players show up here as they join</p>' : '<button class="btn go wide gap2" data-act="livego" data-k="livego">Tee off</button>') : `<p class="state" role="status">Waiting for ${esc(boss?.name || 'the host')} to tee off</p>`}<p id="lerr" class="foot2 mid" role="alert"></p></div>`;
+  ${host ? (P.length < 2 ? '<p class="state" role="status">Friends can join from their Home screen</p>' : '<button class="btn go wide gap2" data-act="livego" data-k="livego">Tee off</button>') : `<p class="state" role="status">Waiting for ${esc(boss?.name || 'the host')} to tee off</p>`}<button class="btn wide gap2" data-act="share" data-k="share">Send invite link</button><p id="lerr" class="foot2 mid" role="alert"></p></div>`;
   if (dialog.open && $('#lobby')) {
     if (state.lobbyHtml === html || document.activeElement?.dataset?.ltee) return;
     dialog.innerHTML = html;

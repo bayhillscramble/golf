@@ -37,7 +37,7 @@ export function seenAs(person, draw) {
   }
 }
 
-const personProfile = (p) => ({ name: p.name, startHcp: p.hcp, goal: state.goals[p.id] ?? p.goal });
+const personProfile = (p) => ({ name: p.name, startHcp: p.hcp });
 
 export const profile = () =>
   (through && personProfile(through)) || allDocs('settings').find((x) => x.id === 'profile') || {};
@@ -75,7 +75,10 @@ export const findRound = (id) => {
 
 export const liveRound = () => rounds().find((r) => r.status === 'live');
 
-export const goal = (h) => profile().goal ?? (h.hcp == null ? 15 : Math.max(0, Math.floor((h.hcp - 1) / 5) * 5));
+/** The handicap nearest this golfer's own, which their numbers are first compared with. */
+export const similar = (h) => Math.min(36, Math.max(0, Math.round(h.hcp ?? 15)));
+/** The handicap they are compared with now: another choice lasts until the app is closed. */
+export const goal = (h) => state.goals[state.golfer || 'me'] ?? similar(h);
 
 export const completeRounds = (h) => h.rows.filter((x) => x.t.complete);
 

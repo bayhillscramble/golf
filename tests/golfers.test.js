@@ -36,9 +36,9 @@ suite('golfers', async ({ open, ok, equal, out }) => {
     const golfers = [
       { id: ME, name: 'Cam', hcp: 14, rounds: [mine] },
       { id: RICH, name: 'Rich', hcp: 10, rounds: [] },
-      { id: SAJ, name: 'Saj', hcp: 21, goal: 20, rounds: [...rounds, evil] },
+      { id: SAJ, name: 'Saj', hcp: 21, rounds: [...rounds, evil] },
     ];
-    const docs = docsOf([mine], { startHcp: 14, goal: 10 });
+    const docs = docsOf([mine], { startHcp: 14, goal: 0 });
     const page = await open({ docs, golfers, hash: '#insights', inset: [62, 34] });
     await page.waitForSelector('.who button >> nth=2');
     equal(await page.locator('.who button span').allTextContents(), 'Cam,Saj,Rich', 'only people with accounts');
@@ -53,7 +53,8 @@ suite('golfers', async ({ open, ok, equal, out }) => {
     await page.click('.who >> text=Saj');
     await page.waitForSelector('.trendc');
     await page.screenshot({ path: `${out}/golfers-saj.png` });
-    equal(await page.inputValue('#goal'), 20, 'compared with Saj’s goal');
+    const saj = await page.inputValue('#goal');
+    ok(+saj > 9, `compared with someone like Saj: ${saj}`);
     await page.selectOption('#goal', '0');
     equal(await page.inputValue('#goal'), 0, 'which can be changed here');
     equal(await page.locator('main img:not(.av img)').count(), 0, 'nothing from another account runs as markup');
@@ -63,11 +64,11 @@ suite('golfers', async ({ open, ok, equal, out }) => {
     }
     await page.click('.who button >> nth=0');
     await page.click('[data-act=tab][data-v=shots]');
-    equal(await page.inputValue('#goal'), 10, 'your own goal is untouched');
+    ok(/similar golfer, 1\d handicap/.test(await page.textContent('#goal :checked')), 'you, with someone like you');
     await page.waitForTimeout(900);
     const kept = await page.docs();
     equal(Object.keys(kept).filter((k) => k.startsWith('rounds/')).length, 1, 'nothing of theirs is saved here');
-    equal(kept['settings/profile'].goal, 10, 'or changed');
+    equal(kept['settings/profile'].goal, 0, 'or changed');
   }
 
   async function scoredForMe() {

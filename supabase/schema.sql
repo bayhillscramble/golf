@@ -203,6 +203,28 @@ $$;
 revoke all on function public.pics_in(uuid) from public, anon;
 grant execute on function public.pics_in(uuid) to authenticated;
 
+-- Accounts made by tests/live.test.js. They and everyone else never see each other
+create function private.is_test(u uuid) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from auth.users a where a.id = u and a.email like 'livecheck%@example.com') $$;
+revoke all on function private.is_test(uuid) from public, anon;
+
+-- Rounds that are waiting to start, the latest from each host, so anyone with an account can join without being sent a link
+create function public.open_rounds() returns table (code text, game text, course text, holes int, nine text, host text, pic text, players text[], taken boolean, made timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select g.code, g.setup->>'game', left(g.setup->'course'->>'name', 80),
+    case when g.setup->>'nine' in ('front', 'back') then 9 when jsonb_typeof(g.setup->'course'->'pars') = 'array' then jsonb_array_length(g.setup->'course'->'pars') end,
+    g.setup->>'nine', h.name, (select c.pic from public.pics c where c.user_id = g.host),
+    (select array_agg(p.name order by p.joined_at) from public.players p where p.game_id = g.id and p.user_id <> g.host),
+    (select count(*) from public.players p where p.game_id = g.id) >= (case when g.setup->>'game' = 'alt' then 2 else 5 end),
+    g.created_at
+  from (select distinct on (x.host) x.* from public.games x where x.created_at > now() - interval '12 hours' order by x.host, x.created_at desc) g
+  join public.players h on h.game_id = g.id and h.user_id = g.host
+  where auth.uid() is not null and g.host <> auth.uid() and g.status = 'lobby' and private.is_test(g.host) = private.is_test(auth.uid())
+  order by g.created_at desc limit 20
+$$;
+revoke all on function public.open_rounds() from public, anon;
+grant execute on function public.open_rounds() to authenticated;
+
 -- Everyone with an account can see everyone's finished rounds and handicap, for Insights. Notes stay private.
 create function public.golfers() returns table (id uuid, name text, hcp numeric, goal numeric, pic text, rounds jsonb)
 language sql stable security definer set search_path = '' as $$
@@ -215,6 +237,7 @@ language sql stable security definer set search_path = '' as $$
       order by d.data->>'date' desc limit 200) r), '[]'::jsonb)
   from public.docs s
   where auth.uid() is not null and s.kind = 'settings' and s.id = 'profile' and btrim(coalesce(s.data->>'name', '')) <> ''
+    and private.is_test(s.user_id) = private.is_test(auth.uid())
   order by s.updated_at desc limit 100
 $$;
 revoke all on function public.golfers() from public, anon;

@@ -23,9 +23,9 @@ import { forecast } from './expected.js';
 import { formatTemp, formatWind } from './format.js';
 import { Photos } from './hole-photos.js';
 import { saveWelcome } from './home.js';
-import { lookingAt } from './golfers.js';
 import { HOW, heatCard } from './insights.js';
-import { inviteUrl, join, joinSheet, lobby, lobbyTee, scoreFor, setLobby } from './live-rounds.js';
+import { inviteUrl, join, lobby, lobbyTee, scoreFor, setLobby } from './live-rounds.js';
+import { joinSheet } from './open-rounds.js';
 import { penaltiesOf, penaltyRoom, penaltySheet } from './penalties.js';
 import { addPhotos, sharePhoto, viewer } from './photo-views.js';
 import { pictureSheet, setPicture, usePhotoAsPicture } from './pictures.js';
@@ -97,7 +97,8 @@ export const actions = {
   },
   settings,
   lobby: () => lobby(),
-  joincode: () => joinSheet(),
+  joins: () => joinSheet(),
+  joinround: (code) => join(code),
   phones: (v) => {
     state.setup.phones = v;
     setProfile({ phones: v });
@@ -754,8 +755,7 @@ export function startActions() {
       state.metric = v;
       render();
     } else if (el.id === 'goal') {
-      if (lookingAt()) state.goals[state.golfer] = +v;
-      else setProfile({ goal: +v });
+      state.goals[state.golfer || 'me'] = +v;
       render();
     }
   });
@@ -775,7 +775,6 @@ export function startActions() {
     if (e.target.id === 'authf') submitLogin();
     if (e.target.id === 'phonef') sendCode();
     if (e.target.id === 'codef') useCode();
-    if (e.target.id === 'jf') join($('#jc').value);
     if (e.target.id === 'nmf') {
       const n = $('#nm').value.trim();
       const f = state.named;

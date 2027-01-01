@@ -54,7 +54,7 @@ suite('interface', async ({ open, ok, equal }) => {
     const scroll = () => page.evaluate(() => Math.round(scrollY));
     const sheets = [
       ['#home', '[data-act=settings]'],
-      ['#home', '[data-act=joincode]'],
+      ['#home', '[data-act=joins]'],
       ['#home', '.mypic'],
       ['#expected', '#wxp'],
       ['#round-r0', '.wxline'],

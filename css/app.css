@@ -2040,24 +2040,24 @@ body.new {
 .duo2 small {
   white-space: normal;
 }
-.code {
-  text-align: center;
-  margin: 4px 0 20px;
+#openrounds .item {
+  min-height: 76px;
+  padding-block: 12px;
+  gap: 12px;
 }
-.code b {
+#openrounds .item small {
   display: block;
-  font: 700 54px/1.1 var(--c);
-  letter-spacing: 0.04em;
-  margin-bottom: 12px;
-  font-size: 36px;
-  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--mut);
 }
-.code b i {
-  display: inline-block;
-  width: 0.25em;
+#openrounds .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
 }
-.codein {
-  font-size: 22px !important;
+#openrounds .state {
+  padding: 28px 0;
 }
 #lobby .btn[disabled] {
   opacity: 0.55;
@@ -2083,12 +2083,6 @@ body.new {
   font-weight: 650;
   font-size: 17px;
 }
-.code span {
-  display: block;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--mut);
-}
 #setup h3.mid + .seg {
   margin-top: -6px;
 }
@@ -2109,11 +2103,6 @@ body.new {
   white-space: nowrap;
   line-height: 1.25 !important;
   font-size: 20px !important;
-}
-#jgo {
-  min-height: 56px;
-  font-size: 18px;
-  margin-top: 14px;
 }
 #jerr:empty {
   display: none;

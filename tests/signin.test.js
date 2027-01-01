@@ -82,7 +82,7 @@ suite(
       await page.fill('#ac', '123456');
       await welcome(page);
       await page.waitForSelector('dialog[open]');
-      ok(await page.locator('#jc').count(), 'the invite opens after signing in');
+      ok(await page.locator('#jerr').count(), 'the invite opens after signing in');
       await page.click('dialog [data-act=close]');
       await page.click('[data-act=settings]');
       await page.waitForSelector('text=+1 407-555-0123');

@@ -83,20 +83,19 @@ suite(
         await host.click('[data-act=net]');
       }
       await host.click('text=Invite players');
-      await host.waitForSelector('.code b');
-      const code = (await host.textContent('.code b')).trim();
-      equal(code.length, 6, 'round code');
+      await host.waitForSelector('#lobby .duo');
+      const code = await host.evaluate(async () => (await import('/js/state.js')).state.game.code);
       equal(await host.locator('[data-act=livego]').count(), 0, 'can’t start alone');
 
-      // Ben types the code; the others open the link
+      // Ben finds it on the front page; the others open the link
       await Promise.all(PLAYERS.slice(1).map((_, i) => join(i + 1, i ? '#join-' + code : '')));
       const ben = phones[1];
-      await ben.click('text=Join a friend');
-      await ben.fill('#jc', 'ZZZZZZ');
-      await ben.click('#jgo');
-      await ben.waitForSelector('text=That code didn’t work');
-      await ben.fill('#jc', code.toLowerCase());
-      await ben.click('#jgo');
+      await ben.click('[data-act=joins]');
+      await ben.waitForSelector(`[data-act=joinround][data-v="${code}"]`);
+      await ben.waitForTimeout(500);
+      await ben.screenshot({ path: `${out}/live-join.png` });
+      await host.screenshot({ path: `${out}/live-lobby.png` });
+      await ben.click(`[data-act=joinround][data-v="${code}"]`);
       for (const page of phones) {
         await reaches(
           page,

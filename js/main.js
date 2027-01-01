@@ -7,6 +7,7 @@ import { Photos } from './hole-photos.js';
 import { Store } from './store.js';
 import { startActions } from './actions.js';
 import { startLiveRounds } from './live-rounds.js';
+import { startOpenRounds } from './open-rounds.js';
 import { startPhotoViews } from './photo-views.js';
 import { render, startScreen } from './screen.js';
 import { startSheets } from './sheets.js';
@@ -32,6 +33,7 @@ if (uid) {
   noteVisits();
   render();
   Store.start();
+  startOpenRounds();
 } else {
   const before = textSignIn.on;
   render();

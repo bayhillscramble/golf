@@ -5,6 +5,7 @@ import { formatDay, oneDecimal } from './format.js';
 import { Photos } from './hole-photos.js';
 import { CHEVRON, gameIcon } from './markup.js';
 import { teamOver } from './match.js';
+import { joinLabel } from './open-rounds.js';
 import { reel } from './photo-views.js';
 import { playerFace } from './pictures.js';
 import { rowHtml } from './rounds.js';
@@ -78,7 +79,7 @@ export function home() {
               ([k, l]) =>
                 `<button data-act="start" data-v="${k}">${gameIcon(k)}<b>${l}</b><small>${{ solo: 'Solo or with friends', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`,
             )
-            .join('')}</div><button class="joinc" data-act="joincode">Join a friend’s round${CHEVRON}</button></div>`
+            .join('')}</div><button class="joinc" data-act="joins">${joinLabel()}${CHEVRON}</button></div>`
   }
   <div class="tiles">${tile('#insights', 'Handicap', h.hcp == null ? '–' : oneDecimal(h.hcp), 'View stats')}${tile(last ? '#round-' + esc(last.r.id) : '#rounds', 'Last round', ls || '–', last ? (last.t && !last.t.complete ? `${last.t.n} hole${last.t.n === 1 ? '' : 's'}, ${formatDay(last.r.date)}` : formatDay(last.r.date)) : 'None yet')}${tile(best ? '#round-' + esc(best.r.id) : '#rounds', 'Best round', best ? best.t.score : '–', best ? formatDay(best.r.date) : last ? '18 holes' : 'None yet')}</div>
   ${clubStrip()}
