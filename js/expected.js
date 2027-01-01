@@ -132,7 +132,15 @@ export function expected() {
     par && courseHandicap(h.hcp, nine ? { ...c, rating: halfRating(c.rating) } : c, nine ? 9 : holesOn(c), par);
   const facts = [
     ['Par', par],
-    ['Yards', (nine ? (tee?.holes?.length === 18 ? G.sum(cut(tee.holes)) : null) : tee?.yards)?.toLocaleString()],
+    [
+      'Yards',
+      (nine
+        ? tee?.holes && !cut(tee.holes).includes(null)
+          ? G.sum(cut(tee.holes))
+          : null
+        : tee?.yards
+      )?.toLocaleString(),
+    ],
     ['Your shots', ch == null ? null : ch < 0 ? '+' + -ch : ch],
   ].filter((f) => f[1] != null);
   applyWeather(c);

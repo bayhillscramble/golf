@@ -40,13 +40,25 @@ async function readAll() {
   }
 }
 
-// New accounts get every course; everyone else gets the ones added since they joined
-async function addStarterCourses(all) {
-  const missing = STARTERS.filter((s) => !all.some((r) => r.kind === 'courses' && r.id === s.id));
-  if (!missing.length) return;
-  const added = missing.map((course) => ({ kind: 'courses', id: course.id, data: course }));
-  const { error } = await sb.from('docs').upsert(added, { onConflict: 'user_id,kind,id', ignoreDuplicates: true });
-  if (!error) all.push(...added);
+// The new edition of a course, with the tees this person plays
+function newEdition(course, old) {
+  const t = course.tees.find((t) => t.name === old?.tee);
+  return t ? { ...course, tee: t.name, rating: t.rating, slope: t.slope } : course;
+}
+
+// New accounts get every course; everyone else gets the ones added or corrected since they last looked
+async function updateCourses(all) {
+  const held = (s) => all.find((r) => r.kind === 'courses' && r.id === s.id);
+  const due = STARTERS.filter((s) => !held(s) || (held(s).data.edition || 1) < (s.edition || 1));
+  if (!due.length) return;
+  const next = due.map((s) => ({ kind: 'courses', id: s.id, data: newEdition(s, held(s)?.data) }));
+  const { error } = await sb.from('docs').upsert(next, { onConflict: 'user_id,kind,id' });
+  if (error) return;
+  for (const row of next) {
+    const old = held(row);
+    if (old) old.data = row.data;
+    else all.push(row);
+  }
 }
 
 export async function pull() {
@@ -55,7 +67,7 @@ export async function pull() {
     if (!fresh) setTimeout(pull, 5000);
     return;
   }
-  await addStarterCourses(all);
+  await updateCourses(all);
   for (const kind of KINDS) {
     const next = Object.fromEntries(all.filter((r) => r.kind === kind).map((r) => [r.id, r.data]));
     for (const [id, value] of Object.entries(cache[kind] || {})) if (recent(kind, id, SETTLE)) next[id] = value;

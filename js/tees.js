@@ -11,12 +11,16 @@ export const isNine = (c) => c?.pars?.length === 9;
 export const asPlayed = (c, nine) => {
   if (!isNine(c) || nine !== 'twice') return c;
   const again = (L) => L && [...L, ...L];
-  const rank = (v) => c.si.filter((x) => x < v).length * 2 + 1;
+  const ranks = (L) => {
+    const first = L.map((v) => L.filter((x) => x < v).length * 2 + 1);
+    return [...first, ...first.map((v) => v + 1)];
+  };
   const double = (t) => ({ ...t, ...(t.rating ? { rating: Math.round(t.rating * 20) / 10 } : {}) });
   return {
     ...double(c),
     pars: again(c.pars),
-    ...(c.si ? { si: [...c.si.map(rank), ...c.si.map((v) => rank(v) + 1)] } : {}),
+    ...(c.si ? { si: ranks(c.si) } : {}),
+    ...(c.siw ? { siw: ranks(c.siw) } : {}),
     tees: c.tees?.map((t) => ({ ...double(t), yards: t.yards && t.yards * 2, holes: again(t.holes) })),
   };
 };
@@ -72,6 +76,8 @@ export const courseHandicap = (hcp, x, n, par) =>
   hcp == null || !x.rating || !x.slope ? null : Math.round((((hcp * n) / 18) * x.slope) / 113 + x.rating - par);
 
 export const teesOf = (c) => (c?.tees || []).filter((t) => t.rating && t.slope);
+
+export const indexFor = (c, tee) => (/\(women\)/.test(tee) && c?.siw) || c?.si;
 
 export const teeFit = (c, r, name) => {
   const t = teesOf(c).find((t) => sameName(t.name, name)) || { name: c.tee, rating: c.rating, slope: c.slope };
@@ -132,6 +138,7 @@ export const TEE_COLORS = {
   gray: '#8b9490',
   grey: '#8b9490',
   copper: '#b06a3b',
+  family: '#cf8a52',
 };
 
 export const teeDot = (n) => {

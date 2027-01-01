@@ -47,10 +47,12 @@ export function cleanSetup(s) {
   const c = cleanCourse({ ...x, location: x.loc, source: x.src, holes: x.pars?.length });
   if (!c?.pars || !GAMES[s.game]) return null;
   const n = c.n;
-  const L = (a, lo, hi) =>
-    Array.isArray(a) && a.length === n && a.every((v) => wholeWithin(v, lo, hi) != null) ? a : null;
+  const L = (a, lo, hi, gaps) =>
+    Array.isArray(a) && a.length === n && a.every((v) => (gaps && v === null) || wholeWithin(v, lo, hi) != null)
+      ? a
+      : null;
   c.tees.forEach((t) => {
-    const h = L(x.tees.find((q) => q?.name === t.name)?.holes, 50, 750);
+    const h = L(x.tees.find((q) => q?.name === t.name)?.holes, 50, 750, true);
     if (h) t.holes = h;
   });
   return {
@@ -71,6 +73,7 @@ export function cleanSetup(s) {
       rating: numberWithin(x.rating, 25, 85) || G.sum(c.pars),
       slope: Math.round(numberWithin(x.slope, 55, 155) || 113),
       ...(L(x.si, 1, 18) ? { si: x.si } : {}),
+      ...(L(x.siw, 1, 18) ? { siw: x.siw } : {}),
       ...(numberWithin(x.lat, -90, 90) != null && numberWithin(x.lon, -180, 180) != null
         ? { lat: +x.lat, lon: +x.lon }
         : {}),

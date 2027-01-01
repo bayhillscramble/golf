@@ -155,7 +155,7 @@ export function scoreHead(r, p) {
 // Stroke play with others: everyone's own ball, side by side
 export function tallyOf(r, p) {
   if (p.id === 'me') return tally(r);
-  const si = strokeIndexes(r);
+  const si = strokeIndexes(r, p.id);
   const n = playingHandicap(r, p);
   const L = r.holes.map((h, i) => [h, i]).filter(([h]) => typeof ballAt(h, p.id) === 'number');
   const gross = G.sum(L.map(([h]) => ballAt(h, p.id)));

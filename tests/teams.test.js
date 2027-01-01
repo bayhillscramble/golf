@@ -249,5 +249,29 @@ suite('team games', async ({ open, ok, equal, out }) => {
     equal(await page.locator('[data-act=nine]').count(), 3, 'other courses keep their three choices');
   }
 
-  await Promise.all([chargerTwice(), scramble(), twoTeams(), bestBall(), alternateShot(), strokePlay()]);
+  // A corrected scorecard reaches people who already have the course, and they keep their tees
+  async function newCard() {
+    const old = structuredClone(seed);
+    const key = Object.keys(old).find((k) => k.endsWith('courses/cbayhillch'));
+    Object.assign(old[key], { tee: 'Red', rating: 32.4, slope: 104, si: [9, 17, 7, 3, 1, 13, 15, 11, 5] });
+    delete old[key].edition;
+    const page = await open({ docs: old });
+    await page.waitForTimeout(700);
+    const c = (await page.docs())[key];
+    equal([c.edition, c.tee, c.rating, c.slope, c.si], '2,Red,31.9,107,8,3,6,1,4,7,5,2,9', 'the new card');
+    await page.click('nav >> text=Play');
+    await page.click('[data-act=game][data-v=best]');
+    await page.selectOption('#scourse', 'cbayhillch');
+    await addPlayers(page, [['Laurie', 21.6]]);
+    await page.selectOption('[data-ptee=m-laurie]', 'Yellow/Red (women)');
+    await page.screenshot({ path: `${out}/card-setup.png`, fullPage: true });
+    await page.click('text=Tee off');
+    ok(/276 yards.*Handicap 8/.test(await page.textContent('.hname p')), 'men’s order on the first');
+    await page.screenshot({ path: `${out}/card-hole.png` });
+    await page.click('.whos >> text=Laurie');
+    const hers = await page.textContent('.hname p');
+    ok(/288 yards.*Handicap 3/.test(hers), `women’s order for Laurie: ${hers}`);
+  }
+
+  await Promise.all([newCard(), chargerTwice(), scramble(), twoTeams(), bestBall(), alternateShot(), strokePlay()]);
 });

@@ -4,7 +4,7 @@ import { Live } from './cloud/live.js';
 import { autoPost, repost } from './clubhouse.js';
 import { dialog } from './dom.js';
 import { esc, mapOf, shotPad } from './draw.js';
-import { holeNote, holePlan, pace } from './hole-plan.js';
+import { holeNote, holePlan, pace, strokeIndexes } from './hole-plan.js';
 import { movedOn, sendHole } from './live-rounds.js';
 import { arrowIcon } from './markup.js';
 import { handicapBase, otherBall, whoRow } from './match.js';
@@ -74,7 +74,7 @@ export function playView() {
   const yd = c?.tees?.find((x) =>
     sameName(x.name, teeOf(r, other && !vs ? who : r.game === 'alt' ? r.team[altTee(r, i)].id : 'me')),
   )?.holes?.[a];
-  const si = c?.si?.[a];
+  const si = strokeIndexes(r, other && !vs ? who : 'me')?.[i];
   const far = mixedTees ? teamYards(r, i) : [];
   const note = holeNote(r, i);
   const hm = mapOf(r.courseId, a, h.par);

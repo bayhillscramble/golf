@@ -1,11 +1,12 @@
 import * as G from './golf.js';
 import { esc } from './draw.js';
 import { absHole, countsForStats, names, oneBall, roundHistory, rounds } from './state.js';
-import { courseHandicap, courseHole, courseOf } from './tees.js';
+import { courseHandicap, courseHole, courseOf, indexFor, teeOf } from './tees.js';
 
-export const strokeIndexes = (r) => {
-  const c = courseOf(r);
-  const si = c?.si && r.holes.map((_, j) => c.si[absHole(r, j)]);
+// How the holes rank for a player: women's tees have their own order. A team sharing one ball uses the men's.
+export const strokeIndexes = (r, id = 'me') => {
+  const L = indexFor(courseOf(r), oneBall(r) ? '' : teeOf(r, id));
+  const si = L && r.holes.map((_, j) => L[absHole(r, j)]);
   return si && si.every(Boolean) ? si : null;
 };
 
@@ -47,12 +48,12 @@ export function holePlan(r) {
         );
   }
   const f = G.forecast(roundHistory(), r, r.weather || {});
-  const si = courseOf(r)?.si;
+  const si = strokeIndexes(r);
   return (
     f &&
     G.plan(
       f.exp,
-      r.holes.map((h, i) => ({ par: h.par, si: si?.[absHole(r, i)], past: pastOn(r, i).map((q) => q.score) })),
+      r.holes.map((h, i) => ({ par: h.par, si: si?.[i], past: pastOn(r, i).map((q) => q.score) })),
     )
   );
 }

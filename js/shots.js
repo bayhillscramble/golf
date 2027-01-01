@@ -221,7 +221,7 @@ export const shotsNote = (r, i, id) => {
           r.team.find((p) => p.id === id),
         )
       : null;
-  const g = st ? (n == null ? 0 : G.strokesOn(n, strokeIndexes(r), i)) : handicapBase(r)?.(id, i);
+  const g = st ? (n == null ? 0 : G.strokesOn(n, strokeIndexes(r, id), i)) : handicapBase(r)?.(id, i);
   return `<span>${g > 0 ? `${esc(nameOf(r, id))} gets ${g} shot${g === 1 ? '' : 's'} here` : g < 0 ? `${esc(nameOf(r, id))} gives ${-g} here` : r.net || n != null ? 'No shots on this hole' : '&nbsp;'}</span>`;
 };
 

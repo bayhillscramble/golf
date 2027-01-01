@@ -5,7 +5,7 @@ const { STARTERS: START } = require('../../js/data/starters.js');
 const team = [
   { id: 'me', name: 'Cam', hcp: 8.4, side: 0 },
   { id: 'saj', name: 'Saj', hcp: 14, side: 0, tee: 'Blue', rating: 74, slope: 134 },
-  { id: 'lau', name: 'Laurie', hcp: 21.6, side: 1, tee: 'White (women)', rating: 70.8, slope: 125 },
+  { id: 'lau', name: 'Laurie', hcp: 21.6, side: 1, tee: 'White (women)', rating: 70.8, slope: 126 },
   { id: 'noa', name: 'Noah', hcp: 11, side: 1, tee: 'Yellow', rating: 71.5, slope: 133 },
 ];
 const seed = (() => {

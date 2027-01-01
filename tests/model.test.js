@@ -2,6 +2,7 @@
 const A = require('node:assert/strict');
 const { test } = require('node:test');
 const G = require('../js/golf.js');
+const { STARTERS } = require('../js/data/starters.js');
 const { season } = require('./support/data.js');
 
 const near = (a, b, what) => A.ok(Math.abs(a - b) < 1e-6, `${what || 'near'}: ${a} vs ${b}`);
@@ -135,4 +136,20 @@ test('best ball and match play', () => {
   A.equal(G.match(round([4, 5, 5], [5, 4, 4])).up, -1);
   A.deepEqual(G.bestOn(round([7], [4]), 0, 0), { v: 6, who: ['p'] });
   A.equal(G.bestOn(round([7], [4]), 0, 0, (id) => (id === 'me' ? 2 : 0)).v, 5);
+});
+
+test('the scorecards add up', () => {
+  for (const c of STARTERS) {
+    const order = (L) => [...L].sort((a, b) => a - b).join();
+    for (const L of [c.si, c.siw].filter(Boolean)) {
+      A.equal(L.length, c.pars.length, c.name);
+      A.equal(order(L), c.pars.map((_, i) => i + 1).join(), `${c.name} hole order`);
+    }
+    for (const t of c.tees.filter((t) => t.holes)) {
+      A.equal(t.holes.length, c.pars.length, `${c.name} ${t.name}`);
+      if (t.yards && !t.holes.includes(null)) A.equal(G.sum(t.holes), t.yards, `${c.name} ${t.name}`);
+    }
+    const usual = c.tees.find((t) => t.name === c.tee);
+    A.deepEqual([usual.rating, usual.slope], [c.rating, c.slope], c.name);
+  }
 });

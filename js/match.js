@@ -35,15 +35,15 @@ export function netOf(r) {
 
 export function handicapBase(r) {
   // shots each player gets, or null when playing without handicaps
-  const si = r.net && strokeIndexes(r);
-  if (!si) return null;
+  if (!r.net || !strokeIndexes(r)) return null;
+  const SI = Object.fromEntries(r.team.map((p) => [p.id, strokeIndexes(r, p.id)]));
   const C = Object.fromEntries(r.team.map((p) => [p.id, playingHandicap(r, p) || 0]));
   const low = r.team.some((p) => p.side) ? Math.min(...Object.values(C)) : 0;
   const vs = r.team.some((p) => p.side);
   const N = Object.fromEntries(
     Object.entries(C).map(([k, c]) => [k, vs ? Math.round(0.9 * (c - low)) : Math.round(0.85 * c)]),
   ); // USGA allowances for four-ball
-  return (id, i) => G.strokesOn(N[id], si, i);
+  return (id, i) => G.strokesOn(N[id], SI[id], i);
 }
 
 export const versusTeam = (r) => r.team.some((p) => p.side);
