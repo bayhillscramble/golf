@@ -1,5 +1,5 @@
 O=$1; mkdir -p $O; rm -f $O/*.png
-node test.js | head -1 & for p in p q m t a; do (timeout 50 node shot.js $O $p 2>&1 | sed "s/^/$p: /" | head -40) & done; wait
+node test.js | head -1 & for p in p q m t a; do (timeout 100 node shot.js $O $p 2>&1 | sed "s/^/$p: /" | head -40) & done; wait
 cd $O; python3 -c "
 from PIL import Image;import glob
 f=sorted(glob.glob('*.png'))
