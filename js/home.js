@@ -3,7 +3,7 @@ import { $ } from './dom.js';
 import { esc } from './draw.js';
 import { formatDay, oneDecimal } from './format.js';
 import { Photos } from './hole-photos.js';
-import { CHEVRON, GAMEICON, icon } from './markup.js';
+import { CHEVRON, gameIcon } from './markup.js';
 import { teamOver } from './match.js';
 import { reel } from './photo-views.js';
 import { playerFace } from './pictures.js';
@@ -72,7 +72,7 @@ export function home() {
         : `<div class="play1 gloss"><h2>Start a round</h2><div class="games">${Object.entries(MODES)
             .map(
               ([k, l]) =>
-                `<button data-act="start" data-v="${k}">${icon(GAMEICON[k])}<b>${l}</b><small>${{ solo: 'Solo or with friends', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`,
+                `<button data-act="start" data-v="${k}">${gameIcon(k)}<b>${l}</b><small>${{ solo: 'Solo or with friends', scramble: 'Play the best shot', best: 'Best score counts', alt: 'Take turns hitting' }[k]}</small></button>`,
             )
             .join('')}</div><button class="joinc" data-act="joincode">Join a friend’s round${CHEVRON}</button></div>`
   }

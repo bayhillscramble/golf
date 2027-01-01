@@ -12,13 +12,24 @@ export const arrowIcon = (d) =>
 
 export const icon = (d) => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
-export const GAMEICON = {
-  solo: '<path d="M8 21V4l9 3.500-9 3.500M5 21h7"/>',
-  scramble:
-    '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="17" cy="12" r="4"/><path d="M9 8l3.500 2M9 16l3.500-2"/>',
-  best: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 2.500 1 4 3.300 4.300M16 6h3c0 2.500-1 4-3.300 4.300M12 13v6M8.500 20h7"/>',
-  alt: '<path d="M4 8.500h15l-4-4M20 15.500H5l4 4"/>',
+// How each game gets to the flag. Solid: the ball that is played. Hollow: the other players'
+const FLAG = '<path d="M18 15V3"/><path class="solid" d="M18 3l8 3-8 3z"/>';
+const played = (x, y) => `<circle class="solid ball" cx="${x}" cy="${y}" r="4"/>`;
+const others = (x, y) => `<circle cx="${x}" cy="${y}" r="3.1"/>`;
+const path = (d) => `<path class="flight" d="${d}"/>`;
+const STRAIGHT = 'M18 24.5V18';
+const BOTH_SIDES = 'M7.6 24C8.6 20 11 17 14.5 15.5M28.4 24C27.4 20 25 17 21.5 15.5';
+const THREE_BALLS = others(6.5, 29.5) + played(18, 29.5) + others(29.5, 29.5);
+
+const GAME_PICTURES = {
+  solo: path(STRAIGHT) + played(18, 29.5),
+  scramble: path(STRAIGHT) + THREE_BALLS,
+  best: path(STRAIGHT + BOTH_SIDES) + THREE_BALLS,
+  alt: path('M13.4 28.2L23 24.6M23.4 20.4L18.2 17.6') + played(8, 29.5) + others(27, 22.8),
 };
+
+export const gameIcon = (game) =>
+  `<svg class="gamei" viewBox="0 0 36 36" aria-hidden="true">${FLAG}${GAME_PICTURES[game]}</svg>`;
 
 export const ROWICON = {
   course:

@@ -1439,7 +1439,7 @@ html:has(body:not(.door)) #nav {
   box-shadow: none;
   border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-columns: 42px minmax(0, 1fr);
   column-gap: 11px;
   align-content: center;
   justify-items: start;
@@ -1644,14 +1644,25 @@ html:has(body:not(.door)) #nav {
 .play1 .games button:nth-child(n + 3) {
   border-bottom: 0;
 }
-.play1 .games .gi {
+.gamei {
   grid-row: 1/3;
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  background: #ecd9a624;
-  stroke: #f0dcae;
   align-self: center;
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: #f0dcae;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gamei .solid {
+  fill: #f0dcae;
+}
+.gamei .ball {
+  stroke: none;
+}
+.gamei .flight {
+  stroke-dasharray: 0.1 3.2;
 }
 
 /* ---------- Clubhouse ---------- */
