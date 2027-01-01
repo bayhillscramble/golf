@@ -18,7 +18,7 @@ export function roundsView() {
   const q = state.q.toLowerCase();
   return `<section class="band">${
     everyRow(h).length
-      ? `<button class="btn wide mt-16 mb-8" data-act="past">Add a past round</button><input id="q" type="search" aria-label="Find a course or month" placeholder="Find a course, player or month" value="${esc(state.q)}" autocomplete="off">${reel(Photos.all(), 'all')}<ul class="rows mt-10" id="rlist">${roundRows(h, q)}</ul>
+      ? `<button class="btn wide mb-8" data-act="past">Add a past round</button><input id="q" type="search" aria-label="Find a course or month" placeholder="Find a course, player or month" value="${esc(state.q)}" autocomplete="off">${reel(Photos.all(), 'all')}<ul class="rows mt-10" id="rlist">${roundRows(h, q)}</ul>
   <button class="link ctr" data-act="csv">Copy all rounds as CSV</button>`
       : `<div class="none"><p>Your finished rounds will be here.</p><div class="two"><button class="btn" data-act="past">Add a past round</button><a class="btn go" href="#play">Start a round</a></div></div>`
   }</section>`;

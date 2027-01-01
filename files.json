@@ -1,15 +1,15 @@
 {
- "made": 1798842748861,
+ "made": 1798842912909,
  "files": {
-  "css/app.css": "88b7ab2a5bf7009fd647c335b56bff5307d36f2e0eb7a6ae4fe3e235428bfa94",
+  "css/app.css": "f77d5641da097729b5563cd937a4914124e67f6a14008d696591f891b818003f",
   "fonts/libre-franklin.woff2": "e9605961d5853f616baf077ae59690e86b9fa6a9c3734f17d6c7f5e3d5e69fe8",
   "img/animals.webp": "3b19fea87538cbfc356e0ab44519399393fe37b41ffbc5740bf042b89a346939",
   "img/bay.jpg": "f2d2aa9c55493119b0a845ec6c63a9586236130b9db12b2ac6ce9c76ce45af22",
   "img/icon-180.png": "9f753dc78ba531ce6aa8e51e650c921a6d3caa2beb6441b10a1db0ef2e26b498",
   "img/icon-512.png": "cd7511ea93a4d887326c9ebbd01ba5515dca10721b58e35370a535bc9231255f",
   "img/lake.jpg": "56bff17d747354959495555cb9845a552024bd625998a3a5aaa2b1779c079d73",
-  "img/mark.svg": "b8d4a9db0c30acf6ec841d68d368a6e8823fea5809a63f37fd41feb021ac537a",
-  "index.html": "9ce2ccd38ac4e6bb0d504cafb82d8bec6260e76e95846d63b0a9841519de814b",
+  "img/mark.svg": "12bc372b196dc74ee1df1945087af7b22d013b854d180ac775800a92c9a08224",
+  "index.html": "8a34fe2a8a6d9c6d446e74567ab569ae03f23ebfc026cfcd94c339834f6ca10d",
   "js/actions.js": "1ac3b113c7a35556155ce0fec165b737483933aaff45076fba253e5ee0ae3dcb",
   "js/birdie.js": "4b664f7710a43baa27542e373ae8ff47db3f885000cc31eb6960d8451af7ac4c",
   "js/cloud/account.js": "3598eb521a943002334c6fef76c7cec5c5df64bf57f4a9e74dc2d6fc5e067e86",
@@ -43,7 +43,7 @@
   "js/play.js": "ea8810027f4d046b34b22ce33fadcc94d5c2d69971a743b8562f3202a469e66a",
   "js/recover.js": "afeab16845bb58c3d79981c4dde038352a71c819c53b79842bb8170fcc35596f",
   "js/round-detail.js": "381440cae978f1d3692eeb1fe5222832d179d13556633a6ae2d165c78ae2d410",
-  "js/rounds.js": "c69d090a313741a37e4a3b84b550ec692d9cc3ee1cc529366f44f41d19f380b3",
+  "js/rounds.js": "eefaf75475deaf59fd7af3bb4770572a1051c0afcbf41b8d5bdeadc7ea4268e6",
   "js/scorecard.js": "6e944160dc4871ed056bb46b8d05195ec25fccb362bcbfed9ff4cbb8c18427ac",
   "js/screen.js": "2feb355fe5530bd6b8e111d752d8e4ebb61a8776f686ea804f5171899a0df65e",
   "js/settings.js": "868151ce8bb43f72b47ffc9364df9d2a0129ebf1f8679efb64500e9d0b1043e5",
@@ -60,7 +60,7 @@
   "js/updates.js": "163665a27e59072ce98f34199602ff97ce4c6d3d44dfb84b02844a49a1052c1b",
   "js/validate.js": "c7747ca70b6870e9d98b2151cc2ba55a988a82ebd3531b6915ea35fd38b38688",
   "js/weather.js": "6e2dace46cbd917d690c1038d11f625eacb1a9216c76fc9f633883fda2348a1a",
-  "manifest.webmanifest": "db4423c5ac3373e813cc3c88183c76b926a1309185716d099a0b47c09c03d880",
+  "manifest.webmanifest": "183529416ee5a4cd3bed4c9f64d5fabca95889cce9447eb4ced2dd9e0df9794e",
   "vendor/supabase.js": "4ec3b7e87b1e41c3b11e62ff3a5a066bb8f35cc18a9f06ea97e03ed58952b782"
  }
 }

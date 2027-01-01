@@ -10,6 +10,6 @@
     <path fill="#e9b876" d="M0 374Q250 282 512 352V372Q250 308 0 396Z"/>
     <path fill="#e9b876" d="M0 430Q250 336 512 396V412Q250 360 0 448Z"/>
   </g>
-  <path d="M250 300V128" stroke="#14294a" stroke-width="12" stroke-linecap="round"/>
+  <path d="M250 300V128" stroke="#25435f" stroke-width="12" stroke-linecap="round"/>
   <path d="M256 126L346 158L256 192Z" fill="#b3261e"/>
 </svg>

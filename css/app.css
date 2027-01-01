@@ -15,8 +15,8 @@
   --sand: #f3e4bd;
   --c: Franklin, -apple-system, Roboto, sans-serif;
   --soft: #fff;
-  --navy: #14294a;
-  --go: #14294a;
+  --navy: #25435f;
+  --go: #25435f;
   --ongo: #fff;
   --edge: #cfd7e2;
   --good: #2a7d6c;
@@ -396,7 +396,7 @@ nav a svg {
   max-width: calc(100vw - 32px);
   top: auto;
   bottom: calc(var(--nav, 84px) + 12px);
-  background: #14294a;
+  background: var(--navy);
   color: #fff;
   box-shadow:
     0 0 0 1px #ffffff2e,
@@ -674,7 +674,7 @@ main h1 {
   color: #fff;
   background-image: none;
   box-shadow: none;
-  background-color: #14294a;
+  background-color: var(--navy);
 }
 .btn:not(.go):not(.red) {
   background-image: none;
@@ -773,13 +773,15 @@ a.btn.wide {
   place-items: center;
 }
 .seg [aria-pressed='true'] {
-  background: #14294a;
-  color: #fff;
-  box-shadow: none;
+  background: #fff;
+  color: #14294a;
+  box-shadow:
+    0 0 0 1px #14294a14,
+    0 1px 3px #14294a2e;
 }
 .av.given {
   display: grid;
-  background: #14294a;
+  background: var(--navy);
 }
 .av.given svg {
   width: 58%;
@@ -1153,7 +1155,7 @@ dialog.short {
   flex-direction: column;
   justify-content: flex-end;
   padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 18px);
-  background: #14294a;
+  background: var(--navy);
 }
 .door .auth h2 {
   margin-top: 22px;
@@ -1233,7 +1235,7 @@ main :not(.wf) > input:not([type='range']):not(.inl):not(.auth *) {
 }
 .door,
 html:has(.door) {
-  background: #14294a;
+  background: var(--navy);
 }
 .door .auth .mark {
   font-size: 46px;
@@ -1440,7 +1442,7 @@ html:has(body:not(.door)) #nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
-  background: #14294a;
+  background: #fffdf8;
 }
 .play1 .games button {
   font-size: 17px;
@@ -1458,12 +1460,12 @@ html:has(body:not(.door)) #nav {
   text-align: left;
   padding: 12px 8px 12px 14px;
   min-height: 70px;
-  color: #fff;
-  border-color: #ffffff24 !important;
+  color: #14294a;
+  border-color: #e4dcc9 !important;
 }
 .play1 .games button:active {
   transform: scale(0.97);
-  background: #1e3961;
+  background: #f3ecdc;
 }
 .resume.gloss {
   align-items: flex-end;
@@ -1474,7 +1476,7 @@ html:has(body:not(.door)) #nav {
   min-height: 200px;
 }
 .resume.gloss::after {
-  background: linear-gradient(#0b0d0e4d, #0b0d0ed9);
+  background: linear-gradient(#0b152633, #0b1526bf);
 }
 .play1 .games b {
   font: 600 17px/1.2 var(--c);
@@ -1485,7 +1487,7 @@ html:has(body:not(.door)) #nav {
   font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
-  color: #c3cedd;
+  color: var(--mut);
   align-self: start;
   font-size: 13px;
   letter-spacing: -0.01em;
@@ -1636,13 +1638,13 @@ html:has(body:not(.door)) #nav {
   width: 42px;
   height: 42px;
   fill: none;
-  stroke: #f0dcae;
+  stroke: #25435f;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .gamei .solid {
-  fill: #f0dcae;
+  fill: #c9973f;
 }
 .gamei .ball {
   stroke: none;
@@ -2209,7 +2211,7 @@ dialog .teeset .item select {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 58px;
   max-width: none;
-  background: #14294a;
+  background: var(--navy);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -2254,9 +2256,9 @@ dialog .teeset .item select {
   margin: -14px -16px 0;
   padding: 0 16px;
   border-radius: 0;
-  background: #14294a;
+  background: var(--navy);
   gap: 0;
-  box-shadow: 0 -10px 0 #14294a;
+  box-shadow: 0 -10px 0 var(--navy);
 }
 #setup > .seg:first-child button {
   border-radius: 0;
@@ -2608,7 +2610,7 @@ body.playing {
   box-shadow: 0 0 0 4px #ffffff66;
 }
 .strack [aria-current] .empty {
-  --c: #0b2a1c;
+  --c: #25435f;
 }
 .team {
   display: grid;
@@ -2860,7 +2862,7 @@ body.playing {
 }
 .strack .moving small {
   display: block;
-  background: #0b0d0ee6;
+  background: var(--navy);
   border-radius: 9px;
   padding: 1px 8px;
   white-space: nowrap;
@@ -3279,7 +3281,7 @@ body:has(.hole) #toast {
   fill-opacity: 0;
 }
 .rz rect {
-  fill: #0b0d0ea6;
+  fill: #1c4733d1;
 }
 .rz text,
 .pmk text {
@@ -3326,7 +3328,7 @@ body:has(.hole) #toast {
   pointer-events: none;
 }
 .mz rect {
-  fill: #0b0d0ea6;
+  fill: #1c4733d1;
 }
 .mz text {
   font: 600 14.5px var(--c);
@@ -4152,7 +4154,7 @@ dialog .split {
   width: 100%;
 }
 .sc9 small:first-child {
-  background: #14294a;
+  background: var(--navy);
   color: #fff;
   font-weight: 600;
 }
@@ -4169,7 +4171,7 @@ dialog .split {
   color: #14294a;
 }
 table.card thead th {
-  background: #14294a;
+  background: var(--navy);
   color: #fff;
   border: 0;
 }
@@ -4533,7 +4535,7 @@ main .pickm {
   justify-self: center;
   margin: -8px 0 -14px;
   font-size: 18px;
-  color: #fff;
+  color: #14294a;
 }
 .pickm option {
   color: #15181a;
@@ -5135,12 +5137,14 @@ main .pickm {
   position: relative;
   height: 12px;
   border-radius: 6px;
+  background: #e6dfcf;
 }
 .gauge i {
   position: absolute;
   top: 0;
   bottom: 0;
   border-radius: 6px;
+  background: #a9b9ca;
 }
 .gauge u {
   position: absolute;
@@ -5148,6 +5152,7 @@ main .pickm {
   height: 22px;
   width: 2px;
   margin-left: -1px;
+  background: #14294a;
 }
 .gauge b {
   position: absolute;
@@ -5158,6 +5163,7 @@ main .pickm {
   border-radius: 50%;
   border: 3px solid #fff;
   box-shadow: 0 0 0 1px #14294a59;
+  background: var(--navy);
 }
 .ic .key .d::before {
   background: #34557f;
@@ -5167,6 +5173,8 @@ main .pickm {
   height: 14px;
 }
 .ic .key.gk2 .a::before {
+  opacity: 1;
+  background: #a9b9ca;
   opacity: 1;
 }
 .run {
@@ -5223,17 +5231,9 @@ main .pickm {
   margin-top: -4px;
 }
 .ic.deep {
-  --ln: #ecd9a6;
-  --ink: #fff;
-  --mut: #c6ccd1;
-  --line: #ffffff26;
-  --edge: #ffffff33;
-  --good: #5fd6bd;
-  --bad: #ff9a7d;
-  color: #fff;
+  --ln: #25435f;
   margin: 0 -16px;
   padding: 22px 16px;
-  background: #14294a;
   border: 0;
 }
 .deep .chart .ln {
@@ -5241,25 +5241,11 @@ main .pickm {
 }
 .deep .chart .dot {
   fill: var(--ln);
-  stroke: #18211f;
+  stroke: #fff;
 }
 .deep .chart .band {
-  opacity: 0.17;
-}
-.deep .key.gk2 .a::before {
-  background: #ffffff59;
-}
-.deep .gauge > div {
-  background: #ffffff1f;
-}
-.deep .gauge i {
-  background: #ffffff59;
-}
-.deep .gauge u {
-  background: #fff;
-}
-.deep .gauge b {
-  background: var(--ln);
+  fill: #25435f;
+  opacity: 0.12;
 }
 .ring .trk {
   stroke: #e6ebf0;
@@ -5278,7 +5264,6 @@ main .pickm {
   margin-top: 10px;
   background: #ffffff1f;
 }
-.deep .seg button,
 .fit .say .seg button {
   color: #c9d3e0;
 }
@@ -5294,10 +5279,6 @@ main .pickm {
   width: 20px;
   height: 20px;
 }
-.deep .seg {
-  background: #ffffff1f;
-}
-.deep .seg [aria-pressed='true'],
 .fit .say .seg [aria-pressed='true'] {
   background: #ecd9a6;
   color: #14294a;
@@ -5385,7 +5366,7 @@ main .pickm {
   align-content: center;
   justify-items: center;
   gap: 4px;
-  background: #14294a;
+  background: var(--navy);
   color: #fff;
   animation: cheer-out 0.36s cubic-bezier(0.6, 0, 0.8, 0.3) 1.5s forwards;
 }
