@@ -66,13 +66,13 @@ const Cloud = window.claude ? null : (() => {
   let here = null; L.at = {}; L.here = h => { if (h === here) return; here = h; if (chan?.state === 'joined') chan.track({ hole: h }); };
   L.look = look;
   L.create = (setup, name, hcp) => rpc('create_game', { setup, name, hcp }); L.join = (code, name, hcp) => rpc('join_game', { code, name, hcp });
-  L.side = (game, player, side) => rpc('set_side', { game, player, side }).finally(nudge); L.tee = (game, tee) => rpc('set_tee', { game, tee }).finally(nudge); L.start = (game, first) => rpc('start_game', { game, first }).finally(nudge); L.leave = game => rpc('leave_game', { game });
-  L.waiting = (g, hole) => pend[g + '/' + hole] || {};
-  L.send = (g, hole, patch) => { const k = g + '/' + hole; pend[k] = { ...pend[k], ...patch }; save(PK, pend); push(); };
+  L.side = (game, player, side) => rpc('set_side', { game, player, side }).finally(nudge); L.tee = (game, tee, player) => rpc('set_tee', { game, tee, ...(player ? { player } : {}) }).finally(nudge); L.start = (game, first) => rpc('start_game', { game, first }).finally(nudge); L.leave = game => rpc('leave_game', { game });
+  const key = (g, hole, who) => g + '/' + hole + (who ? '/' + who : ''); L.waiting = (g, hole, who) => pend[key(g, hole, who)] || {}; // who: another player, when one phone scores for them
+  L.send = (g, hole, patch, who) => { const k = key(g, hole, who); pend[k] = { ...pend[k], ...patch }; save(PK, pend); push(); };
   async function push() {
     if (sending) return; sending = true; clearTimeout(retry);
-    for (const k of Object.keys(pend)) { const p = pend[k], [game, hole] = k.split('/');
-      try { await rpc('put_hole', { game, hole: +hole, patch: p }); if (pend[k] === p) delete pend[k]; }
+    for (const k of Object.keys(pend)) { const p = pend[k], [game, hole, player] = k.split('/');
+      try { await rpc('put_hole', { game, hole: +hole, patch: p, ...(player ? { player } : {}) }); if (pend[k] === p) delete pend[k]; }
       catch (e) { if (['not_allowed', 'bad_patch', '23514'].includes(e.code)) { if (pend[k] === p) delete pend[k]; } else { retry = setTimeout(push, 4000); break; } } }
     save(PK, Object.keys(pend).length ? pend : null); sending = false; if (Object.keys(pend).length) { clearTimeout(retry); retry = setTimeout(push, 1500); }
   }

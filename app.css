@@ -318,7 +318,7 @@ nav{background:color-mix(in srgb,var(--soft) 94%,transparent)}html:has(dialog[op
 .games .chev{margin-left:0}.games button>.chev:only-child{margin-left:auto}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{min-height:104px;padding:12px 6px}.tile b{font-size:38px;min-height:38px}.tile:active,.resume:active{transform:scale(.98)}
 /* Expected score */
-.fit{display:flex;flex-direction:column;justify-content:space-between;height:calc(100dvh - var(--top,57px) - var(--nav,96px));min-height:470px;padding:20px 16px 16px;text-align:center}
+.fit{display:flex;flex-direction:column;justify-content:space-between;height:calc(100svh - var(--top,57px) - var(--nav,96px));min-height:470px;padding:20px 16px 16px;text-align:center}
 .fit .say{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.fit h1{font-size:28px}.fit select{border:0;background-color:var(--soft);box-shadow:var(--lift);text-align:center;text-align-last:center;font-weight:600;font-size:17px;margin-top:14px}.fit .num{font-size:176px;margin:auto 0 8px}.fit #rng{font-size:19px;font-weight:500}.fit .wxpill{margin-bottom:auto}
 .fit .facts{background:var(--soft);border-radius:16px;box-shadow:var(--lift);padding:14px 0;margin-bottom:14px}.fit .facts span{color:var(--mut)}.fit .btn{width:100%;min-height:56px;font-size:19px}
 
@@ -565,3 +565,22 @@ html .ring b{font-size:19px}html .step button svg{width:22px;height:22px}
 /* Just too tall: close up the gaps */
 .snug .hello{padding-top:4px}.snug .dash{gap:9px;padding-bottom:4px}.snug .dash .hd{margin:0 0 7px}.snug .tile{min-height:92px;padding-top:6px;padding-bottom:6px}.snug .play1 .games button{min-height:60px}
 .snug #setup{gap:9px;padding-top:0}.snug #setup h1.mid{padding-top:6px;padding-bottom:16px}.snug #setup .item{min-height:48px;padding-top:2px;padding-bottom:2px}.snug #setup .sfoot{padding-top:2px;padding-bottom:8px}.snug #setup .sfoot .btn{min-height:52px}
+
+.pen{width:15px;height:15px;flex:none;margin-left:-4px;fill:none;stroke:var(--mut);stroke-width:1.5;stroke-linejoin:round}.teeset .pl{flex:none;font-size:16px;font-weight:600}
+
+.fit .say .seg{width:100%;margin-top:10px;background:#ffffff1a}.fit .say .seg button{color:#dfe4e8}.fit .say .seg [aria-pressed=true]{color:#14294a}
+
+/* Scrolling: solid bars that run past the screen edges, one flat navy at the top, nothing floating over the page */
+#svh{position:fixed;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none}
+html nav{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}nav::after{content:"";position:absolute;inset:100% 0 auto;height:140px;background:#fff}
+.top::before{content:"";position:absolute;inset:auto 0 100%;height:140px;background:var(--navy)}html .top{background:var(--navy)}
+.ihead,main h1.mid,main .band.mid h1,.hello{background:var(--navy)}
+html .sfoot{position:static;background:none}
+.play1 .games button,.door .auth .btn.glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.texp small{display:block;color:var(--mut);font-size:14px;line-height:1.35;font-weight:400}.texp .item{min-height:64px}.texp .item>span{flex:1;min-width:0;line-height:1.3}.texp .item>span b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.postband .btn+.btn{margin-top:10px}a.btn.wide{display:flex;align-items:center;justify-content:center;text-decoration:none}
+html #setup .texp .item select,html .texp .item select{flex:none;width:auto;max-width:none;padding-left:4px;padding-right:28px!important;padding-inline:4px 28px!important;background-position:right 4px center!important;letter-spacing:-.01em}
+html .texp .item{padding-top:9px;padding-bottom:9px;gap:10px}.fit .say .seg{box-shadow:inset 0 0 0 1px #ffffff26!important;border-color:transparent}.fit .say .seg [aria-pressed=true]{box-shadow:none}
+html #setup .texp .item select,html #lobby .texp .item select{flex:0 1 auto;min-width:0;width:auto;padding-inline:4px 28px!important}html .texp .item>span{flex:1 0 96px}.texp small{white-space:nowrap}
+#lobby .texp .item{padding-top:11px;padding-bottom:11px}
