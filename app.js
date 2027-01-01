@@ -483,11 +483,28 @@ function penSheet() {
   ${h.pen && h.par > 3 && !oneBall(cur()) ? `<h3 class="mid gap2">Which shot?</h3>${seg('penat', [['tee', 'Tee shot'], ['app', 'Approach']], penAt(h), 'Which shot')}` : ''}
   <p class="foot2 mid">${full && h.score != null ? `That’s the most that fits a score of ${h.score}${h.putts != null ? ` with ${h.putts} putt${h.putts === 1 ? '' : 's'}` : ''}.` : 'Penalty strokes only. Your score should already include them.'}</p></div>`); dlg.classList.add('short');
 }
+// Tees can change at any time. In a live round everyone looks after their own
+function teeRows(r) {
+  const T = teesOf(courses().find(c => c.id === r.courseId)), P = r.team || [{ id: 'me' }]; if (T.length < 2) return '';
+  return `${r.team ? '<h3>Tees</h3>' : ''}<div class="group teeset ${r.team ? '' : 'gap'}">${P.map(p => { const on = teeOf(r, p.id), who = r.team ? `${av(r, p.id)}<span class="grow"><b>${esc(p.name)}</b></span>` : 'Tees'; return r.live && p.id !== 'me' ? `<div class="item">${who}<span class="val">${esc(on)}</span></div>` : `<label class="item">${who}<select data-rtee="${esc(p.id)}" aria-label="${r.team ? esc(p.name) + '’s tees' : 'Tees'}">${T.some(t => same(t.name, on)) ? '' : `<option selected>${esc(on)}</option>`}${teeOpts(T, on)}</select></label>`; }).join('')}</div>`;
+}
+function putTee(r, id, name) { // true when it changed something
+  const c = courses().find(c => c.id === r.courseId); if (!teesOf(c).some(t => same(t.name, name)) || same(teeOf(r, id), name)) return false;
+  const f = teeFit(c, r, name), p = r.team?.find(p => p.id === id); if (id === 'me') Object.assign(r, f); if (p && (id !== 'me' || p.tee)) Object.assign(p, f); return true;
+}
+function changeTee(id, name) {
+  const r = cur(); if (!r || !putTee(r, id, name)) return; if (r.live) r.teeSend = true; put('rounds', r); if (r.live) sendTee(r.id); document.activeElement?.blur(); render(); recard();
+}
+function recard() { const y = dlg.scrollTop; cardSheet(); dlg.scrollTop = y; } // the open scorecard, drawn again where it was
+function sendTee(id) { // kept and sent again later if there is no signal
+  const r = round(id), tee = r?.tee; if (!r?.teeSend) return;
+  Cloud.live.tee(r.live, tee).then(() => { const q = round(id); if (q?.teeSend && same(q.tee, tee)) { delete q.teeSend; put('rounds', q); } }).catch(() => {});
+}
 function cardSheet() {
   const r = cur(), t = G.totals(r), k = tally(r), plan = holePlan(r), pc = k.n ? pace(r, plan) : null, half = (x, y, name) => { const H = r.holes.slice(x, y); if (!H.length) return ''; const V = H.map((h, j) => cardCell(r, x + j)), n = V.filter(v => v.s != null); const W = V.some(v => v.who); return `<h3>${name}<span>${n.length ? G.sum(n.map(v => v.s)) : ''}</span></h3><div class="group sc9" style="--k:${H.length}"><div class="lb" aria-hidden="true"><small>Hole</small><small>Par</small><b>Score</b>${W ? '<span>Who</span>' : ''}</div>${H.map((h, j) => `<button data-act="hole" data-v="${x + j}" ${x + j === S.hole ? 'aria-current="true"' : ''} aria-label="Hole ${absHole(r, x + j) + 1}, par ${h.par}${V[j].s ? ', scored ' + V[j].s : ''}"><small>${absHole(r, x + j) + 1}</small><small>${h.par}</small><b>${V[j].s != null ? mark(V[j].s, h.par) : plan && r.game !== 'best' ? `<em>${plan[x + j].toFixed(1)}</em>` : '–'}</b>${W ? `<span>${V[j].who ? av(r, V[j].who, 'xs') : ''}</span>` : ''}</button>`).join('')}</div>`; };
-  open(`${bar3('<span></span>', 'Scorecard', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet"><p class="foot2 mid">${esc(r.course)}${r.tee && !mixed(r) ? `, ${teeWords(r)}` : ''}${r.game ? `. ${GAMES[r.game]}` : ''}${mixed(r) ? `<br>Tees: ${teeWords(r)}` : ''}</p>${k.n ? `<div class="group"><div class="tot4">${[[`${r.game === 'best' ? 'Your gross' : k.net == null ? 'Score' : 'Gross'} ${sgn(k.over)}`, k.gross], k.net != null && [`Net ${sgn(k.netOver)}`, k.net], pc && ['On pace for', pc]].filter(Boolean).map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>` : ''}${half(0, 9, r.nine === 'back' ? 'Back nine' : 'Front nine')}${half(9, 18, 'Back nine')}${plan && r.game !== 'best' && r.holes.some(h => h.score == null) ? `<p class="foot2 mid">Lighter numbers are your ${r.game ? 'average' : 'expected scores'}.</p>` : ''}
+  open(`${bar3('<span></span>', 'Scorecard', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet" id="card"><p class="foot2 mid">${esc(r.course)}${r.tee && !mixed(r) ? `, ${teeWords(r)}` : ''}${r.game ? `. ${GAMES[r.game]}` : ''}</p>${k.n ? `<div class="group"><div class="tot4">${[[`${r.game === 'best' ? 'Your gross' : k.net == null ? 'Score' : 'Gross'} ${sgn(k.over)}`, k.gross], k.net != null && [`Net ${sgn(k.netOver)}`, k.net], pc && ['On pace for', pc]].filter(Boolean).map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>` : ''}${half(0, 9, r.nine === 'back' ? 'Back nine' : 'Front nine')}${half(9, 18, 'Back nine')}${plan && r.game !== 'best' && r.holes.some(h => h.score == null) ? `<p class="foot2 mid">Lighter numbers are your ${r.game ? 'average' : 'expected scores'}.</p>` : ''}
   ${r.game ? teamTable(r) : ''}<div class="group gap"><div class="tot4">${[['Putts', t.putts], ['Greens', t.gir == null ? null : `${t.gir}/${t.girOf}`], oneBall(r) ? ['Birdies', G.played(r).filter(h => h.score < h.par).length] : ['Fairways', t.fw == null ? null : `${t.fw}/${t.fwOf}`]].map(([l, v]) => `<div><b>${v ?? '–'}</b><span>${l}</span></div>`).join('')}</div></div>
-  <div class="group gap"><button class="item add" data-act="finish">${r.status === 'done' ? 'Save and close' : 'Finish round'}</button>${r.status === 'live' ? '<button class="item del" data-act="discard">Discard round</button>' : ''}</div></div>`);
+  ${teeRows(r)}<div class="group gap"><button class="item add" data-act="finish">${r.status === 'done' ? 'Save and close' : 'Finish round'}</button>${r.status === 'live' ? '<button class="item del" data-act="discard">Discard round</button>' : ''}</div></div>`);
 }
 const setHole = f => { const r = cur(), h = r.holes[S.hole], was = r.live && JSON.stringify(h); f(h, r); if (h.putts != null && h.score != null && h.putts >= h.score) h.putts = null;
   if (G.known(h)) { h.pen = Math.min(h.pen || 0, Math.max(0, h.score - h.putts - 1)); if (G.isGir(h)) h.app = null; else if (h.app === 'hit') h.app = null; } if (h.pens) { let x = G.sum(Object.values(h.pens)) - (h.pen || 0); for (const k of Object.keys(h.pens).reverse()) { const y = Math.min(x, h.pens[k]); if (y > 0) { h.pens[k] -= y; x -= y; } } } if (h.putts === 0) h.dist = null; if (h.by && h.score != null) h.by = h.by.slice(0, G.strokeKinds(h).length); if (r.game === 'alt') h.by = h.score == null ? null : altBy(r, S.hole); if (r.status === 'live') r.last = Date.now(); if (was) sendHole(r, S.hole, JSON.parse(was)); put('rounds', r); render(); };
@@ -744,7 +761,9 @@ function mergeLive(d) { // other phones' scores into this one, leaving alone any
     if (r.game === 'best') { if (q.ball !== Cloud.uid && ids.has(q.ball)) h.o = { ...h.o, [q.ball]: int(q.data.score, 1, 20) }; continue; }
     const mineToo = Cloud.live.waiting(r.live, q.hole), o = cleanShared(q.data, ids); for (const k of Object.keys(o)) if (!(k in mineToo)) h[k] = o[k]; if (r.game === 'alt') h.by = h.score == null ? null : altBy(r, i);
   }
-  if (JSON.stringify(r) !== was) { put('rounds', r); refresh(); }
+  for (const q of d.players) { const me = q.user_id === Cloud.uid, id = me ? 'me' : q.user_id; if (!(me ? !r.teeSend : ids.has(id))) continue; putTee(r, id, q.tee || d.setup.course?.tee); }
+  if (r.teeSend) sendTee(r.id);
+  if (JSON.stringify(r) !== was) { put('rounds', r); refresh(); if (dlg.open && $('#card') && cur()?.id === r.id && document.activeElement?.tagName !== 'SELECT') recard(); }
 }
 if (Cloud?.uid) {
   S.lobby = Cloud.load('golf.lobby.' + Cloud.uid, null);
@@ -1035,7 +1054,7 @@ document.addEventListener('input', e => { const el = e.target, d = el.dataset;
   else if (el.id === 'q') { S.q = el.value; $('#rlist').innerHTML = roundRows(hist(), S.q.toLowerCase()); }
   else if (el.id === 'notes') { clearTimeout(nt); nt = setTimeout(() => saveNote(el), 500); } });
 document.addEventListener('change', e => { const el = e.target, v = el.value; if (el.dataset.photo) return void addPhotos(el);
-  if (el.id === 'sname') { setProfile({ name: v.trim() }); render(); } if (el.id === 'stee') { S.setup.tee = v; render(); } if (el.dataset.ptee) S.setup.tees = { ...S.setup.tees, [el.dataset.ptee]: v }; if (el.id === 'ltee') lobbyTee(v); if (el.id === 'sdrives') S.setup.drives = +v; if (el.id === 'scourse') { if (v === '+') { el.value = S.setup.cid; finder(); } else { S.setup.cid = v; S.setup.tee = ''; S.setup.tees = {}; render(); } }
+  if (el.id === 'sname') { setProfile({ name: v.trim() }); render(); } if (el.id === 'stee') { S.setup.tee = v; render(); } if (el.dataset.ptee) S.setup.tees = { ...S.setup.tees, [el.dataset.ptee]: v }; if (el.id === 'ltee') lobbyTee(v); if (el.dataset.rtee) changeTee(el.dataset.rtee, v); if (el.id === 'sdrives') S.setup.drives = +v; if (el.id === 'scourse') { if (v === '+') { el.value = S.setup.cid; finder(); } else { S.setup.cid = v; S.setup.tee = ''; S.setup.tees = {}; render(); } }
   if (el.id === 'shcp') saveHcp(el);
   if (el.id === 'pdist') { el.blur(); setHole(h => h.dist = v || null); }
   if (el.id === 'notes') { clearTimeout(nt); saveNote(el); } else if (el.id === 'fccourse') { if (v === '+') { el.value = fcCourse().id || ''; finder(); } else { S.fc.cid = v; S.fc.mine = null; render(); } } else if (el.id === 'insr') { S.insR = v; render(); } else if (el.id === 'frange') { S.range = v; render(); } else if (el.id === 'fcourse') { S.fCourse = v; render(); } else if (el.id === 'fwx') { S.fWx = v; render(); } else if (el.id === 'goal') { setProfile({ goal: +v }); render(); } });
