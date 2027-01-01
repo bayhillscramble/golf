@@ -89,6 +89,10 @@ const Cloud = window.claude ? null : (() => {
     clear: async () => { const { data, error } = await sb.from('photos').select('id').eq('user_id', uid); if (error) fail(error); if (data.length) { const a = await shots.remove(data.map(p => file(uid, p.id))); if (a.error) fail(a.error); } save('golf.photos.' + uid, null); indexedDB.deleteDatabase('golf-photos'); }
   };
 
+  // ---- When the app was last opened: one time per person, which only the owner can read
+  let seenAt = 0; const seen = () => { if (document.visibilityState !== 'visible' || Date.now() - seenAt < 3e5) return; seenAt = Date.now(); rpc('seen_now').catch(() => { seenAt = 0; }); };
+  seen(); document.addEventListener('visibilitychange', seen);
+
   // ---- Clubhouse: rounds people chose to post
   C.club = { feed: (before = null, lim = 30) => rpc('club_feed', { before, lim }), mine: () => rpc('club_mine'), post: p => rpc('club_post', p), unpost: round => rpc('club_unpost', { round }), cheer: (post, yes) => rpc('club_cheer', { post, yes }), report: post => rpc('club_report', { post }) };
 

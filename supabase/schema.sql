@@ -257,3 +257,18 @@ begin
 end $$;
 revoke all on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric, jsonb), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) from public, anon;
 grant execute on function public.club_feed(timestamptz, int), public.club_mine(), public.club_post(text, text, text, int, int, int, text, date, int[], text, numeric, jsonb), public.club_unpost(text), public.club_cheer(uuid, boolean), public.club_report(uuid) to authenticated;
+
+-- When each person last opened the app, and on how many days. Only the owner can read it, in the dashboard: the app can write it and nobody can read it back.
+create table public.seen (
+  user_id uuid primary key references auth.users on delete cascade,
+  last_at timestamptz not null default now(),
+  days int not null default 1
+);
+alter table public.seen enable row level security;
+revoke all on public.seen from anon, authenticated;
+create function public.seen_now() returns void language sql security definer set search_path = '' as $$
+  insert into public.seen as s (user_id) select auth.uid() where auth.uid() is not null
+  on conflict (user_id) do update set last_at = now(), days = s.days + case when (s.last_at at time zone 'America/New_York')::date < (now() at time zone 'America/New_York')::date then 1 else 0 end
+$$;
+revoke all on function public.seen_now() from public, anon;
+grant execute on function public.seen_now() to authenticated;
