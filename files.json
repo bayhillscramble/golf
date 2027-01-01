@@ -1,7 +1,7 @@
 {
- "made": 1798831425790,
+ "made": 1798841957337,
  "files": {
-  "css/app.css": "744a098b58df6c175916f6fe5d9c3926c0a5bd5dcc03084410db23478ab265ae",
+  "css/app.css": "169d7c0150e9f0b25b4c828cdbfafba521dbeb1a4398c2543994e71f75859f39",
   "fonts/libre-franklin.woff2": "e9605961d5853f616baf077ae59690e86b9fa6a9c3734f17d6c7f5e3d5e69fe8",
   "img/animals.webp": "3b19fea87538cbfc356e0ab44519399393fe37b41ffbc5740bf042b89a346939",
   "img/bay.jpg": "f2d2aa9c55493119b0a845ec6c63a9586236130b9db12b2ac6ce9c76ce45af22",
@@ -19,7 +19,7 @@
   "js/cloud/live.js": "afd8680bb1ad5f5de302de521d4427a177991299c0a30183fda7182e8091aa4c",
   "js/cloud/open-meteo.js": "49e14a1980ea50c12b62402558378fc17d4c28d50ee34518c88909db44164e93",
   "js/cloud/photos.js": "d81878f477c6f216b800abf0e93a04ea8c7ff9ca7fbc66d3e6ba2b88108e0ea2",
-  "js/clubhouse.js": "744c7d33643d06ab9f155486a059fb319ebb402c0cd0621e774d4fdb5656948f",
+  "js/clubhouse.js": "cee3cf2cc8b60ee1783b3295c00115bca68b44c62ac4fe207908432dccbf862c",
   "js/data/maps.js": "9cd0640077454a5b53b8083d64025adbedead6b0b4c520acbb6b546273791d9f",
   "js/data/starters.js": "ea9f204372d879098f40f5d1404954348ecb28f31d99493a0de964e76141b6bb",
   "js/dom.js": "f763df45099eadff792003fc2058c4f7432bfa658ba1a6127c93601dd2507677",

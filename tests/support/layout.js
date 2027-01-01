@@ -1,4 +1,4 @@
-// Runs in the page: text outside its box, cut short or on top of other text, overlaps, and pages that scroll for no reason.
+// Runs in the page: text that can't be seen, outside its box, cut short or on top of other text, overlaps, and pages that scroll for no reason.
 module.exports = () => {
   const bad = [],
     dlg = document.querySelector('dialog[open]'),
@@ -15,7 +15,30 @@ module.exports = () => {
         /hidden|clip/.test(c.overflowX + c.overflowY)
       );
     },
-    L = [];
+    L = [],
+    rgba = (s) => s.match(/[\d.]+/g).map((v, i) => (s.startsWith('color(') && i < 3 ? v * 255 : +v)),
+    light = (s) => {
+      const [r, g, b] = rgba(s).map((v) => (v /= 255) && (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return r * 0.2126 + g * 0.7152 + b * 0.0722;
+    },
+    // how well text stands out from the plain colour behind it; over a picture or a see-through colour it isn't known
+    contrast = (p) => {
+      for (let e = p; e; e = e.parentElement) {
+        const c = getComputedStyle(e);
+        const a = rgba(c.backgroundColor)[3] ?? 1;
+        if (
+          c.backgroundImage !== 'none' ||
+          (a > 0 && a < 1) ||
+          e.matches('#nav,.top,.gloss') ||
+          e.querySelector(':scope > img')
+        )
+          return null;
+        if (a === 0) continue;
+        const [x, y] = [light(getComputedStyle(p).color), light(c.backgroundColor)].sort((m, n) => n - m);
+        return (x + 0.05) / (y + 0.05);
+      }
+      return null;
+    };
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) {
     const t = w.currentNode,
@@ -40,6 +63,9 @@ module.exports = () => {
       };
     let box = p;
     while (box && box !== document.body && !paint(box)) box = box.parentElement;
+    const seen = contrast(p);
+    if (seen != null && seen < 2 && !p.closest(':disabled,svg'))
+      bad.push(`"${name(t.textContent)}" hard to see, ${seen.toFixed(1)} to 1`);
     L.push({ t, p, ink, n: name(t.textContent), fix: p.closest('nav,.top,.bar3') });
     if (box && box !== document.body && !p.closest('.scroll')) {
       const q = box.getBoundingClientRect(),

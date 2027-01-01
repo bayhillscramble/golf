@@ -5,7 +5,6 @@ import { STARTERS } from './data/starters.js';
 import { $, dialog } from './dom.js';
 import { esc, mark } from './draw.js';
 import { formatDay, signed, timeAgo, weatherText } from './format.js';
-import { SCORE_COLORS } from './insights.js';
 import { CHEVRON, factGrid } from './markup.js';
 import { myPicture, nameNumber, pictureBadge, validPicture } from './pictures.js';
 import { view } from './screen.js';
@@ -117,12 +116,19 @@ export const faceOf = (p) =>
     TEAMC[nameNumber(p.name || 'Golfer') % 5],
   );
 
+/** The score on every hole, nine to a row, coloured by how it compares with par. */
+function holeScores({ marks, more }) {
+  const pars = more?.pars;
+  if (!marks || !Array.isArray(pars) || pars.length !== marks.length) return '';
+  const look = (m) => (m < 0 ? 'under' : m === 0 ? '' : m === 1 ? 'bogey' : 'worse');
+  return `<span class="hs" aria-hidden="true">${marks.map((m, i) => `<i class="${look(m)}">${+pars[i] + m}</i>`).join('')}</span>`;
+}
+
 export function postCard(p) {
   // the whole card opens the round
-  const M = p.marks;
   return `<article class="post"><button class="pb" data-act="seepost" data-v="${esc(p.id)}" data-k="post${esc(p.id)}"><span class="ph">${faceOf(p)}<span><b>${postBy(p)}</b><small>${p.eg ? 'Example' : timeAgo(p.created_at)}</small></span><span class="ps"><b>${p.score}</b><small>${p.over ? signed(p.over) : 'Even'}</small></span></span>
   <span class="pt">${tagOf(p)}<span>${p.game ? GAMES[p.game] + ', ' : ''}${esc(p.course)}${p.holes === 9 ? ', 9 holes' : ''}</span></span>
-  ${M ? `<span class="pm18" aria-hidden="true">${M.map((m) => `<i style="background:${m < 0 ? SCORE_COLORS[0] : m === 0 ? '#ccd5df' : m === 1 ? SCORE_COLORS[2] : SCORE_COLORS[3]}"></i>`).join('')}</span>` : ''}</button>${p.eg || (p.mine && !p.cheers) ? '' : `<footer>${p.mine ? `<span class="cheer">${THUMB}<b>${p.cheers}</b></span>` : cheerBtn(p)}</footer>`}</article>`;
+  ${holeScores(p)}</button>${p.eg || (p.mine && !p.cheers) ? '' : `<footer>${p.mine ? `<span class="cheer">${THUMB}<b>${p.cheers}</b></span>` : cheerBtn(p)}</footer>`}</article>`;
 }
 
 export function postFull(p) {

@@ -88,7 +88,8 @@ for (const metric of ['hcp', 'putts', 'gir', 'fir']) {
   screens.push([`trend-${metric}`, 'insights', { do: [(page) => page.selectOption('#metric', metric)] }]);
 }
 
-const list = screens.filter(([name]) => !only || new RegExp(only).test(name));
+const wanted = ([name]) => !only || new RegExp(only).test(name);
+const list = screens.filter(wanted);
 
 suite(`${list.length} screens, ${size}`, async ({ open, ok, out }) => {
   let next = 0;
@@ -109,5 +110,18 @@ suite(`${list.length} screens, ${size}`, async ({ open, ok, out }) => {
       }
     }
   };
-  await Promise.all(Array.from({ length: PAGES_AT_ONCE }, worker));
+  const signedOut = async () => {
+    const doors = [['sign-front'], ['sign-up', 'text=Create account'], ['sign-in', 'text=Log in']].filter(wanted);
+    if (!doors.length) return;
+    const page = await open({ ...SIZES[size], signedIn: false });
+    for (const [name, press] of doors) {
+      await page.restart(null, '');
+      await page.waitForSelector('.doors');
+      if (press) await page.click(press);
+      await page.waitForTimeout(400);
+      for (const problem of await page.evaluate(layout)) ok(false, `${name}: ${problem}`);
+      await page.screenshot({ path: `${out}/${size}-${name}.png` });
+    }
+  };
+  await Promise.all([signedOut(), ...Array.from({ length: PAGES_AT_ONCE }, worker)]);
 });
