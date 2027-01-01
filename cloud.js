@@ -2,7 +2,7 @@
 // Inside Claude the page already has its own storage, so there this file does nothing.
 // The key below is the public one. What each person can reach is decided by the database's rules.
 const Cloud = window.claude ? null : (() => {
-  const REF = 'vzaesavrikstsxwtarcf', KEY = 'sb_publishable_Wj3izglV-v8JPGrhTddbLQ_48bpo0ad', sb = supabase.createClient(`https://${REF}.supabase.co`, KEY);
+  const REF = 'vzaesavrikstsxwtarcf', KEY = 'sb_publishable_Wj3izglV-v8JPGrhTddbLQ_48bpo0ad', sb = supabase.createClient(`https://${REF}.supabase.co`, KEY, { auth: { detectSessionInUrl: false } });
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const user = load(`sb-${REF}-auth-token`, null)?.user || null, uid = user?.id || null; // read directly, so the app opens without a signal
   const fail = e => { throw { code: e.message && /^[a-z_]+$/.test(e.message) ? e.message : e.code || 'offline', status: e.status }; };
@@ -16,13 +16,31 @@ const Cloud = window.claude ? null : (() => {
     if (error) return WHY[error.code] || (error.status >= 400 ? 'That didn’t work. Try again.' : 'Can’t connect. Check your signal and try again.');
     if (!data.session) return 'Check your email to confirm your account, then sign in.';
   };
+  const forget = () => ['golf.cache.', 'golf.lobby.'].forEach(k => save(k + uid, null));
+  // Forgotten password: the emailed link comes back here with a short-lived pass, used only once a new password is chosen
+  const HELD = 'golf.reset', held = () => { try { return JSON.parse(sessionStorage.getItem(HELD)); } catch { return null; } }, hold = v => { try { v ? sessionStorage.setItem(HELD, JSON.stringify(v)) : sessionStorage.removeItem(HELD); } catch {} C.reset = v; };
+  C.reset = held(); C.arrive = () => {
+    const q = new URLSearchParams(location.hash.slice(1)), got = q.get('type') === 'recovery' && q.get('access_token') && q.get('refresh_token'), bad = q.get('error_code') || q.get('error'); if (!got && !bad) return false;
+    history.replaceState(null, '', location.pathname + '#home'); if (bad) { hold(null); C.stale = true; return true; }
+    let email = ''; try { email = JSON.parse(atob(q.get('access_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch {} C.stale = false; hold({ a: q.get('access_token'), r: q.get('refresh_token'), email }); return true;
+  }; C.arrive();
+  C.forgot = async email => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }).catch(error => ({ error })); if (!error) return;
+    return { email_address_not_authorized: 'Reset emails aren’t switched on yet. Try again soon.', validation_failed: 'Check the email address.', email_address_invalid: 'Check the email address.' }[error.code] || (error.status === 429 ? 'You just asked for one. Wait a minute, then try again.' : error.status >= 400 ? 'We couldn’t send that email. Try again soon.' : 'Can’t connect. Check your signal and try again.'); };
+  C.choose = async password => { // returns a message, or nothing when it worked
+    const old = () => { hold(null); C.stale = true; return 'stale'; }, off = 'Can’t connect. Check your signal and try again.'; if (!C.reset) return old();
+    const mine = supabase.createClient(`https://${REF}.supabase.co`, KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: HELD } });
+    const s = await mine.auth.setSession({ access_token: C.reset.a, refresh_token: C.reset.r }).catch(error => ({ error })); if (s.error) return s.error.status >= 400 ? old() : off;
+    const { error } = await mine.auth.updateUser({ password }).catch(error => ({ error }));
+    if (error) return error.code === 'same_password' ? 'That’s already your password. Choose a different one.' : WHY[error.code] || ([401, 403].includes(error.status) ? old() : error.status >= 400 ? 'That didn’t work. Try again.' : off);
+    const email = C.reset.email || s.data.user.email; hold(null); forget(); return (await C.enter(false, email, password)) ? 'signin' : undefined;
+  };
+  C.drop = () => { hold(null); C.stale = false; };
   C.texts = load('golf.texts', false); // whether text sign-in is switched on in Supabase; until then the app asks for an email and password
   C.ways = async () => { const r = await fetch(`https://${REF}.supabase.co/auth/v1/settings`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : null).catch(() => null); if (r) save('golf.texts', C.texts = !!r.external?.phone); };
   const TEXT = { otp_expired: 'That code isn’t right, or it’s too old. Check it or send a new one.', over_sms_send_rate_limit: 'Wait a minute before asking for another code.', over_request_rate_limit: 'Too many tries. Wait a few minutes.', sms_send_failed: 'We couldn’t text that number. Check it and try again.', validation_failed: 'Check the phone number.', phone_provider_disabled: 'Text sign-in isn’t on yet. Try again soon.' };
   const said = e => TEXT[e.code] || (e.status === 429 ? TEXT.over_sms_send_rate_limit : e.status >= 400 && e.status < 500 ? 'That didn’t work. Check it and try again.' : 'Can’t connect. Check your signal and try again.');
   C.text = async phone => { const { error } = await sb.auth.signInWithOtp({ phone }).catch(error => ({ error })); if (error) return said(error); };
   C.code = async (phone, token) => { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }).catch(error => ({ error })); if (error) return said(error); };
-  const forget = () => ['golf.cache.', 'golf.lobby.'].forEach(k => save(k + uid, null));
   C.leave = async () => { forget(); await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
   C.remove = async () => { await C.photos.clear(); await rpc('delete_me'); save('golf.pending.' + uid, null); save('golf.live.' + uid, null); await C.leave(); };
   if (!uid) return C;
