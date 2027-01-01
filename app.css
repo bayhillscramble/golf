@@ -452,3 +452,12 @@ main .band p.small.mut{text-align:center;margin-inline:auto;text-wrap:balance}.b
 .figs b{letter-spacing:-.025em}main h1.mid+.btn.wide{margin-top:-8px}#notes{margin-top:8px}
 .bar .m{min-height:16px}.foot2{text-wrap:pretty}main .band .key{margin-top:14px}main .band .figs+div>h3:first-child,main .band p+div>h3:first-child{margin-top:8px}main .band p+h3,main .band .figs+h3{margin-top:30px}
 @media(max-width:389px){main .band.mid h1{font-size:30px}#sdrives{padding-right:22px}}
+/* One scale for numbers: 72 for the score of a round, 42 to enter one, 32 for a stat, 28 in a list, 19 beside a name */
+.num{font-size:72px;line-height:1;font-weight:650;letter-spacing:-.035em;margin:14px 0 6px}.fit .num{font-size:104px;line-height:1}
+.hole .step .sv{font-size:42px;font-weight:650;letter-spacing:-.03em}.figs b{font-size:32px;font-weight:650;line-height:1.2}.fact{font-size:24px!important;line-height:1.25!important}
+.tile b{font-size:28px;font-weight:650;line-height:34px;min-height:34px;letter-spacing:-.025em}.row{grid-template-columns:42px minmax(0,1fr) auto;gap:4px 14px}.row .sc{font-size:28px;font-weight:650;letter-spacing:-.025em}
+.prow .vs,.val.big,#setup .val.xs{font-size:19px;font-weight:650}.facts b,.tot4 b,.mixrow b{font-size:22px;font-weight:650}.code b{font-size:42px}.zone text.big{font-size:20px}.mz .big{font-size:20px}.wexp b{font-size:56px}.cnt{font-size:20px}
+main h1.mid,main .band.mid h1{font-size:29px}.band h2{font-size:24px}.band h3{font-size:18px}.hello h1{font-size:29px}.dash .play1 h2{font-size:26px;margin-bottom:14px}.dash h2{font-size:20px}.resume b{font-size:25px}
+.playing .hole .ptop .hname h1{font-size:30px}.phead b{font-size:19px}
+@media(max-width:389px){.row{grid-template-columns:38px minmax(0,1fr) auto;gap:4px 10px}.row .sc{font-size:25px}main .band.mid h1{font-size:27px}}
+.fit .num{font-size:92px}.band .pads h3{font-size:15px}.band.mid p{text-wrap:balance}
