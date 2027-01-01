@@ -5,7 +5,17 @@ import { esc, mark } from './draw.js';
 import { oneDecimal, signed } from './format.js';
 import { holePlan, pace, strokeIndexes } from './hole-plan.js';
 import { segmented } from './markup.js';
-import { bestHead, duelGrid, duelTable, handicapBase, matchHead, matchOf, netOf, playingHandicap } from './match.js';
+import {
+  bestHead,
+  duelGrid,
+  duelTable,
+  handicapBase,
+  matchHead,
+  matchOf,
+  netOf,
+  playingHandicap,
+  versusTeam,
+} from './match.js';
 import { avatar } from './pictures.js';
 import { render } from './screen.js';
 import { PENCIL } from './setup.js';
@@ -125,31 +135,19 @@ export function tally(r) {
   return { n: L.length, gross, over: gross - par, net, netOver: net == null ? null : net - par };
 }
 
-export function scoreHead(r, p) {
-  // the running score at the top of every hole
-  const best = r.game === 'best';
+// The running score at the top of every hole: gross and net, always both and always in the same place, after the match if there is one
+export function scoreHead(r) {
   const k = tally(r);
-  const dm = duel(r) ? matchOf(r) : null;
-  const o = best ? bestHead(r) : dm?.thru ? matchHead(dm) : null;
+  const against = duel(r) || r.game === 'best';
+  const m = duel(r) && matchOf(r);
+  const o = r.game === 'best' ? bestHead(r) : m?.thru ? matchHead(m) : null;
+  const score = (v, over, name) => (k.n && v != null ? [v, `${name} ${signed(over)}`] : ['–', name]);
   const F = [
-    ...(o?.[2] ? [[o[0], o[1]]] : []),
-    ...(k.n
-      ? [
-          [k.gross, `${k.net == null && !o?.[2] ? 'Score' : 'Gross'} ${signed(k.over)}`],
-          ...(k.net == null ? [] : [[k.net, `Net ${signed(k.netOver)}`]]),
-        ]
-      : []),
+    ...(against ? [o?.[2] ? o : ['–', duel(r) || versusTeam(r) ? 'Match' : 'Team']] : []),
+    score(k.gross, k.over, 'Gross'),
+    score(k.net, k.netOver, 'Net'),
   ];
-  if (r.game === 'stroke') {
-    const L = ranked(r);
-    const at = L.find((x) => x.p.id === 'me');
-    if (k.n && L.filter((x) => x.k.n).length > 1) F.unshift([at.place, netLead(r) ? 'Net place' : 'Place']);
-  }
-  if (!F.length)
-    return o
-      ? `<div><b>${o[0]}</b><span>${o[1]}</span></div>`
-      : `<div><b>${p || 'First tee'}</b><span>${p ? (oneBall(r) ? 'Your average' : 'Expected score') : ''}</span></div>`;
-  return `<div class="figs">${F.map((f) => `<p><b>${f[0]}</b><span>${f[1]}</span></p>`).join('')}</div>`;
+  return `<div class="figs">${F.map(([v, l]) => `<p><b>${v}</b><span>${l}</span></p>`).join('')}</div>`;
 }
 
 // Stroke play with others: everyone's own ball, side by side

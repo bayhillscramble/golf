@@ -311,6 +311,9 @@ export function typical(h) {
 // Average putts from first-putt distance for a mid-handicapper (approximate)
 export const DIST = { a: ['Inside 6 ft', 1.3], b: ['6–15 ft', 1.8], c: ['15–30 ft', 2.05], d: ['Over 30 ft', 2.35] };
 
+// Near the green in sand: up and down in two, or not
+export const SAND = ['saved', 'missed'];
+
 // ---- Totals over a set of rounds
 export function stats(rounds) {
   const T = rounds.map(totals);
@@ -356,6 +359,9 @@ export function stats(rounds) {
     ),
     ud: rate(miss.filter((h) => h.score <= h.par).length, miss.length),
     udOf: miss.length,
+    birdies: H.length ? (H.filter((h) => h.score < h.par).length / H.length) * 18 : null,
+    sandOf: H.filter((h) => h.sand).length,
+    sandSaves: H.filter((h) => h.sand === 'saved').length,
     pen: H.length ? (sum(H.map((h) => h.pen || 0)) / H.length) * 18 : null,
     tee: dir(F, 'tee'),
     teeN: F.length,

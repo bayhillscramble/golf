@@ -37,18 +37,28 @@ suite('solo golfer', async ({ open, ok, equal, out }) => {
     await setStep(page, 'putts', 2);
     if (par > 3) await page.click('[data-k=teeright]');
     await page.click('[data-k=appshort]');
+    if (hole === 0) {
+      await page.click('[data-k=teelong]');
+      await page.selectOption('#psand', 'missed');
+      equal(await page.locator('#psand option:disabled').count(), 1, 'two putts is not up and down');
+      equal(await page.locator('.phead .figs p').allTextContents(), '5Gross +1,–Net', 'gross and net');
+    }
     if (hole === 1) {
+      await setStep(page, 'putts', 1);
+      await page.selectOption('#psand', 'saved');
+      await setStep(page, 'putts', 2);
+      equal(await page.inputValue('#psand'), 'missed', 'a second putt means it was not saved');
       await page.waitForTimeout(900);
       await page.click('[data-act=pens]');
       await page.click('text=Water');
       equal(await page.locator('dialog .pm:disabled').count(), 5, 'only as many penalties as fit the score');
       await page.click('dialog >> text=Done');
-      equal(await text('[data-act=pens] span'), 'Water', 'penalty shown on the hole');
+      equal(await text('[data-act=pens] b'), 'Water', 'penalty shown on the hole');
       await page.click('[data-act=pens]');
       await page.click('[aria-label="Remove one Water"]');
       await page.click('text=Out of bounds');
       await page.click('dialog >> text=Done');
-      equal(await text('[data-act=pens] span'), 'OB', 'penalty changed');
+      equal(await text('[data-act=pens] b'), 'OB', 'penalty changed');
       await page.click('text=Scorecard');
       await page.click('dialog >> text=Finish round');
       await page.click('dialog >> text=Cancel');

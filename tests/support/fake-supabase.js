@@ -71,6 +71,7 @@
 
   const mine = (post) => post.by === ME;
   const club = {
+    golfers: () => read('golfers', '[]'),
     club_feed: ({ before, lim }) =>
       read('posts', '[]')
         .filter((p) => !p.hidden && (!before || p.created_at < before))

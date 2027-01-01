@@ -177,14 +177,17 @@ export function shotPad(kind, sel, K, o, pens, fly) {
   const H = 220 * K;
   const tee = kind === 'tee';
   const v = tee ? viewTee(o, H) : viewGreen(o, H);
-  const mid = tee ? v.f(along(o.p, 0.56)) : [100, H / 2];
-  const cx = Math.max(89, Math.min(105, mid[0]));
-  const cy = tee ? H * 0.46 : H / 2 + 28;
+  const flag = tee ? v.f(o.p.at(-1)) : [100, H / 2];
+  const column = (x) => Math.max(89, Math.min(105, x)); // clear of Left and Right, following the fairway's bend
+  const over = flag[1] > 62; // room above the flag
+  const farAt = [column(v.f(along(o.p, 0.88))[0]), over ? 20 : flag[1] + 30];
+  const fairway = [column(v.f(along(o.p, 0.56))[0]), Math.max(H * 0.46, over ? 0 : farAt[1] + 30)];
   const Z = tee
     ? [
-        ['left', 'Left', 29, H * 0.46, 44, 'M0 0H64V168H0Z'],
-        ['right', 'Right', 169, H * 0.46, 50, 'M136 0H200V168H136Z'],
-        ['hit', 'Fairway', cx, cy, 70, 'M64 0H136V168H64Z'],
+        ['long', 'Long', ...farAt, 48, 'M0 0H200V70H0Z'],
+        ['left', 'Left', 29, fairway[1], 44, 'M0 70H64V168H0Z'],
+        ['right', 'Right', 169, fairway[1], 50, 'M136 70H200V168H136Z'],
+        ['hit', 'Fairway', ...fairway, 70, 'M64 70H136V168H64Z'],
         ['short', 'Short', 100, H - 30, 52, 'M0 168H200V220H0Z'],
       ]
     : [
@@ -192,17 +195,18 @@ export function shotPad(kind, sel, K, o, pens, fly) {
         ['left', 'Left', 29, H / 2, 44, 'M0 0L55 60V160L0 220Z'],
         ['right', 'Right', 169, H / 2, 50, 'M200 0L145 60V160L200 220Z'],
         ['short', 'Short', 100, H - 21, 52, 'M0 220L55 160H145L200 220Z'],
-        ['hit', 'On green', 100, cy, 76, 'M55 60H145V160H55Z'],
+        ['hit', 'On green', 100, H / 2 + 28, 76, 'M55 60H145V160H55Z'],
       ];
-  const A = {
-    left: [48, H * 0.3],
-    right: [152, H * 0.3],
-    hit: tee ? [cx, H * 0.3] : [112, H / 2 - 8],
-    short: [100, tee ? H * 0.68 : H - 52],
-    long: [100, 50],
-  };
+  const A = tee
+    ? {
+        left: [40, fairway[1] + 24],
+        right: [160, fairway[1] + 24],
+        hit: [fairway[0], fairway[1] + 23],
+        short: [100, H - 54],
+        long: [farAt[0] + 34, farAt[1]],
+      }
+    : { left: [48, H * 0.3], right: [152, H * 0.3], hit: [112, H / 2 - 8], short: [100, H - 52], long: [100, 50] };
   const ball = A[sel];
-  const flag = tee ? v.f(o.p.at(-1)) : [100, H / 2];
   const side = sel === 'left' ? -1 : sel === 'right' ? 1 : 0;
   const want = side || !ball ? [100, H * 0.34] : ball;
   const blocks = [
@@ -227,9 +231,10 @@ export function missPad(kind, pct) {
     .sort((a, b) => b[1] - a[1])[0];
   const Z = tee
     ? [
-        ['left', 'Left', 36, 62],
-        ['hit', 'Fairway', 100, 62],
-        ['right', 'Right', 164, 62],
+        ['long', 'Long', 100, 25],
+        ['left', 'Left', 36, H / 2],
+        ['hit', 'Fairway', 100, H / 2],
+        ['right', 'Right', 164, H / 2],
         ['short', 'Short', 100, H - 27],
       ]
     : [

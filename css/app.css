@@ -290,17 +290,36 @@ main:focus {
   backdrop-filter: none;
   background: var(--navy);
 }
-.brand {
+#title {
+  min-width: 0;
+  text-align: center;
+}
+#title h1 {
+  color: #fff;
+  font-size: 21px;
+  line-height: 1.2;
+}
+#title p {
+  margin-top: 2px;
+  font-size: 15px;
+  color: #ffffffb8;
+}
+/* The front page greets you instead of naming itself */
+.front:not(.new) .top {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding-bottom: 12px;
+}
+.front:not(.new) #title {
   display: flex;
   align-items: center;
-  font: 700 22px/1 var(--c);
-  text-decoration: none;
-  min-height: 44px;
-  white-space: nowrap;
-  margin: 0;
-  font-size: 20px;
-  letter-spacing: -0.015em;
-  gap: 0;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 0 4px;
+  text-align: left;
+}
+.front:not(.new) #title h1 {
+  font-size: 23px;
 }
 #sync {
   font-size: 13px;
@@ -474,10 +493,6 @@ main .band p.small.mut {
 }
 .band.mid p {
   text-wrap: balance;
-}
-.brand span {
-  font-size: 18px;
-  font-weight: 650;
 }
 nav::after {
   content: '';
@@ -1278,7 +1293,7 @@ html:has(body:not(.door)) #nav {
   display: grid;
   position: relative;
   z-index: 2;
-  padding: 12px 16px 28px;
+  padding: 0 16px 28px;
   gap: 16px;
 }
 .resume {
@@ -1357,10 +1372,6 @@ html:has(body:not(.door)) #nav {
   align-items: center;
   grid-template-columns: 1fr auto;
   margin: 4px 0 13px;
-}
-.hello p {
-  margin-top: 3px;
-  color: #ffffffb8;
 }
 .dash h2 {
   text-align: left;
@@ -1478,29 +1489,6 @@ html:has(body:not(.door)) #nav {
   font-size: 13px;
   letter-spacing: -0.01em;
 }
-.hello {
-  color-scheme: dark;
-  --ink: #f0f2f3;
-  --mut: #a2a9ae;
-  --go: #fff;
-  --ongo: #14294a;
-  --flag: #e9594a;
-  --good: #1fa598;
-  --bad: #e4643f;
-  color: #fff;
-  padding: 12px 20px 18px;
-  background: var(--navy);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.hello + .dash {
-  padding-top: 0;
-  background: none;
-  border-radius: 0;
-  margin-top: 0;
-}
 .play1 .joinc {
   width: 100%;
   display: flex;
@@ -1544,9 +1532,6 @@ html:has(body:not(.door)) #nav {
 }
 .play1 > h2 {
   font-size: 21px;
-}
-.snug .hello {
-  padding-top: 4px;
 }
 .snug .dash {
   gap: 9px;
@@ -1637,8 +1622,8 @@ html:has(body:not(.door)) #nav {
 .tile + .tile {
   border-left: 1px solid var(--line);
 }
-.hello + .dash .play1.gloss,
-.hello + .dash .resume.gloss {
+.dash .play1.gloss,
+.dash .resume.gloss {
   box-shadow: none;
 }
 .play1 .games button:nth-child(n + 3) {
@@ -1870,6 +1855,9 @@ html:has(body:not(.door)) #nav {
   color: var(--mut);
   font-size: 15px;
 }
+#clubv {
+  padding-top: 16px;
+}
 .feed {
   display: grid;
   gap: 12px;
@@ -2088,9 +2076,6 @@ body.new {
 #setup h3.gap2 + .seg {
   margin-top: 12px;
 }
-#setup h1.mid {
-  margin: -16px -16px 4px;
-}
 .prow small {
   display: block;
   color: var(--mut);
@@ -2158,11 +2143,6 @@ dialog .teeset .item select {
 .snug #setup {
   gap: 9px;
   padding-top: 0;
-}
-.snug #setup h1.mid {
-  margin-top: 0;
-  padding-top: 2px;
-  padding-bottom: 16px;
 }
 .snug #setup .item {
   min-height: 48px;
@@ -2262,7 +2242,7 @@ dialog .teeset .item select {
   width: auto;
   padding-inline: 4px 28px !important;
 }
-#setup > h1 + .seg {
+#setup > .seg:first-child {
   margin: -14px -16px 0;
   padding: 0 16px;
   border-radius: 0;
@@ -2270,12 +2250,12 @@ dialog .teeset .item select {
   gap: 0;
   box-shadow: 0 -10px 0 #14294a;
 }
-#setup > h1 + .seg button {
+#setup > .seg:first-child button {
   border-radius: 0;
   color: #c3cedd;
   min-height: 50px;
 }
-#setup > h1 + .seg [aria-pressed='true'] {
+#setup > .seg:first-child [aria-pressed='true'] {
   background: none;
   color: #fff;
   box-shadow: inset 0 -3px 0 #ecd9a6;
@@ -2337,9 +2317,6 @@ dialog .teeset .item select {
 }
 .playing .pads h3 {
   min-height: 0;
-}
-.playing .brand span {
-  display: inline;
 }
 .playing .top {
   display: none;
@@ -2469,36 +2446,52 @@ dialog .teeset .item select {
 }
 .extras {
   display: grid;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 46px;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 48px;
 }
-.extras label {
+.extras.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 48px;
+}
+.extras > :not(.cam) {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 0 12px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
   margin: 0;
+  padding: 0 4px;
+  text-align: center;
   white-space: nowrap;
 }
+.extras span {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mut);
+}
+.extras b,
 .extras select {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+/* The whole box opens the list */
+.extras select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 19px 4px 0 !important;
   border: 0;
   background: none;
-  padding: 0 !important;
-  margin: 0;
-  min-height: 44px;
-  width: auto;
-  flex: 1;
-  text-align: right;
-  text-align-last: right;
-  font-weight: 500;
-  color: var(--mut);
-  height: 44px;
+  text-align: center;
+  text-align-last: center;
 }
-.extras .on select {
-  color: var(--ink);
-  font-weight: 700;
+.extras label > span {
+  margin-bottom: 21px;
 }
 .extras option {
   color: #15181a;
@@ -2535,25 +2528,6 @@ body.playing {
   padding-bottom: 0;
 }
 .hnote b {
-  color: var(--ink);
-  font-weight: 700;
-}
-.extras button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 0 12px;
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.extras button span {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--mut);
-}
-.extras button.on span {
   color: var(--ink);
   font-weight: 700;
 }
@@ -2797,33 +2771,23 @@ body.playing {
 .pad.real {
   overflow: hidden;
 }
-.extras.solo {
-  grid-template-columns: minmax(0, 1fr) 46px;
-}
-.phead:has(.moved) {
-  grid-template-columns: 62px minmax(0, 1fr) 84px;
-  gap: 6px;
-}
 .moved {
   position: relative;
-  height: 48px;
-  border-radius: 15px;
-  background: var(--go);
-  color: var(--ongo);
-  padding: 0 26px 0 14px;
+  min-height: 44px;
+  padding: 4px 30px 4px 14px;
+  border-radius: 8px;
+  background: #ecd9a6;
+  color: #14294a;
+  font-size: 15px;
+  line-height: 1.25;
   text-align: center;
-  line-height: 1.2;
-}
-.moved span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .moved b {
-  font: 700 18px/1.15 var(--c);
+  font-weight: 650;
 }
-.phead .moved span {
-  opacity: 0.82;
+.moved span {
+  display: inline;
+  margin-left: 8px;
 }
 .moved svg {
   position: absolute;
@@ -2958,9 +2922,6 @@ body.playing {
 .ptop .hname p i {
   background: #ffffff80;
 }
-.ptop .moved span {
-  color: inherit;
-}
 .hole.best .ptop,
 .hole.alt .ptop {
   gap: 7px;
@@ -2980,9 +2941,6 @@ body.playing {
 }
 main .pads svg.pad {
   box-shadow: 0 0 0 1px #2d5138;
-}
-.ptop .moved {
-  box-shadow: none;
 }
 .oth .board .item {
   min-height: 49px;
@@ -3012,14 +2970,17 @@ body:has(.hole) #toast {
 .phead .figs {
   display: flex;
   justify-content: center;
-  gap: 16px;
+  gap: 6px;
+}
+.phead .figs p {
+  min-width: 60px;
 }
 .phead .figs span {
   display: block;
   font-size: 13px;
 }
 .playing .hole .extras > * {
-  height: 48px;
+  height: 52px;
   min-height: 0;
 }
 .whos small em {
@@ -3216,9 +3177,6 @@ body:has(.hole) #toast {
   .whos button {
     gap: 3px;
     padding: 4px 2px;
-  }
-  .extras select {
-    letter-spacing: -0.03em;
   }
 }
 
@@ -5045,6 +5003,46 @@ table.duelc tbody tr:first-child td:not(.ct) {
 }
 .ic.trendc details {
   margin: -6px 0 -12px;
+}
+.who {
+  display: flex;
+  justify-content: safe center;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.who button {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 5px;
+  width: 68px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c9d5e6;
+}
+.who .av {
+  width: 44px;
+  height: 44px;
+  opacity: 0.7;
+}
+.who span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who [aria-pressed='true'] {
+  color: #fff;
+}
+.who [aria-pressed='true'] .av {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--navy),
+    0 0 0 4px #ecd9a6;
 }
 .isw {
   display: grid;

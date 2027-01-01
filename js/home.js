@@ -28,7 +28,7 @@ import { plannedCourse } from './tees.js';
 import { applyWeather } from './weather.js';
 
 export function welcome() {
-  return `<section class="auth"><h1 class="mid">Your details</h1><form id="welf" novalidate><p>Your handicap shows how each round compares.</p><div class="group soft"><label class="item" for="wn">First name<input id="wn" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Required"></label><label class="item" for="wh">Handicap<input id="wh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Optional"></label></div><p id="welerr" role="alert"></p><button class="btn go">Continue</button></form></section>`;
+  return `<section class="auth"><form id="welf" novalidate><p>Your handicap shows how each round compares.</p><div class="group soft"><label class="item" for="wn">First name<input id="wn" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Required"></label><label class="item" for="wh">Handicap<input id="wh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Optional"></label></div><p id="welerr" role="alert"></p><button class="btn go">Continue</button></form></section>`;
 }
 
 export function saveWelcome() {
@@ -38,6 +38,12 @@ export function saveWelcome() {
   if (!$('#wn').value.trim()) return void ($('#welerr').textContent = 'Add your first name.');
   setProfile({ seen: true, name: $('#wn').value.trim(), ...(n == null ? {} : { startHcp: n }) });
   render(true);
+}
+
+// The top of the front page
+export function greeting() {
+  const hr = new Date().getHours();
+  return `<div><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${profile().name ? ', ' + esc(profile().name) : ''}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><button class="mypic" data-act="pics" data-k="mypic" aria-label="Your picture">${playerFace([{ id: 'me', name: myName() }], 0)}</button>`;
 }
 
 export function home() {
@@ -50,7 +56,6 @@ export function home() {
   const best = completeRounds(h)
     .filter((x) => x.r.holesN === 18)
     .reduce((a, x) => (!a || x.t.score <= a.t.score ? x : a), null);
-  const hr = new Date().getHours();
   applyWeather(c);
   const at =
     L &&
@@ -63,8 +68,7 @@ export function home() {
   const tile = (href, l, v, sub, id = '') =>
     `<a class="tile" ${href[0] === '#' ? `href="${href}"` : `href="#home" data-act="${href}"`}><span>${l}</span><b ${id}>${v}</b><small>${sub}</small></a>`;
   const ls = last && (hasNoOwnBall(last.r) ? teamOver(last.r).sum : last.t.score);
-  return `<section class="hello"><div><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${profile().name ? ', ' + esc(profile().name) : ''}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><button class="mypic" data-act="pics" data-k="mypic" aria-label="Your picture">${playerFace([{ id: 'me', name: myName() }], 0)}</button></section>
-  <section class="dash">${
+  return `<section class="dash">${
     L
       ? `<a class="resume gloss" href="#play" data-k="resume"><span><b>Continue round</b><small>${esc(L.course)}<br>${L.game ? GAMES[L.game] : 'Solo'}, ${n ? `${n} of ${L.holesN} holes played` : 'not started yet'}</small></span><i>Hole ${at + 1 + (L.nine === 'back' ? 9 : 0)}</i></a>`
       : state.lobby

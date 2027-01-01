@@ -3,6 +3,8 @@ import { columns, donut, esc, gauge, missPad, ring, runLine } from './draw.js';
 import { formatDay, oneDecimal, percent, shortCourse, signed, weatherText } from './format.js';
 import { bar, factGrid, segmented } from './markup.js';
 import { duelTable, handicapBase, matchOf, matchSays, teamOver, versusTeam } from './match.js';
+import { golfers, lookingAt } from './golfers.js';
+import { pictureBadge, playerFace, validPicture } from './pictures.js';
 import { penaltiesByType } from './round-detail.js';
 import { counts, shotSplit } from './shots.js';
 import {
@@ -14,8 +16,10 @@ import {
   hasNoOwnBall,
   names,
   oneBall,
+  profile,
   roundHistory,
   rounds,
+  seenAs,
   state,
   theirs,
 } from './state.js';
@@ -36,9 +40,17 @@ export const gapBars = (g) => {
 
 export const SCORE_COLORS = ['#2a7d6c', '#b3bfcc', '#e3b29d', '#b9543e']; // better, par, a shot worse, two or more worse
 
+const people = () => {
+  const L = golfers();
+  const at = lookingAt()?.id;
+  return L.length < 2
+    ? ''
+    : `<div class="who" role="group" aria-label="Whose insights">${L.map((p, k) => `<button data-act="golfer" data-v="${p.me ? '' : esc(p.id)}" data-k="golfer${esc(p.id)}" aria-pressed="${p.me ? !at : at === p.id}">${p.me ? playerFace([{ id: 'me', name: p.name }], 0) : pictureBadge(validPicture(p.pic), p.name, k)}<span>${esc(p.name.split(' ')[0])}</span></button>`).join('')}</div>`;
+};
+
 export const insightsHeader = (by, rest) =>
-  `<section class="ihead"><h1>Insights</h1><div class="isw" role="group" aria-label="Show">${[
-    ['me', 'Your game'],
+  `<section class="ihead">${people()}<div class="isw" role="group" aria-label="Show">${[
+    ['me', 'Overall'],
     ['round', 'By round'],
   ]
     .map(
@@ -47,6 +59,11 @@ export const insightsHeader = (by, rest) =>
     .join('')}</div>${rest}</section>`;
 
 export function insights() {
+  const person = lookingAt();
+  return person ? seenAs(person, drawInsights) : drawInsights();
+}
+
+function drawInsights() {
   if (state.insBy === 'round') {
     const o = roundInsights();
     if (o) return o;
@@ -55,7 +72,7 @@ export function insights() {
   const all = h.rows;
   const TR = rounds().filter((r) => r.game && r.game !== 'stroke' && r.status === 'done');
   if (!all.length && !TR.length)
-    return `<section class="band"><h1 class="mid">Insights</h1><div class="none"><p>Finish a round to see your misses, putting and trends.</p><a class="btn go" href="#play">Start a round</a></div></section>`;
+    return `<section class="ihead">${people()}</section><div class="ins"><div class="none">${lookingAt() ? `<p>${esc(profile().name)} hasn’t finished a round yet.</p>` : '<p>Finish a round to see your misses, putting and trends.</p><a class="btn go" href="#play">Start a round</a>'}</div></div>`;
   const T1 = [
     ...(all.length
       ? [
@@ -118,17 +135,21 @@ export function insights() {
           String(go),
         )}</select></label>` +
         card(
-          'Your game',
+          'The game',
           `<div class="rings">${ring(s.fir, T.fir, 'Fairways', 'Typical ' + percent(T.fir))}${ring(s.gir, T.gir, 'Greens', 'Typical ' + percent(T.gir))}${ring(s.ud, T.ud, 'Par saves', 'Typical ' + percent(T.ud))}</div><hr>${factGrid(
             [
-              ['Putts', oneDecimal(s.putts), 'Typical ' + oneDecimal(T.putts)],
-              ['Three-putts', s.three == null ? '–' : oneDecimal(s.three * 18), 'Typical ' + oneDecimal(T.three)],
-              ['Penalties', oneDecimal(s.pen), 'Typical ' + oneDecimal(T.pen)],
+              ['Birdies', oneDecimal(s.birdies), 'per 18 holes'],
+              ['Sand saves', s.sandOf ? `${s.sandSaves} of ${s.sandOf}` : '–', 'up and down'],
+              ['Doubles or worse', oneDecimal(s.holes ? s.mix[3] * 18 : null), 'per 18 holes'],
             ],
-          )}<p class="foot1">The mark on each ring is a typical ${who}.</p>`,
+          )}<hr>${factGrid([
+            ['Putts', oneDecimal(s.putts), 'Typical ' + oneDecimal(T.putts)],
+            ['Three-putts', s.three == null ? '–' : oneDecimal(s.three * 18), 'Typical ' + oneDecimal(T.three)],
+            ['Penalties', oneDecimal(s.pen), 'Typical ' + oneDecimal(T.pen)],
+          ])}<p class="foot1">The mark on each ring is a typical ${who}.</p>`,
         ) +
         card(
-          'Where your shots go',
+          'Where the shots go',
           g
             ? `<div class="big1"><b>${Math.abs(tot).toFixed(1)}</b><p>shots a round ${tot > 0 ? 'more' : 'fewer'} than a ${who}</p></div>${gapBars(g)}`
             : need,
@@ -137,7 +158,7 @@ export function insights() {
     },
     misses() {
       const tp = Object.fromEntries(
-        ['left', 'hit', 'right', 'short'].map((k) => [k, s.teeN ? (s.tee[k] || 0) / s.teeN : 0]),
+        ['left', 'hit', 'right', 'short', 'long'].map((k) => [k, s.teeN ? (s.tee[k] || 0) / s.teeN : 0]),
       );
       const mr = s.girN ? 1 - s.app.hit / s.girN : 0;
       const ap = { hit: s.girN ? s.app.hit / s.girN : 0 };
@@ -169,6 +190,12 @@ export function insights() {
                   ['Par saves', percent(s.ud), 'after a miss'],
                 ])
             : need,
+        ) +
+        card(
+          'From the sand',
+          s.sandOf
+            ? `<div class="rings one">${ring(s.sandSaves / s.sandOf, null, 'Up and down', `${s.sandSaves} of ${s.sandOf}`)}</div>`
+            : '<p class="none1">Choose Sand on a hole while scoring and this fills in.</p>',
         ) +
         (K.length
           ? card(
@@ -250,7 +277,7 @@ export function insights() {
       const par = (v) => (v == null ? '–' : signed(v, 2).replace('E', '0'));
       return (
         card(
-          'Your scores on 18 holes',
+          'Scores on 18 holes',
           H.length
             ? columns(
                 kinds.map(([l, f, c]) => {
@@ -261,7 +288,7 @@ export function insights() {
                 '<hr>' +
                 factGrid(s.byPar.map((b) => [`Par ${b.p}s`, par(b.avg), 'per hole']))
             : need,
-          H.length ? 'How many of each you make in a typical round' : '',
+          H.length ? 'How many of each in a typical round' : '',
         ) +
         heatCard() +
         card(
@@ -272,7 +299,7 @@ export function insights() {
           st ? 'Shots over par on every three holes' : '',
         ) +
         card(
-          'What weather costs you',
+          'What weather costs',
           we
             .map(
               (b) =>
@@ -282,7 +309,7 @@ export function insights() {
                   .join('')}</div>`,
             )
             .join(''),
-          'Shots against your usual level, from all your rounds',
+          'Shots against the usual level, from every round',
         ) +
         `<section class="ic how"><details><summary>How these numbers are worked out</summary><div class="form mt-8">${HOW}</div></details></section>`
       );
@@ -336,7 +363,6 @@ export function roundInsights() {
   const u = G.stats(rest);
   const has = u.holes >= 18;
   const us = (v) => (has && v !== '–' ? 'Usual ' + v : 'This round');
-  const who = one ? 'team’s' : 'your';
   const kind = r.game ? GAMES[r.game] : 'Solo';
   const w = r.weather ? weatherText(r.weather) : '';
   const facts = [
@@ -348,21 +374,15 @@ export function roundInsights() {
         ]
       : [['Holes', none ? o.n : n], ...(!none && t.putts != null ? [['Putts', t.putts]] : [])]),
   ];
-  let out = `<section class="ic deep"><div class="rtop"><h2>${esc(r.course)}</h2><p>${kind}${r.tee ? `, ${esc(r.tee)} tees` : ''}${w ? `<br>${w}` : ''}</p></div><div class="big1"><span>${none && r.game === 'best' ? 'Team score' : one ? 'Team score' : 'Score'}</span><b class="xl">${sc || '–'}</b>${x.exp != null ? `<p>${Math.abs(x.vs) < 0.5 ? '<em>Right on</em> your expected score' : `<em class="${x.vs < 0 ? 'gd' : 'bd'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${x.vs < 0 ? 'M1 2.500h8L5 8.500z' : 'M1 7.500h8L5 1.500z'}"/></svg>${Math.abs(x.vs).toFixed(1)}</em> ${x.vs < 0 ? 'better' : 'worse'} than expected`}</p>` : ''}</div>${x.exp != null ? gauge(sc, x.exp, x.sd) + `<div class="key gk2"><span class="d">You</span><span class="l">Expected</span><span class="a">Likely ${Math.round(x.exp - x.sd)}–${Math.round(x.exp + x.sd)}</span></div>` : ''}${factGrid(facts)}<a class="btn" href="#round-${esc(r.id)}">See the scorecard</a></section>`;
+  let out = `<section class="ic deep"><div class="rtop"><h2>${esc(r.course)}</h2><p>${kind}${r.tee ? `, ${esc(r.tee)} tees` : ''}${w ? `<br>${w}` : ''}</p></div><div class="big1"><span>${none && r.game === 'best' ? 'Team score' : one ? 'Team score' : 'Score'}</span><b class="xl">${sc || '–'}</b>${x.exp != null ? `<p>${Math.abs(x.vs) < 0.5 ? '<em>Right on</em> the expected score' : `<em class="${x.vs < 0 ? 'gd' : 'bd'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${x.vs < 0 ? 'M1 2.500h8L5 8.500z' : 'M1 7.500h8L5 1.500z'}"/></svg>${Math.abs(x.vs).toFixed(1)}</em> ${x.vs < 0 ? 'better' : 'worse'} than expected`}</p>` : ''}</div>${x.exp != null ? gauge(sc, x.exp, x.sd) + `<div class="key gk2"><span class="d">Score</span><span class="l">Expected</span><span class="a">Likely ${Math.round(x.exp - x.sd)}–${Math.round(x.exp + x.sd)}</span></div>` : ''}${factGrid(facts)}${lookingAt() ? '' : `<a class="btn" href="#round-${esc(r.id)}">See the scorecard</a>`}</section>`;
   if (r.game === 'best') {
     const m = versusTeam(r) ? G.match(r, handicapBase(r)) : null;
     const c = counts(r, 'me');
     const mates2 = r.team.filter((p) => !p.side).length > 1;
     if (m?.thru || (!none && mates2 && o.n))
       out += card(
-        m?.thru
-          ? m.up > 0
-            ? `You won ${m.text}`
-            : m.up < 0
-              ? `You lost ${m.text.replace(' down', ' up')}`
-              : 'Match halved'
-          : 'Your team',
-        `<div class="rings one">${!none && mates2 && o.n ? ring(c / o.n, null, 'Your ball counted', `${c} of ${o.n} holes`) : ''}</div>`.replace(
+        m?.thru ? matchSays(m, ['Won', 'Lost']) : 'The team',
+        `<div class="rings one">${!none && mates2 && o.n ? ring(c / o.n, null, 'Own ball counted', `${c} of ${o.n} holes`) : ''}</div>`.replace(
           '<div class="rings one"></div>',
           `<p class="none1">After ${m?.thru} holes</p>`,
         ),
@@ -371,43 +391,49 @@ export function roundInsights() {
           : 'With ' + esc(names(r.team.slice(1).map((p) => p.name))),
       );
   }
-  if (duel(r) && matchOf(r).thru) out += card(matchSays(matchOf(r)), duelTable(r), 'Against ' + esc(theirs(r)));
+  if (duel(r) && matchOf(r).thru)
+    out += card(matchSays(matchOf(r), ['Won', 'Lost']), duelTable(r), 'Against ' + esc(theirs(r)));
   if (none) return top + `<div class="ins">${out}</div>`;
   if (one && Object.keys(G.shotsUsed([r])).length)
-    out += card(r.game === 'alt' ? 'Who hit what' : 'Whose shots you used', shotSplit(r));
+    out += card(r.game === 'alt' ? 'Who hit what' : 'Whose shots were used', shotSplit(r));
   if (r.holes && P.length > 2) {
     let c = 0;
     const V = P.map((q) => (c += q.score - q.par));
     out += card(
       'How it unfolded',
       runLine(V, x.exp != null ? x.exp - t.par : null, r.nine === 'back' ? 9 : 0) +
-        (x.exp != null ? '<div class="key"><span class="d">You</span><span class="l">Expected pace</span></div>' : ''),
+        (x.exp != null
+          ? '<div class="key"><span class="d">Score</span><span class="l">Expected pace</span></div>'
+          : ''),
       'Shots against par after each hole',
     );
   }
   const num = (v) => (v == null ? '–' : (v * f).toFixed(1));
   if (s.gir != null || s.putts != null)
     out += card(
-      `Against ${who === 'your' ? 'your' : 'your team’s'} usual`,
+      one ? 'Against the team’s usual' : 'Against a usual round',
       `<div class="rings ${one ? 'two' : ''}">${one ? '' : ring(s.fir, has ? u.fir : null, 'Fairways', us(percent(u.fir)))}${ring(s.gir, has ? u.gir : null, 'Greens', us(percent(u.gir)))}${ring(s.ud, has ? u.ud : null, 'Par saves', us(percent(u.ud)))}</div><hr>${factGrid(
         [
           ['Putts', t.putts ?? '–', us(num(u.putts))],
           ['Three-putts', P.filter((q) => q.putts >= 3).length, us(u.three == null ? '–' : num(u.three * 18))],
           ['Penalties', t.pen ?? '–', us(num(u.pen))],
         ],
-      )}${has ? `<p class="foot1">The marks show ${one ? 'your other ' + GAMES[r.game].toLowerCase() + ' rounds' : 'your other rounds'}.</p>` : ''}`,
+      )}<hr>${factGrid([
+        ['Birdies', P.filter((q) => q.score < q.par).length, us(num(u.birdies))],
+        ['Sand saves', s.sandOf ? `${s.sandSaves} of ${s.sandOf}` : '–', 'up and down'],
+      ])}${has ? `<p class="foot1">The marks show ${one ? 'other ' + GAMES[r.game].toLowerCase() + ' rounds' : 'other rounds'}.</p>` : ''}`,
     );
   if (s.known >= 9 && u.known >= 18) {
     const g = Object.keys(G.PARTS).map((k) => ({ name: G.PARTS[k], gap: ((s.split[k] - u.split[k]) * s.known) / 18 }));
     const d = G.sum(g.map((q) => q.gap));
     out += card(
       'Where it was won and lost',
-      `<div class="big1"><b>${Math.abs(d).toFixed(1)}</b><p>shots ${d <= 0 ? 'better' : 'worse'} than ${one ? 'your team’s' : 'your'} usual${s.known < 18 ? ` ${s.known} holes` : ' round'}</p></div>${gapBars(g)}`,
+      `<div class="big1"><b>${Math.abs(d).toFixed(1)}</b><p>shots ${d <= 0 ? 'better' : 'worse'} than the ${one ? 'team’s ' : ''}usual${s.known < 18 ? ` ${s.known} holes` : ' round'}</p></div>${gapBars(g)}`,
     );
   }
   if (P.length)
     out += card(
-      one ? 'Team scores by hole' : 'Your scores by hole',
+      one ? 'Team scores by hole' : 'Scores by hole',
       columns(
         [
           ['Birdie', (d) => d < 0, SCORE_COLORS[0]],
@@ -480,4 +506,4 @@ export const HOW = `<p><b>Expected score</b> starts with the course rating, adds
   <p><b>Team games</b>: in best ball, and in stroke play with friends, you play your own ball, so it counts toward your handicap and stats like any round. Scrambles and alternate shot are team scores, so they only count toward your team stats. After two rounds of the same game with the same size team, the average you see on each hole comes from those rounds.</p>
   <p><b>Net scores</b> take off the shots each player gets on the holes played so far, worked out from the tees that player is on. Team games use the USGA’s recommended share of each handicap. In a best ball match, shots count from the lowest handicap.</p>
   <p><b>Handicap</b> is the one you enter in Settings. If you leave it blank, it is estimated from your rounds, and the handicap chart in Insights always is. The estimate uses the World Handicap System table, the best 8 of your last 20 rounds. It is not an official index: big holes are capped without your course’s stroke index, and 9-hole rounds are filled out with your expected score for the other nine.</p>
-  <p><b>Where your shots go</b> splits each hole’s score to par exactly: putts beyond two, penalties, one shot for a missed green, and anything else it took to reach the green. The last group is called extra recovery shots. The typical-golfer figures are approximate averages for each handicap. <b>By round</b> makes the same split against your own other rounds, or your team’s other rounds of the same game.</p>`;
+  <p><b>Where the shots go</b> splits each hole’s score to par exactly: putts beyond two, penalties, one shot for a missed green, and anything else it took to reach the green. The last group is called extra recovery shots. The typical-golfer figures are approximate averages for each handicap. <b>By round</b> makes the same split against your own other rounds, or your team’s other rounds of the same game.</p>`;

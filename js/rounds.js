@@ -16,8 +16,7 @@ export const rowHtml = (x) => {
 export function roundsView() {
   const h = roundHistory();
   const q = state.q.toLowerCase();
-  return `<section class="band"><h1 class="mid">Rounds</h1>
-  ${
+  return `<section class="band">${
     everyRow(h).length
       ? `<button class="btn wide mt-16 mb-8" data-act="past">Add a past round</button><input id="q" type="search" aria-label="Find a course or month" placeholder="Find a course, player or month" value="${esc(state.q)}" autocomplete="off">${reel(Photos.all(), 'all')}<ul class="rows mt-10" id="rlist">${roundRows(h, q)}</ul>
   <button class="link ctr" data-act="csv">Copy all rounds as CSV</button>`

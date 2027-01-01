@@ -92,8 +92,8 @@ export const matchHead = (m) =>
       ? [m.text.replace(' & ', '&'), m.up > 0 ? 'Won' : 'Lost', true]
       : [`${Math.abs(m.up)} ${m.up > 0 ? 'up' : 'down'}`, 'Match', true];
 
-export const matchSays = (m) =>
-  m.up === 0 ? 'Match halved' : m.up > 0 ? `You won ${m.text}` : `You lost ${m.text.replace(' down', ' up')}`;
+export const matchSays = (m, [won, lost] = ['You won', 'You lost']) =>
+  m.up === 0 ? 'Match halved' : m.up > 0 ? `${won} ${m.text}` : `${lost} ${m.text.replace(' down', ' up')}`;
 
 export const duelGrid = (r) => {
   const off = duelOff(r);

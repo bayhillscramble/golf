@@ -203,6 +203,23 @@ $$;
 revoke all on function public.pics_in(uuid) from public, anon;
 grant execute on function public.pics_in(uuid) to authenticated;
 
+-- Everyone with an account can see everyone's finished rounds and handicap, for Insights. Notes stay private.
+create function public.golfers() returns table (id uuid, name text, hcp numeric, goal numeric, pic text, rounds jsonb)
+language sql stable security definer set search_path = '' as $$
+  select s.user_id, left(btrim(s.data->>'name'), 24),
+    case when jsonb_typeof(s.data->'startHcp') = 'number' then (s.data->>'startHcp')::numeric end,
+    case when jsonb_typeof(s.data->'goal') = 'number' then (s.data->>'goal')::numeric end,
+    (select c.pic from public.pics c where c.user_id = s.user_id),
+    coalesce((select jsonb_agg(r.data - 'notes') from (
+      select d.data from public.docs d where d.user_id = s.user_id and d.kind = 'rounds' and d.data->>'status' = 'done'
+      order by d.data->>'date' desc limit 200) r), '[]'::jsonb)
+  from public.docs s
+  where auth.uid() is not null and s.kind = 'settings' and s.id = 'profile' and btrim(coalesce(s.data->>'name', '')) <> ''
+  order by s.updated_at desc limit 100
+$$;
+revoke all on function public.golfers() from public, anon;
+grant execute on function public.golfers() to authenticated;
+
 -- Clubhouse: rounds people chose to post. Everyone signed in can see them, only through the functions below, which never give out an account's id.
 create table public.posts (
   id uuid primary key default gen_random_uuid(),

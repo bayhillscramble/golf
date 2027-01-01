@@ -85,7 +85,7 @@ export function setupView() {
     applyWeather(c);
     state.ex = { c, nine: s.nine };
   }
-  return `<form class="play" id="setup" novalidate><h1 class="mid">${s.past ? 'Add a past round' : 'New round'}</h1>${
+  return `<form class="play" id="setup" novalidate>${
     s.past
       ? segmented(
           'mode',

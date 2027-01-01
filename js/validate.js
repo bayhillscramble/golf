@@ -6,7 +6,7 @@ import { GAMES, newId } from './state.js';
 // What other phones send is checked before it is used
 export const wholeWithin = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 
-export const SHARED = ['score', 'putts', 'pen', 'pens', 'at', 'gimme', 'by'];
+export const SHARED = ['score', 'putts', 'pen', 'pens', 'at', 'gimme', 'sand', 'by'];
 
 export function cleanShared(d, ids) {
   const o = {};
@@ -36,6 +36,7 @@ export function cleanShared(d, ids) {
               .slice(0, 20),
           )
         : null;
+  if ('sand' in d) o.sand = G.SAND.includes(d.sand) ? d.sand : null;
   if ('gimme' in d) o.gimme = d.gimme === true || null;
   if ('by' in d)
     o.by = Array.isArray(d.by) ? d.by.slice(0, 20).map((x) => (x === uid ? 'me' : ids.has(x) ? x : null)) : null;

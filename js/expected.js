@@ -117,7 +117,7 @@ export function expected() {
       (L.nine === 'back' ? 9 : 0)
     }`;
   if (h.base == null)
-    return `<section class="auth"><form id="hcpf" novalidate><h1>Your expected score</h1><div class="wf"><label for="hh">Handicap<input id="hh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="14.2"></label></div><p id="hherr" role="alert"></p><button class="btn go">Show my expected score</button><a class="swap link ctr" href="#play">${resume || 'No handicap? Start a round'}</a></form></section>`;
+    return `<section class="auth"><form id="hcpf" novalidate><div class="wf"><label for="hh">Handicap<input id="hh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="14.2"></label></div><p id="hherr" role="alert"></p><button class="btn go">Show my expected score</button><a class="swap link ctr" href="#play">${resume || 'No handicap? Start a round'}</a></form></section>`;
   state.fc.nine = nineFor(
     courses().find((c) => c.id === plannedCourse().id),
     state.fc.nine,
@@ -144,7 +144,7 @@ export function expected() {
     ['Your shots', ch == null ? null : ch < 0 ? '+' + -ch : ch],
   ].filter((f) => f[1] != null);
   applyWeather(c);
-  return `<div class="fit"><section class="say gloss"><h1><label for="fccourse">Your expected score</label></h1><select id="fccourse">${(cs.length ? cs : [c]).map((x) => `<option value="${esc(x.id || '')}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}${x.tee ? ', ' + esc(x.tee) : ''}</option>`).join('')}</select>${
+  return `<div class="fit"><section class="say gloss"><select id="fccourse" aria-label="Course">${(cs.length ? cs : [c]).map((x) => `<option value="${esc(x.id || '')}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}${x.tee ? ', ' + esc(x.tee) : ''}</option>`).join('')}</select>${
     c.pars ? segmented('fcnine', holeChoices(cs.find((x) => x.id === c.id)), state.fc.nine, 'Holes') : ''
   }<div class="num" id="exp"></div><p id="rng"></p>${c.id ? '<button class="wxpill" id="wxp" data-act="wxsheet" aria-label="Weather"></button>' : ''}</section>
   <section>${facts.length ? `<div class="facts">${facts.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : ''}<button class="btn go" data-act="startfc">${resume || 'Start a round'}</button></section></div>

@@ -17,6 +17,7 @@ export const state = {
   fc: { cid: null, nine: 'all', temp: 70, wind: 6, rain: 'none' },
   wxBusy: {},
   wxTried: {},
+  goals: {},
 };
 
 export const allDocs = (k) => Store.all(k);
@@ -25,11 +26,25 @@ export const saveDoc = (k, v) => Store.put(k, v);
 
 export const deleteDoc = (k, id) => Store.del(k, id);
 
-export const profile = () => allDocs('settings').find((x) => x.id === 'profile') || {};
+// Insights can be read through someone else's rounds. Everything in between is drawn in one go, then it is yours again
+let through = null;
+export function seenAs(person, draw) {
+  through = person;
+  try {
+    return draw();
+  } finally {
+    through = null;
+  }
+}
+
+const personProfile = (p) => ({ name: p.name, startHcp: p.hcp, goal: state.goals[p.id] ?? p.goal });
+
+export const profile = () =>
+  (through && personProfile(through)) || allDocs('settings').find((x) => x.id === 'profile') || {};
 
 export const setProfile = (p) => saveDoc('settings', { ...profile(), ...p, id: 'profile' });
 
-export const rounds = () => allDocs('rounds');
+export const rounds = () => through?.rounds || allDocs('rounds');
 
 export const courses = () => [...allDocs('courses')].filter((c) => c.name).sort((a, b) => a.name.localeCompare(b.name));
 

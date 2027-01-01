@@ -23,6 +23,7 @@ import { forecast } from './expected.js';
 import { formatTemp, formatWind } from './format.js';
 import { Photos } from './hole-photos.js';
 import { saveWelcome } from './home.js';
+import { lookingAt } from './golfers.js';
 import { HOW, heatCard } from './insights.js';
 import { inviteUrl, join, joinSheet, lobby, lobbyTee, scoreFor, setLobby } from './live-rounds.js';
 import { penaltiesOf, penaltyRoom, penaltySheet } from './penalties.js';
@@ -352,6 +353,11 @@ export const actions = {
       toast(explain(e));
     }
   },
+  golfer: (v) => {
+    state.golfer = v || null;
+    Object.assign(state, { fCourse: 'all', insR: null, heat: null });
+    render();
+  },
   insby: (v) => {
     state.insBy = v;
     render();
@@ -364,6 +370,7 @@ export const actions = {
     }
   },
   insof: (v) => {
+    state.golfer = null;
     state.insBy = 'round';
     state.insR = v;
     goTo('insights');
@@ -517,6 +524,7 @@ export const actions = {
     const r = findRound(v);
     dropPost(v);
     deleteDoc('rounds', v);
+    if (r.from) setProfile({ dropped: [...(profile().dropped || []), v].slice(-50) });
     if (!r.live)
       setTimeout(() => {
         if (!findRound(v)) Photos.of(r).forEach((p) => Photos.drop(p.id));
@@ -724,6 +732,7 @@ export function startActions() {
       render();
     }
     if (el.id === 'shcp') saveHcp(el);
+    if (el.id === 'psand') setHole((h) => (h.sand = v || null));
     if (el.id === 'pdist') {
       setHole((h) => (h.dist = v || null));
     }
@@ -746,7 +755,8 @@ export function startActions() {
       state.fWx = v;
       render();
     } else if (el.id === 'goal') {
-      setProfile({ goal: +v });
+      if (lookingAt()) state.goals[state.golfer] = +v;
+      else setProfile({ goal: +v });
       render();
     }
   });

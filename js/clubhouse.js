@@ -225,7 +225,7 @@ export function clubStrip() {
 
 export function clubView() {
   const L = clubhouse.L;
-  return `<section class="band" id="clubv"><h1 class="mid">Clubhouse</h1>${L.length ? `<div class="feed">${L.map((p) => postCard(p)).join('')}</div>${clubhouse.more ? '<button class="btn wide mt-14" data-act="clubmore">Show more</button>' : ''}` : clubhouse.got ? `<div class="feed">${EXAMPLES.map((p) => postCard(p)).join('')}</div>` : `<div class="none"><p>${clubhouse.bad ? 'Can’t connect. Check your signal and try again.' : 'Opening the Clubhouse'}</p></div>`}</section>`;
+  return `<section class="band" id="clubv">${L.length ? `<div class="feed">${L.map((p) => postCard(p)).join('')}</div>${clubhouse.more ? '<button class="btn wide mt-14" data-act="clubmore">Show more</button>' : ''}` : clubhouse.got ? `<div class="feed">${EXAMPLES.map((p) => postCard(p)).join('')}</div>` : `<div class="none"><p>${clubhouse.bad ? 'Can’t connect. Check your signal and try again.' : 'Opening the Clubhouse'}</p></div>`}</section>`;
 }
 
 export function clubShow() {

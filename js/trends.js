@@ -55,7 +55,7 @@ export function trendHtml(rows, m, T, go) {
     'Measure',
   );
   if (!n)
-    return `<section class="ic"><h2>Your trend</h2>${pick}<p class="none1">${s ? 'Your 18-hole scores show up here.' : 'No rounds with this recorded yet.'}</p></section>`;
+    return `<section class="ic"><h2>Trend</h2>${pick}<p class="none1">${s ? '18-hole scores show up here.' : 'No rounds with this recorded yet.'}</p></section>`;
   const one = (v) => (m === 'gir' || m === 'fir' ? Math.round(v) + '%' : v.toFixed(1));
   const k = Math.min(5, Math.floor(n / 2));
   const d = hc ? (n > 1 ? V[n - 1] - V[0] : null) : k > 1 ? G.mean(V.slice(-k)) - G.mean(V.slice(-2 * k, -k)) : null;
@@ -81,7 +81,7 @@ export function trendHtml(rows, m, T, go) {
       ];
   return `<section class="ic trendc deep">${pick}<div class="big1"><span>${{ score: 'Average score', hcp: 'Handicap now', putts: 'Putts a round', gir: 'Greens hit', fir: 'Fairways hit' }[m]}</span><b>${hc ? one(V[n - 1]) : one(G.mean(V))}</b>${d == null ? '' : `<p>${flat ? '<em>No change</em>,' : `<em class="${good ? 'gd' : 'bd'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${d < 0 ? 'M1 2.500h8L5 8.500z' : 'M1 7.500h8L5 1.500z'}"/></svg>${dt}</em>`} ${hc ? `since ${formatDay(p[0].r.date)}` : `last ${k} rounds vs the ${k} before`}</p>`}</div>
   <svg class="chart" id="trend" data-m="${m}" tabindex="0" role="img" aria-label="${METRICS[m][0]} by round. Use left and right arrow keys to read each round."></svg>
-  ${hc ? '' : `<div class="key">${s ? (in1.length ? '<span>Your score</span><span class="l">Expected</span><span class="a">Likely range</span>' : '') : '<span>Each round</span><span class="l">5-round average</span>'}</div>`}
+  ${hc ? '' : `<div class="key">${s ? (in1.length ? '<span>Score</span><span class="l">Expected</span><span class="a">Likely range</span>' : '') : '<span>Each round</span><span class="l">5-round average</span>'}</div>`}
   ${factGrid(three)}
   <details><summary>Every round</summary><div class="scroll"><table><thead><tr><th>Round</th><th>${METRICS[m][0]}</th>${hc ? '' : `<th>${s ? 'Expected' : 'Average'}</th>`}</tr></thead><tbody>${p
     .slice()

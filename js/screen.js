@@ -3,7 +3,8 @@ import { clubPull, clubView } from './clubhouse.js';
 import { $, dialog, main } from './dom.js';
 import { expected, forecast } from './expected.js';
 import { Photos } from './hole-photos.js';
-import { home, welcome } from './home.js';
+import { pullGolfers } from './golfers.js';
+import { greeting, home, welcome } from './home.js';
 import { insights } from './insights.js';
 import { afterDraw } from './live-rounds.js';
 import { fillPhotos } from './photo-views.js';
@@ -50,6 +51,16 @@ export const view = () => {
   return ['home', 'expected', 'play', 'rounds', 'insights', 'club'].includes(h) || h.startsWith('round-') ? h : 'home';
 };
 
+const pageTitle = (v) =>
+  ({
+    home: 'Your details',
+    expected: 'Expected score',
+    play: state.setup?.past ? 'Add a past round' : 'New round',
+    rounds: 'Rounds',
+    insights: 'Insights',
+    club: 'Clubhouse',
+  })[v] || 'Scorecard';
+
 export function render(top) {
   const v = view();
   const ae = document.activeElement;
@@ -73,7 +84,9 @@ export function render(top) {
   $('#back').innerHTML = up
     ? `<a href="#${up[0]}"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>${up[1]}</a>`
     : '';
+  $('#title').innerHTML = v === 'home' && uid && !isNewHere() ? greeting() : `<h1>${pageTitle(v)}</h1>`;
   document.body.classList.toggle('sub', !!up);
+  document.body.classList.toggle('front', v === 'home');
   document.body.classList.toggle('new', v === 'home' && Store.state !== 'loading' && isNewHere());
   document.body.classList.remove('door');
   if (!uid) {
@@ -121,6 +134,7 @@ export function render(top) {
       );
   }
   if (v === 'play') Photos.pull();
+  pullGolfers();
   if (v === 'home' || v === 'club' || v.startsWith('round-')) clubPull();
   if (v.startsWith('round-')) {
     const x = findRound(v.slice(6));

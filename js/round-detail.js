@@ -118,6 +118,9 @@ export function detail(id) {
     ['Greens hit', t.gir == null ? null : `${t.gir} of ${t.girOf}`],
     ...(scr ? [] : [['Fairways hit', t.fw == null ? null : `${t.fw} of ${t.fwOf}`]]),
     ['Penalties', t.pen],
+    ...((n) => (n ? [['Sand saves', `${r.holes.filter((h) => h.sand === 'saved').length} of ${n}`]] : []))(
+      (r.holes || []).filter((h) => h.sand).length,
+    ),
   ];
   const topd = r.game === 'best' || duel(r);
   return `${duel(r) ? duelResult(r) : r.game === 'best' ? bestResult(r) : ''}<section class="band mid"><div class="grid2"><div>${topd ? '<h2>' : '<h1>'}${esc(r.course)}${topd ? '</h2>' : '</h1>'}${/^cbayhill/.test(r.courseId || '') ? '<div class="cph" role="img" aria-label="Bay Hill from above"></div>' : ''}<p class="mut mt-6">${formatDay(r.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. ${esc(r.tee ? r.tee + ' tees.' : '')}${r.game ? `<br>${GAMES[r.game]} with ${esc(names(r.team.slice(1).map((p) => p.name)))}` : ''}</p><button class="wxline" data-act="wx" data-v="${esc(r.id)}">${r.weather ? weatherText(r.weather) : state.wxBusy[r.id] ? '<i class="spin"></i>Getting the weather' : 'Add the weather'}</button>

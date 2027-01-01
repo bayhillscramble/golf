@@ -60,7 +60,16 @@ async function suite(name, test, { fake = true } = {}) {
   const equal = (got, want, what) => ok(String(got) === String(want), `${what}: ${got}, not ${want}`);
 
   async function open(options = {}) {
-    const { docs, posts, hash = '#home', size = [402, 874], inset = [0, 0], signedIn = true, ...rest } = options;
+    const {
+      docs,
+      posts,
+      golfers,
+      hash = '#home',
+      size = [402, 874],
+      inset = [0, 0],
+      signedIn = true,
+      ...rest
+    } = options;
     const context = await browser.newContext({
       viewport: { width: size[0], height: size[1] },
       isMobile: true,
@@ -73,16 +82,17 @@ async function suite(name, test, { fake = true } = {}) {
         ? JSON.stringify({ access_token: 'x', user: { id: ME, email: 'cam@example.com' } })
         : null;
       await context.addInitScript(
-        ([docs, posts, session]) => {
+        ([docs, posts, golfers, session]) => {
           try {
             if (docs) localStorage.docs ||= docs;
             if (posts) localStorage.posts ||= posts;
+            if (golfers) localStorage.golfers ||= golfers;
             if (session) localStorage['sb-vzaesavrikstsxwtarcf-auth-token'] = session;
           } catch {
             // about:blank has no storage
           }
         },
-        [docs && JSON.stringify(docs), posts && JSON.stringify(posts), session],
+        [docs && JSON.stringify(docs), posts && JSON.stringify(posts), golfers && JSON.stringify(golfers), session],
       );
     }
     await context.route(/open-meteo\.com/, (route) =>

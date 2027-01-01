@@ -22,7 +22,7 @@ const LATE = { timeout: 20000 };
 
 suite(
   `live ${kind}`,
-  async ({ open, ok, equal }) => {
+  async ({ open, ok, equal, out }) => {
     const password = crypto.randomBytes(12).toString('hex');
     const run = crypto.randomBytes(5).toString('hex');
     const phones = [];
@@ -166,8 +166,22 @@ suite(
           for (const [k, [name]] of PLAYERS.entries())
             await playerShows(page, name, [4, 5, 6, 4][k], `${name}’s score`);
         }
-        const places = await Promise.all(phones.map((p) => p.textContent('.figs b')));
-        equal(places, 'T1,3rd,4th,T1', 'places');
+        const heads = await Promise.all(phones.map((p) => p.textContent('.phead .figs')));
+        ok(
+          heads.every((head, k) => head.startsWith(`${[4, 5, 6, 4][k]}Gross`) && /Net/.test(head)),
+          `gross and net on every phone: ${heads}`,
+        );
+        await ann.click('text=Scorecard');
+        const places = await ann.locator('dialog .lead .pl2').allTextContents();
+        equal(places, 'T1,T1,3rd,4th', 'places');
+        await ann.click('dialog >> text=Done');
+        await dana.click('[data-k=next]');
+        await dana.evaluate(() => scrollTo(0, 0));
+        await dana.waitForTimeout(1500);
+        await ann.waitForSelector('.moved');
+        equal(await ann.locator('.phead .figs').count(), 1, 'scores stay when others move on');
+        await ann.screenshot({ path: `${out}/live-moved.png` });
+        await dana.click('[data-k=prev]');
         await ann.click('text=Scorecard');
         await ann.click('.lead .item:has-text("Dana")');
         await reaches(ann, 'Dana’s putts', () => /3Putts/.test(document.querySelector('#pcard').textContent));
