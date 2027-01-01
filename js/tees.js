@@ -1,16 +1,69 @@
+import { sum } from './golf.js';
 import { esc } from './draw.js';
 import { CHEVRON } from './markup.js';
 import { openSheet, sheetHeader } from './sheets.js';
 import { absHole, courses, everyone, profile, rounds, sameName, state } from './state.js';
 
-export const plannedCourse = () =>
+// A course with nine holes can be played twice for eighteen. It then counts as an 18-hole course: each hole comes round
+// again nine later, and the second time it is the next hardest
+export const isNine = (c) => c?.pars?.length === 9;
+
+export const asPlayed = (c, nine) => {
+  if (!isNine(c) || nine !== 'twice') return c;
+  const again = (L) => L && [...L, ...L];
+  const rank = (v) => c.si.filter((x) => x < v).length * 2 + 1;
+  const double = (t) => ({ ...t, ...(t.rating ? { rating: Math.round(t.rating * 20) / 10 } : {}) });
+  return {
+    ...double(c),
+    pars: again(c.pars),
+    ...(c.si ? { si: [...c.si.map(rank), ...c.si.map((v) => rank(v) + 1)] } : {}),
+    tees: c.tees?.map((t) => ({ ...double(t), yards: t.yards && t.yards * 2, holes: again(t.holes) })),
+  };
+};
+
+export const holeChoices = (c) =>
+  isNine(c)
+    ? [
+        ['all', '9 holes'],
+        ['twice', '18 holes'],
+      ]
+    : [
+        ['all', '18 holes'],
+        ['front', 'Front 9'],
+        ['back', 'Back 9'],
+      ];
+
+/** The choice carried over from another course, if this one has it. */
+export const nineFor = (c, nine) => (holeChoices(c).some(([v]) => v === nine) ? nine : 'all');
+
+/** The course of a round, the way that round played it. */
+export const courseOf = (r) => {
+  const c = courses().find((c) => c.id === r.courseId);
+  return asPlayed(c, r.holesN === 18 ? 'twice' : 'all');
+};
+
+/** Which hole of the course this is, when nine holes are played twice. */
+export const courseHole = (r, i) => absHole(r, i) % (isNine(courses().find((c) => c.id === r.courseId)) ? 9 : 18);
+
+const planned = () =>
   courses().find((c) => c.id === state.fc.cid) ||
   courses().find((c) => c.id === [...rounds()].sort((a, b) => (a.date < b.date ? 1 : -1))[0]?.courseId) ||
   courses()[0] || { name: 'A typical course', rating: 71, slope: 120, pars: null };
 
+export const plannedCourse = () => asPlayed(planned(), state.fc.nine);
+
 export const holesOn = (c) => c.pars?.length || 18;
 
-export const planningNine = (c) => holesOn(c) === 18 && !!state.fc.nine && state.fc.nine !== 'all';
+/** Only the front or the back of eighteen. */
+export const isHalf = (c, nine) => holesOn(c) === 18 && ['front', 'back'].includes(nine);
+
+export const planningNine = (c) => isHalf(c, state.fc.nine);
+
+export const parsFor = (c, nine) =>
+  !isHalf(c, nine) ? c.pars : nine === 'front' ? c.pars.slice(0, 9) : c.pars.slice(9);
+
+/** ", par 72", to read an expected score against. */
+export const parText = (c, nine) => (c.pars ? `, par ${sum(parsFor(c, nine))}` : '');
 
 export const halfRating = (v) => Math.round(v * 5) / 10;
 
@@ -53,9 +106,7 @@ export const teeOf = (r, id) => (id !== 'me' && everyone(r).find((p) => p.id ===
 export const mixed = (r) => !!r.team?.some((p) => !sameName(teeOf(r, p.id), r.tee));
 
 export const holeYards = (r, id, i) =>
-  courses()
-    .find((c) => c.id === r.courseId)
-    ?.tees?.find((t) => sameName(t.name, teeOf(r, id)))?.holes?.[absHole(r, i)];
+  courseOf(r)?.tees?.find((t) => sameName(t.name, teeOf(r, id)))?.holes?.[absHole(r, i)];
 
 export const teamYards = (r, i) =>
   r.team

@@ -9,7 +9,7 @@ export const esc = (v) =>
 
 // Real holes (maps.js), drawn like a yardage book. Coordinates are half yards: tee at 0,0, green along +x
 export const mapOf = (id, i, par) =>
-  MAPS[id]?.[i] || MAPS.plain[(Math.max(3, Math.min(5, par || 4)) - 3) * 2 + (i % 2)]; // courses without a map get a drawn hole of the same par
+  MAPS[id]?.[i % MAPS[id].length] || MAPS.plain[(Math.max(3, Math.min(5, par || 4)) - 3) * 2 + (i % 2)]; // courses without a map get a drawn hole of the same par
 export const rounded = {};
 export const smooth = (d) =>
   (rounded[d] ||= d.replace(/M([^MZ]+)Z/g, (_, p) => {

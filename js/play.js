@@ -29,7 +29,7 @@ import {
   saveDoc,
   state,
 } from './state.js';
-import { mixed, teamYards, teeOf } from './tees.js';
+import { courseOf, halfRating, isNine, mixed, teamYards, teeOf } from './tees.js';
 import { toast } from './toast.js';
 import { checkWeather } from './weather.js';
 
@@ -70,7 +70,7 @@ export function playView() {
   const other = who !== 'me';
   const sc = vs && other ? h.foe : other ? h.o?.[who] : h.score;
   const mixedTees = r.game === 'scramble' && mixed(r);
-  const c = courses().find((c) => c.id === r.courseId);
+  const c = courseOf(r);
   const yd = c?.tees?.find((x) =>
     sameName(x.name, teeOf(r, other && !vs ? who : r.game === 'alt' ? r.team[altTee(r, i)].id : 'me')),
   )?.holes?.[a];
@@ -168,12 +168,13 @@ export function finish(force) {
   if (!n) return toast('Score at least one hole first');
   const f = P.slice(0, 9).every(Boolean);
   const b = P.slice(9).every(Boolean);
-  if (n < r.holesN && r.holesN === 18 && n === 9 && (f || b))
+  const twice = isNine(courses().find((c) => c.id === r.courseId));
+  if (n < r.holesN && r.holesN === 18 && n === 9 && (f || (b && !twice)))
     Object.assign(r, {
       holes: f ? r.holes.slice(0, 9) : r.holes.slice(9),
-      nine: f ? 'front' : 'back',
+      nine: twice ? 'all' : f ? 'front' : 'back',
       holesN: 9,
-      rating: Math.round(r.rating * 5) / 10,
+      rating: halfRating(r.rating),
     });
   else if (n < r.holesN && !force) {
     const m = P.indexOf(false);

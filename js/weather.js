@@ -8,7 +8,7 @@ import { CHEVRON, segmented } from './markup.js';
 import { refresh } from './screen.js';
 import { markPressed, openSheet, sheetHeader } from './sheets.js';
 import { courses, findRound, saveDoc, state } from './state.js';
-import { plannedCourse } from './tees.js';
+import { parText, plannedCourse } from './tees.js';
 import { explain } from './validate.js';
 
 export const weatherControls = (
@@ -123,7 +123,7 @@ export function updateWeatherSheet(msg) {
 
 export function weatherSheet() {
   openSheet(
-    `${sheetHeader('<span></span>', 'Weather', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet"><div class="wexp"><b id="wexp"></b><span>Expected score</span></div><div class="wx">${weatherControls('fc', state.fc)}</div><button class="btn go wide" id="wxnow" data-act="wxnow">Check live weather</button><p class="foot2 mid" id="wxnote"></p></div>`,
+    `${sheetHeader('<span></span>', 'Weather', '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet"><div class="wexp"><b id="wexp"></b><span>Expected score${parText(plannedCourse(), state.fc.nine)}</span></div><div class="wx">${weatherControls('fc', state.fc)}</div><button class="btn go wide" id="wxnow" data-act="wxnow">Check live weather</button><p class="foot2 mid" id="wxnote"></p></div>`,
   );
   dialog.classList.add('short');
   forecast();

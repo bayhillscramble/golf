@@ -25,7 +25,20 @@ import {
   state,
   today,
 } from './state.js';
-import { holesOn, pickTee, plannedCourse, teeDot, teeFit, teeOpts, teesOf } from './tees.js';
+import {
+  asPlayed,
+  holeChoices,
+  isHalf,
+  nineFor,
+  parText,
+  parsFor,
+  pickTee,
+  plannedCourse,
+  teeDot,
+  teeFit,
+  teeOpts,
+  teesOf,
+} from './tees.js';
 import { toast } from './toast.js';
 import { applyWeather, checkWeather, freshWeather } from './weather.js';
 
@@ -58,9 +71,10 @@ export const gameIn = (s) => (s.past ? 'solo' : s.game === 'solo' && s.group ? '
 export function setupView() {
   const s = (state.setup ||= newSetup());
   const cs = courses();
-  const c = cs.find((x) => x.id === s.cid);
+  const course = cs.find((x) => x.id === s.cid);
+  s.nine = nineFor(course, s.nine);
+  const c = asPlayed(course, s.nine);
   const T = teesOf(c);
-  const full = !c || holesOn(c) === 18;
   const qf = (k, l) =>
     `<label for="q${k}">${l}<input id="q${k}" data-set="q.${k}" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${esc(s.q[k])}"></label>`;
   const game = gameIn(s);
@@ -69,7 +83,7 @@ export function setupView() {
     state.fc.cid = c.id;
     state.fc.nine = s.nine;
     applyWeather(c);
-    state.ex = { c, nine: holesOn(c) === 18 ? s.nine : 'all' };
+    state.ex = { c, nine: s.nine };
   }
   return `<form class="play" id="setup" novalidate><h1 class="mid">${s.past ? 'Add a past round' : 'New round'}</h1>${
     s.past
@@ -85,21 +99,8 @@ export function setupView() {
       : segmented('game', Object.entries({ ...MODES, alt: 'Alt shot' }), s.game, 'Game')
   }
   <div class="group soft"><label class="item" for="scourse">${icon(ROWICON.course)}Course<select id="scourse">${cs.map((x) => `<option value="${esc(x.id)}" ${s.cid === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-  ${T.length > 1 && (game === 'solo' || s.phones === 'all') ? `<label class="item" for="stee"><span class="gi">${teeDot(s.tee || c.tee)}</span>${game === 'solo' ? 'Tees' : 'Your tees'}<select id="stee">${teeOpts(T, s.tee || c.tee)}</select></label>` : ''}${expects ? `<a class="item" href="#expected">${icon(ROWICON.target)}<span class="grow">Expected score</span>${roundHistory().base == null ? '<span class="val">Add handicap</span>' : '<b class="val xs" id="hexp"></b>'}${CHEVRON}</a>` : ''}</div>
-  ${
-    full
-      ? segmented(
-          'nine',
-          [
-            ['all', '18 holes'],
-            ['front', 'Front 9'],
-            ['back', 'Back 9'],
-          ],
-          s.nine,
-          'Holes',
-        )
-      : ''
-  }
+  ${T.length > 1 && (game === 'solo' || s.phones === 'all') ? `<label class="item" for="stee"><span class="gi">${teeDot(s.tee || c.tee)}</span>${game === 'solo' ? 'Tees' : 'Your tees'}<select id="stee">${teeOpts(T, s.tee || c.tee)}</select></label>` : ''}${expects ? `<a class="item" href="#expected">${icon(ROWICON.target)}<span class="grow">Expected score${parText(c, s.nine)}</span>${roundHistory().base == null ? '<span class="val">Add handicap</span>' : '<b class="val xs" id="hexp"></b>'}${CHEVRON}</a>` : ''}</div>
+  ${segmented('nine', holeChoices(course), s.nine, 'Holes')}
   ${
     s.game === 'solo' && !s.past
       ? segmented(
@@ -149,8 +150,8 @@ export function setupView() {
 export const newHole = (par) => ({ par, score: null, putts: null, tee: null, app: null, pen: 0, dist: null });
 
 export function newRound(c, nine, date) {
-  const half = holesOn(c) === 18 && nine !== 'all';
-  const pars = half ? (nine === 'front' ? c.pars.slice(0, 9) : c.pars.slice(9)) : c.pars;
+  const half = isHalf(c, nine);
+  const pars = parsFor(c, nine);
   return {
     id: newId('r'),
     created: Date.now(),
@@ -181,6 +182,7 @@ export function begin() {
   const pick = teesOf(c).find((t) => sameName(t.name, s.tee));
   if (pick && !sameName(pick.name, c.tee))
     saveDoc('courses', (c = { ...c, tee: pick.name, rating: pick.rating, slope: pick.slope })); // becomes the usual tee
+  c = asPlayed(c, s.nine);
   if (!s.past) s.date = today();
   if (!/^\d{4}-\d\d-\d\d$/.test(s.date) || s.date > today()) return bad('Pick a date up to today.', 'sdate');
   const game = gameIn(s);

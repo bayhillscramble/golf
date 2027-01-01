@@ -155,7 +155,17 @@ export function closeSmallGaps() {
   }
 }
 
+// Opened from the Home Screen, an iPhone can lay a short page out as if the status bar weren't there, which leaves a gap
+// under the bottom bar. A page as tall as the screen avoids it.
+function fillScreen() {
+  if (!navigator.standalone) return;
+  const upright = innerHeight > innerWidth;
+  document.documentElement.style.minHeight = upright ? `${screen.height}px` : '';
+}
+
 export function startScreen() {
+  fillScreen();
+  addEventListener('resize', fillScreen);
   {
     const o = new ResizeObserver(fitBars);
     o.observe($('.top'));

@@ -4,14 +4,26 @@ import { esc } from './draw.js';
 import { oneDecimal, percent } from './format.js';
 import { segmented } from './markup.js';
 import { GAMES, completeRounds, courses, liveRound, profile, roundHistory, sameName, state } from './state.js';
-import { courseHandicap, halfRating, holesOn, plannedCourse, planningNine, teesOf } from './tees.js';
+import {
+  courseHandicap,
+  halfRating,
+  holeChoices,
+  holesOn,
+  isHalf,
+  nineFor,
+  parText,
+  parsFor,
+  plannedCourse,
+  planningNine,
+  teesOf,
+} from './tees.js';
 import { applyWeather, freshWeather, weatherLine } from './weather.js';
 
 // What any player should shoot from the tees they're playing, before the round starts
 export const expectedFor = (c, nine, tee, hcp, me) => {
   const h = me ? roundHistory() : hcp == null ? { base: null } : G.history([], { startHcp: hcp });
   const t = teesOf(c).find((t) => sameName(t.name, tee)) || c;
-  const half = holesOn(c) === 18 && nine !== 'all';
+  const half = isHalf(c, nine);
   const w = c.id === plannedCourse().id ? state.fc : freshWeather(c, 45)?.w || { temp: 70, wind: 6, rain: 'none' };
   return G.forecast(
     h,
@@ -22,7 +34,7 @@ export const expectedFor = (c, nine, tee, hcp, me) => {
 
 export const expectedText = (tee, hcp, me) => {
   const f = state.ex && expectedFor(state.ex.c, state.ex.nine, tee, hcp, me);
-  return f ? `Expected ${Math.round(f.exp)}` : 'No handicap';
+  return f ? `Expected ${Math.round(f.exp)}${parText(state.ex.c, state.ex.nine)}` : 'No handicap';
 };
 
 export const expectedTag = (tee, hcp, me) =>
@@ -106,12 +118,16 @@ export function expected() {
     }`;
   if (h.base == null)
     return `<section class="auth"><form id="hcpf" novalidate><h1>Your expected score</h1><div class="wf"><label for="hh">Handicap<input id="hh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="14.2"></label></div><p id="hherr" role="alert"></p><button class="btn go">Show my expected score</button><a class="swap link ctr" href="#play">${resume || 'No handicap? Start a round'}</a></form></section>`;
+  state.fc.nine = nineFor(
+    courses().find((c) => c.id === plannedCourse().id),
+    state.fc.nine,
+  );
   const c = plannedCourse();
   const cs = courses();
   const tee = c.tees?.find((t) => sameName(t.name, c.tee));
   const nine = planningNine(c);
   const cut = (L) => (!nine ? L : state.fc.nine === 'front' ? L.slice(0, 9) : L.slice(9));
-  const par = c.pars && G.sum(cut(c.pars));
+  const par = c.pars && G.sum(parsFor(c, state.fc.nine));
   const ch =
     par && courseHandicap(h.hcp, nine ? { ...c, rating: halfRating(c.rating) } : c, nine ? 9 : holesOn(c), par);
   const facts = [
@@ -121,18 +137,7 @@ export function expected() {
   ].filter((f) => f[1] != null);
   applyWeather(c);
   return `<div class="fit"><section class="say gloss"><h1><label for="fccourse">Your expected score</label></h1><select id="fccourse">${(cs.length ? cs : [c]).map((x) => `<option value="${esc(x.id || '')}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}${x.tee ? ', ' + esc(x.tee) : ''}</option>`).join('')}</select>${
-    holesOn(c) === 18 && c.pars
-      ? segmented(
-          'fcnine',
-          [
-            ['all', '18 holes'],
-            ['front', 'Front 9'],
-            ['back', 'Back 9'],
-          ],
-          state.fc.nine || 'all',
-          'Holes',
-        )
-      : ''
+    c.pars ? segmented('fcnine', holeChoices(cs.find((x) => x.id === c.id)), state.fc.nine, 'Holes') : ''
   }<div class="num" id="exp"></div><p id="rng"></p>${c.id ? '<button class="wxpill" id="wxp" data-act="wxsheet" aria-label="Weather"></button>' : ''}</section>
   <section>${facts.length ? `<div class="facts">${facts.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : ''}<button class="btn go" data-act="startfc">${resume || 'Start a round'}</button></section></div>
   ${done.length ? `<section class="band">${recentForm(h)}</section>` : ''}`;

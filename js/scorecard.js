@@ -15,7 +15,6 @@ import {
   GAMES,
   absHole,
   ballAt,
-  courses,
   currentRound,
   duel,
   everyone,
@@ -26,11 +25,11 @@ import {
   saveDoc,
   state,
 } from './state.js';
-import { mixed, teeFit, teeOf, teeOpts, teeWords, teesOf } from './tees.js';
+import { courseOf, mixed, teeFit, teeOf, teeOpts, teeWords, teesOf } from './tees.js';
 
 // Tees can change at any time, by anyone in the round
 export function teeRows(r) {
-  const T = teesOf(courses().find((c) => c.id === r.courseId));
+  const T = teesOf(courseOf(r));
   const P = r.team ? everyone(r) : [{ id: 'me' }];
   if (T.length < 2) return '';
   return `${r.team ? `<h3>${r.live ? 'Tees' : 'Players and tees'}</h3>` : ''}<div class="group teeset ${r.team ? '' : 'gap'}">${P.map(
@@ -45,7 +44,7 @@ export function teeRows(r) {
 
 export function putTee(r, id, name) {
   // true when it changed something
-  const c = courses().find((c) => c.id === r.courseId);
+  const c = courseOf(r);
   if (!teesOf(c).some((t) => sameName(t.name, name)) || sameName(teeOf(r, id), name)) return false;
   const f = teeFit(c, r, name);
   const p = everyone(r).find((p) => p.id === id);

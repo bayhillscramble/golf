@@ -202,5 +202,52 @@ suite('team games', async ({ open, ok, equal, out }) => {
     equal([round.team[1].tee, round.team[1].rating], 'Blue,74', 'new tees mid-round');
   }
 
-  await Promise.all([scramble(), twoTeams(), bestBall(), alternateShot(), strokePlay()]);
+  // Charger has nine holes: play it once, or twice for eighteen
+  async function chargerTwice() {
+    const page = await open({ docs: seed });
+    await game(page, 'solo');
+    await page.click('[data-act=nine][data-v=front]');
+    await page.selectOption('#scourse', 'cbayhillch');
+    equal(await page.locator('[data-act=nine]').allTextContents(), '9 holes,18 holes', 'two choices');
+    equal(await page.getAttribute('[data-act=nine][data-v=all]', 'aria-pressed'), 'true', 'nine unless you say so');
+    ok(/par 36/.test(await page.textContent('#setup')), 'par for nine');
+    const nine = +(await page.textContent('#hexp'));
+    await page.click('[data-act=nine][data-v=twice]');
+    ok(/par 72/.test(await page.textContent('#setup')), 'par for eighteen');
+    const both = +(await page.textContent('#hexp'));
+    ok(Math.abs(both - nine * 2) <= 2, `expected ${nine} for nine, ${both} for eighteen`);
+    await page.screenshot({ path: `${out}/charger-setup.png` });
+    await page.click('#setup a[href="#expected"]');
+    equal(await page.textContent('#exp'), both, 'the same on the expected score page');
+    await page.screenshot({ path: `${out}/charger-expected.png` });
+    await page.click('[data-act=startfc]');
+    equal(await page.getAttribute('[data-act=nine][data-v=twice]', 'aria-pressed'), 'true', 'still eighteen');
+    await page.click('text=Tee off');
+    await page.waitForSelector('#hole');
+    const first = await page.textContent('.hname p');
+    for (let hole = 0; hole < 9; hole++) {
+      await setStep(page, 'score', 5);
+      await page.click('[data-k=next]');
+    }
+    equal(await page.textContent('.hname h1'), 'Hole 10', 'the tenth');
+    const again = await page.textContent('.hname p');
+    const yards = (words) => words.match(/Par \d|\d+ yards/g);
+    equal(yards(again), yards(first), 'is the first hole again');
+    await page.screenshot({ path: `${out}/charger-10.png` });
+    for (let hole = 9; hole < 18; hole++) {
+      await setStep(page, 'score', 5);
+      await page.click('[data-k=next]');
+    }
+    await page.waitForSelector('textarea#notes');
+    await page.waitForTimeout(900);
+    const docs = Object.values(await page.docs());
+    const round = docs.find((d) => d.courseId === 'cbayhillch' && d.holesN === 18);
+    equal([round.par, round.status, round.holes.length], '72,done,18', 'saved as eighteen');
+    equal(docs.find((d) => d.id === 'cbayhillch').pars.length, 9, 'the course itself is unchanged');
+    await page.click('text=Keep them private');
+    await game(page, 'solo');
+    equal(await page.locator('[data-act=nine]').count(), 3, 'other courses keep their three choices');
+  }
+
+  await Promise.all([chargerTwice(), scramble(), twoTeams(), bestBall(), alternateShot(), strokePlay()]);
 });

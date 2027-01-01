@@ -7,7 +7,6 @@ import { penaltiesByType } from './round-detail.js';
 import { counts, shotSplit } from './shots.js';
 import {
   GAMES,
-  absHole,
   countsForStats,
   duel,
   everyRow,
@@ -21,6 +20,7 @@ import {
   theirs,
 } from './state.js';
 import { teamInsights } from './team-insights.js';
+import { courseHole } from './tees.js';
 import { trendHtml, setTrendRows } from './trends.js';
 
 export const gapRow = (l, v, m, sub = '') =>
@@ -446,7 +446,7 @@ export function heatCard() {
   const H = {};
   R.forEach((r) =>
     r.holes.forEach((q, i) => {
-      if (q.score != null) (H[absHole(r, i)] ||= []).push(q);
+      if (q.score != null) (H[courseHole(r, i)] ||= []).push(q);
     }),
   );
   const N = Math.max(9, ...Object.keys(H).map((k) => +k + 1)) > 9 ? 18 : 9;

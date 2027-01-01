@@ -34,7 +34,7 @@ import {
   today,
 } from './state.js';
 import { Store } from './store.js';
-import { holesOn, teeFit, teeOpts, teesOf } from './tees.js';
+import { holesOn, isHalf, teeFit, teeOpts, teesOf } from './tees.js';
 import { toast } from './toast.js';
 import { SHARED, cleanSetup, cleanShared, cleanText, explain, numberWithin, wholeWithin } from './validate.js';
 import { fetchWeather } from './weather.js';
@@ -85,7 +85,7 @@ export function invite(s, c, game) {
         {
           game,
           course: c,
-          nine: holesOn(c) === 18 ? s.nine : 'all',
+          nine: isHalf(c, s.nine) ? s.nine : 'all',
           vs: game === 'scramble' && !!s.vs,
           net: !!((game === 'best' || (game === 'scramble' && s.vs)) && s.net && c.si),
           drives: game === 'scramble' ? s.drives : 0,
@@ -206,7 +206,7 @@ export function lobby() {
   const alt = d.setup.game === 'alt';
   const first = state.firstId && P.some((p) => p.user_id === state.firstId) ? state.firstId : d.host;
   const kept = dialog.open && $('#lobby') ? document.activeElement?.dataset?.k : null;
-  const html = `${sheetHeader('<button class="tbtn" data-act="lvlobby">Leave</button>', GAMES[d.setup.game], '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="foot2 mid">${esc(d.setup.course.name)}</p><div class="code"><span>Round code</span><b aria-label="Round code ${d.code.split('').join(' ')}">${d.code.slice(0, 3)}<i></i>${d.code.slice(3)}</b><button class="btn wide ${P.length < 2 ? 'go' : ''}" data-act="share" data-k="share">Send invite link</button></div>
+  const html = `${sheetHeader('<button class="tbtn" data-act="lvlobby">Leave</button>', GAMES[d.setup.game], '<button class="tbtn strong" data-act="close">Close</button>')}<div class="sheet" id="lobby"><p class="foot2 mid">${esc(d.setup.course.name)}, ${isHalf(d.setup.course, d.setup.nine) ? `${d.setup.nine} 9` : `${holesOn(d.setup.course)} holes`}</p><div class="code"><span>Round code</span><b aria-label="Round code ${d.code.split('').join(' ')}">${d.code.slice(0, 3)}<i></i>${d.code.slice(3)}</b><button class="btn wide ${P.length < 2 ? 'go' : ''}" data-act="share" data-k="share">Send invite link</button></div>
   <div class="group gap texp">${P.map((p, k) => `<label class="item duo">${playerFace(T, k)}<span><b>${esc(p.name)}</b>${p.hcp == null ? '' : `<small>Handicap ${oneDecimal(p.hcp)}</small>`}${expectedTag(lt(p), p.hcp, p.user_id === me)}</span>${LT.length > 1 ? `<select data-ltee="${esc(p.user_id)}" data-k="lt${esc(p.user_id)}" aria-label="${esc(p.name)}’s tees">${teeOpts(LT, lt(p))}</select>` : ''}</label>`).join('')}</div>
   ${
     (d.setup.game === 'best' || d.setup.vs === true) && P.length > 1

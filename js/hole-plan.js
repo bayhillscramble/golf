@@ -1,10 +1,10 @@
 import * as G from './golf.js';
 import { esc } from './draw.js';
-import { absHole, countsForStats, courses, names, oneBall, roundHistory, rounds } from './state.js';
-import { courseHandicap } from './tees.js';
+import { absHole, countsForStats, names, oneBall, roundHistory, rounds } from './state.js';
+import { courseHandicap, courseHole, courseOf } from './tees.js';
 
 export const strokeIndexes = (r) => {
-  const c = courses().find((c) => c.id === r.courseId);
+  const c = courseOf(r);
   const si = c?.si && r.holes.map((_, j) => c.si[absHole(r, j)]);
   return si && si.every(Boolean) ? si : null;
 };
@@ -17,7 +17,7 @@ export function shotsOn(r, i) {
 }
 
 export const pastOn = (r, i) => {
-  const a = absHole(r, i);
+  const a = courseHole(r, i);
   const par = r.holes[i].par;
   return rounds()
     .filter(
@@ -30,8 +30,8 @@ export const pastOn = (r, i) => {
         x.date <= r.date,
     )
     .sort((x, y) => (x.date < y.date ? -1 : 1))
-    .map((x) => x.holes[a - (x.nine === 'back' ? 9 : 0)])
-    .filter((h) => h?.score != null && h.par === par);
+    .flatMap((x) => x.holes.filter((_, j) => courseHole(x, j) === a))
+    .filter((h) => h.score != null && h.par === par);
 };
 
 export function holePlan(r) {
@@ -47,7 +47,7 @@ export function holePlan(r) {
         );
   }
   const f = G.forecast(roundHistory(), r, r.weather || {});
-  const si = courses().find((c) => c.id === r.courseId)?.si;
+  const si = courseOf(r)?.si;
   return (
     f &&
     G.plan(
