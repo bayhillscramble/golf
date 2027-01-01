@@ -29,6 +29,7 @@ create table public.players (
   name text not null check (length(name) between 1 and 24),
   hcp numeric check (hcp between -10 and 54),
   side smallint not null default 0 check (side in (0, 1)),
+  tee text check (length(tee) between 1 and 30), -- null: the tees the host picked
   joined_at timestamptz not null default clock_timestamp(),
   primary key (game_id, user_id)
 );
@@ -98,6 +99,12 @@ begin
   update public.players p set side = set_side.side where p.game_id = game and p.user_id = player;
 end $$;
 
+create function public.set_tee(game uuid, tee text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.players p set tee = left(trim(set_tee.tee), 30) where p.game_id = game and p.user_id = auth.uid();
+  if not found then raise exception 'not_allowed'; end if;
+end $$;
+
 create function public.start_game(game uuid, first uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -132,9 +139,9 @@ end $$;
 create function public.delete_me() returns void language sql security definer set search_path = '' as
 $$ delete from auth.users where id = auth.uid() $$;
 
-revoke all on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int),
+revoke all on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int), public.set_tee(uuid, text),
   public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() from public, anon;
-grant execute on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int),
+grant execute on function public.create_game(jsonb, text, numeric), public.join_game(text, text, numeric), public.set_side(uuid, uuid, int), public.set_tee(uuid, text),
   public.start_game(uuid, uuid), public.leave_game(uuid), public.put_hole(uuid, int, jsonb), public.delete_me() to authenticated;
 
 alter publication supabase_realtime add table public.docs, public.games, public.players, public.holes;

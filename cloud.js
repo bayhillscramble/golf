@@ -66,7 +66,7 @@ const Cloud = window.claude ? null : (() => {
   let here = null; L.at = {}; L.here = h => { if (h === here) return; here = h; if (chan?.state === 'joined') chan.track({ hole: h }); };
   L.look = look;
   L.create = (setup, name, hcp) => rpc('create_game', { setup, name, hcp }); L.join = (code, name, hcp) => rpc('join_game', { code, name, hcp });
-  L.side = (game, player, side) => rpc('set_side', { game, player, side }).finally(nudge); L.start = (game, first) => rpc('start_game', { game, first }).finally(nudge); L.leave = game => rpc('leave_game', { game });
+  L.side = (game, player, side) => rpc('set_side', { game, player, side }).finally(nudge); L.tee = (game, tee) => rpc('set_tee', { game, tee }).finally(nudge); L.start = (game, first) => rpc('start_game', { game, first }).finally(nudge); L.leave = game => rpc('leave_game', { game });
   L.waiting = (g, hole) => pend[g + '/' + hole] || {};
   L.send = (g, hole, patch) => { const k = g + '/' + hole; pend[k] = { ...pend[k], ...patch }; save(PK, pend); push(); };
   async function push() {
