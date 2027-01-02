@@ -38,7 +38,7 @@ const roundRow = (r) => {
 const list = () =>
   open.length
     ? `<div class="group">${open.map(roundRow).join('')}</div>`
-    : '<p class="state">No open rounds right now</p>';
+    : '<p class="state">No open rounds right now.<br>When a friend starts a live round, it shows here.</p>';
 
 /** What the button on the front page says. */
 export function joinLabel() {

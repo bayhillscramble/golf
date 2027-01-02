@@ -30,7 +30,7 @@ suite('solo golfer', async ({ open, ok, equal, out }) => {
   ok(!/weather|mph/i.test(await text('#hole')), 'weather stays out of the way while playing');
   ok((await text('.hname')).includes('380 yards'), 'yards on the first hole');
   ok(!/Expected score/.test(await text('#hole')), 'no expected score without a handicap');
-  equal(await page.locator('text=Tap the picture where').count(), 1, 'first-time hint');
+  equal(await page.locator('text=Tap where your ball finished').count(), 1, 'first-time hint');
   for (let hole = 0; hole < 18; hole++) {
     const par = +(await text('.hname p')).match(/Par (\d)/)[1];
     await setStep(page, 'score', par + 1);

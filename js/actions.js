@@ -81,6 +81,8 @@ import {
   weatherSheet,
 } from './weather.js';
 
+const liking = new Set(); // posts whose like is on its way; another tap waits for the answer
+
 export const actions = {
   leave: leaveSheet,
   course1: (v) => teeSheet(v),
@@ -311,7 +313,7 @@ export const actions = {
   },
   cheer: async (v) => {
     const p = clubhouse.L.find((p) => p.id === v);
-    if (!p || p.mine) return;
+    if (!p || p.mine || liking.has(v)) return;
     const set = (on) => {
       p.cheered = on;
       p.cheers += on ? 1 : -1;
@@ -321,12 +323,15 @@ export const actions = {
     };
     const on = !p.cheered;
     set(on);
+    liking.add(v);
     try {
       await club.cheer(v, on);
       clubKeep();
     } catch (e) {
       set(!on);
       toast(explain(e));
+    } finally {
+      liking.delete(v);
     }
   },
   report: (v) =>

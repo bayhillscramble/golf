@@ -1,4 +1,4 @@
-// The Clubhouse: reading, liking, reporting, posting by hand and by itself, and staying private.
+// The Clubhouse: reading, liking, reporting, posting by hand and by itself, and not posting.
 const { suite, ME } = require('./support/app.js');
 const { seed } = require('./support/data.js');
 
@@ -53,6 +53,7 @@ suite('clubhouse', async ({ open, ok, equal }) => {
     ok(/13/.test(await like.textContent()), 'a like counts');
     await like.click();
     await page.waitForFunction(() => /12/.test(document.querySelector('.posts [data-act=cheer]').textContent));
+    await page.waitForFunction(() => JSON.parse(localStorage.posts).every((p) => !p.cheered));
     await offline(page, true);
     await like.click();
     await page.waitForTimeout(900);
@@ -129,9 +130,9 @@ suite('clubhouse', async ({ open, ok, equal }) => {
   async function sharing() {
     const page = await open({ docs: { ...seed, ...finished('a1') } });
     await finish(page);
-    await page.waitForSelector('text=Share your rounds?');
+    await page.waitForSelector('text=Post your rounds?');
     ok(!(await page.evaluate(() => window.calls)).includes('club_post'), 'nothing goes up before yes');
-    await page.click('text=Share my rounds');
+    await page.click('text=Post my rounds');
     await page.waitForSelector('#toast >> text=Posted');
     await page.click('#toast button');
     await page.waitForTimeout(400);
@@ -161,12 +162,12 @@ suite('clubhouse', async ({ open, ok, equal }) => {
   async function keepingPrivate() {
     const page = await open({ docs: { ...seed, ...finished('b1') } });
     await finish(page);
-    await page.click('text=Keep them private');
+    await page.click('text=Don’t post them');
     await page.waitForTimeout(900);
     await nextRound(page, finished('b2'));
     await finish(page);
     await page.waitForTimeout(1000);
-    equal((await mine(page)).length, 0, 'private stays private');
+    equal((await mine(page)).length, 0, 'nothing is posted');
     equal(await page.locator('dialog[open]').count(), 0, 'and is not asked again');
   }
 

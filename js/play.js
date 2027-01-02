@@ -76,6 +76,13 @@ export function playView() {
   const si = strokeIndexes(r, other && !vs ? who : 'me')?.[i];
   const far = mixedTees ? teamYards(r, i) : [];
   const note = holeNote(r, i);
+  // Shown above the pictures until the first time they're used
+  const tip =
+    other || done
+      ? ''
+      : scr
+        ? !i && !plan && !profile().dragged && 'Drag any ball to where it was'
+        : i < 3 && !profile().tapped && !r.holes.some((q) => q.tee || q.app) && 'Tap where your ball finished';
   const hm = mapOf(r.courseId, a, h.par);
   const names = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double', 3: 'Triple' };
   const word = (v) => (v === 1 ? 'Ace' : names[v - h.par] || `${v - h.par} over`);
@@ -106,12 +113,12 @@ export function playView() {
     )
     .join('')}</div>
   <div class="hname"><button data-act="hole" data-v="${i - 1}" data-k="prev" aria-label="Previous hole" ${i ? '' : 'disabled'}>${arrowIcon(-1)}</button><div><h1>Hole ${a + 1}</h1><p>${[`Par ${h.par}`, far.length > 1 && far[0] < far.at(-1) ? `${far[0]}–${far.at(-1)} yd` : yd && `${yd} yards`, si && `Handicap ${si}`].filter(Boolean).join('<i></i>')}</p></div><button data-act="hole" data-v="${i + 1}" data-k="fwd" aria-label="Next hole" ${last ? 'disabled' : ''}>${arrowIcon(1)}</button></div></div>
-  ${best || vs ? whoRow(r, i, who) : ''}${moved || `<p class="hnote">${!other && scr && !i && !plan && !profile().dragged ? '<b>Drag any ball to where it was</b>' : !other && !scr && !profile().tapped && !r.holes.some((q) => q.tee || q.app) ? '<b>Tap the picture where your ball finished</b>' : other ? shotsNote(r, i, who) : plan ? `<b>${scr ? 'Your average' : 'Expected score'} ${plan[i].toFixed(1)}</b>` : ''}${note && !other && !(scr && !i && !plan && !profile().dragged) && (scr || profile().tapped || r.holes.some((q) => q.tee || q.app)) ? `<span>${note}</span>` : ''}</p>`}
+  ${best || vs ? whoRow(r, i, who) : ''}${moved || `<p class="hnote">${other ? shotsNote(r, i, who) : plan ? `<b>${scr ? 'Your average' : 'Expected score'} ${plan[i].toFixed(1)}</b>` : ''}${note && !other && !tip ? `<span>${note}</span>` : ''}</p>`}
   <div class="steps ${other ? 'one' : ''}">${step('score', vs && other ? 'Their score' : other ? `${esc(nameOf(r, who))}’s score` : best ? 'Your score' : scr ? 'Team score' : 'Score', typeof sc === 'number' ? sc : null, h.par, 1, 20, typeof sc === 'number' ? word(sc) : 'Tap for par')}${other ? '' : step('putts', 'Putts', h.putts, h.score == null ? 2 : Math.min(2, h.score - 1), 0, h.score == null ? 9 : h.score - 1, h.putts == null ? 'Tap to set' : h.putts === 0 ? 'Holed out' : h.putts === 1 ? 'One putt' : `${['', '', 'Two', 'Three', 'Four'][h.putts] || h.putts} putts`)}</div>
   ${
     other
       ? otherBall(r, i, who)
-      : `  ${scr ? (r.game === 'alt' ? altStrip(r, i) : shotPicker(r, h)) : `<div class="pads ${h.par > 3 ? '' : 'one'}">${h.par > 3 ? `<div><h3>Tee shot</h3>${shotPad('tee', h.tee, best ? 0.92 : 0.98, hm, penaltyShot(h) === 'tee' ? penaltiesOf(h) : null, state.fly === 'tee')}</div>` : ''}<div><h3>${gir === false && !h.app ? 'Missed green' : h.par > 3 ? 'Approach' : 'Tee shot'}</h3>${shotPad('app', gir ? 'hit' : h.app, best ? 0.92 : 0.98, hm, penaltyShot(h) === 'app' ? penaltiesOf(h) : null, state.fly === 'app')}</div></div>`}
+      : `${tip ? `<p class="hnote tip"><b>${tip}</b></p>` : ''}${scr ? (r.game === 'alt' ? altStrip(r, i) : shotPicker(r, h)) : `<div class="pads ${h.par > 3 ? '' : 'one'}">${h.par > 3 ? `<div><h3>Tee shot</h3>${shotPad('tee', h.tee, best ? 0.92 : 0.98, hm, penaltyShot(h) === 'tee' ? penaltiesOf(h) : null, state.fly === 'tee')}</div>` : ''}<div><h3>${gir === false && !h.app ? 'Missed green' : h.par > 3 ? 'Approach' : 'Tee shot'}</h3>${shotPad('app', gir ? 'hit' : h.app, best ? 0.92 : 0.98, hm, penaltyShot(h) === 'app' ? penaltiesOf(h) : null, state.fly === 'app')}</div></div>`}
   <div class="extras ${scr ? 'two' : ''}">${
     scr
       ? ''
@@ -187,7 +194,6 @@ export function finish(force) {
         ? 'You can still finish. Your team’s stats will cover the holes you played.'
         : 'You can still finish. The holes you played count toward your stats, but the round won’t count toward your handicap or expected score.',
       [
-        ['Finish anyway', () => finish(true)],
         [
           `Go to hole ${m + 1 + (r.nine === 'back' ? 9 : 0)}`,
           () => {
@@ -195,6 +201,7 @@ export function finish(force) {
             render();
           },
         ],
+        ['Finish anyway', () => finish(true)],
       ],
     );
   }
