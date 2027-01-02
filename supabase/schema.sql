@@ -351,3 +351,26 @@ create function public.seen_now() returns void language sql security definer set
 $$;
 revoke all on function public.seen_now() from public, anon;
 grant execute on function public.seen_now() to authenticated;
+
+-- New accounts need the invite code. It is kept here only, never in the app's files. To change it: update private.invite set code = '...';
+create table private.invite (
+  one boolean primary key default true check (one),
+  code text not null check (code ~ '[A-Za-z0-9]')
+);
+alter table private.invite enable row level security;
+revoke all on private.invite from public, anon, authenticated;
+create function private.check_invite() returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  given text := new.raw_user_meta_data ->> 'invite';
+begin
+  if tg_op = 'INSERT' and not exists (
+    select 1 from private.invite i
+    where regexp_replace(upper(i.code), '[^A-Z0-9]', '', 'g') = regexp_replace(upper(coalesce(given, '')), '[^A-Z0-9]', '', 'g')
+  ) then
+    raise exception 'wrong invite code';
+  end if;
+  new.raw_user_meta_data := new.raw_user_meta_data - 'invite';
+  return new;
+end $$;
+revoke all on function private.check_invite() from public, anon, authenticated;
+create trigger check_invite before insert or update of raw_user_meta_data on auth.users for each row execute function private.check_invite();

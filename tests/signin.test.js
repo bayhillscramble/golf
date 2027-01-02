@@ -41,7 +41,11 @@ suite(
           if (!right) return json(400, { code: 'invalid_credentials', message: 'x' });
           return json(200, { ...session, user: { id: ME, email: 'ann@example.com' } });
         }
-        if (/\/signup/.test(url)) return json(422, { code: 'user_already_exists', message: 'x' });
+        if (/\/signup/.test(url)) {
+          const right = request.postDataJSON().data.invite === 'PAR-72';
+          if (!right) return json(500, { code: 'unexpected_failure', message: 'x' });
+          return json(422, { code: 'user_already_exists', message: 'x' });
+        }
         return json(200, []);
       };
       const page = await open({ hash: 'about:blank', signedIn: false });
@@ -94,9 +98,16 @@ suite(
       await page.fill('#ae', 'ann@example.com');
       await page.fill('#ap', 'something');
       await page.click('#ago');
+      await page.waitForSelector('text=Enter your invite code');
+      await page.fill('#ai', 'guess');
+      await page.click('#ago');
+      await page.waitForSelector('text=invite code isn’t right');
+      await page.fill('#ai', 'PAR-72');
+      await page.click('#ago');
       await page.waitForSelector('text=already have an account');
       await page.restart(null, '');
       await page.click('text=Log in');
+      equal(await page.locator('#ai').count(), 0, 'no invite code to log in');
       await page.fill('#ae', 'ann@example.com');
       await page.fill('#ap', 'wrong-one');
       await page.click('#ago');

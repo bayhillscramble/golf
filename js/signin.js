@@ -47,7 +47,7 @@ export function signIn() {
   const make = state.door === 'new';
   if (!state.door)
     return `<section class="auth"><div class="shot"></div><div class="doors"><h1 class="mark"><img src="img/mark.svg" alt="" width="108" height="108"><span>Bay Hill<br>Scramble</span></h1>${inv ? '<p>You’re invited to a round.</p>' : ''}<button class="btn go" data-act="door" data-v="new">Create account</button><button class="btn glass" data-act="door" data-v="in">Log in</button></div></section>`;
-  return `<section class="auth in"><div class="shot"></div><button type="button" class="doorback" data-act="door" data-v=""><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>Back</button><form id="authf" novalidate><h1>${make ? 'Create account' : 'Log in'}</h1><div class="wf"><label for="ae">Email<input id="ae" type="email" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(state.typedE || '')}"></label><label for="ap">Password<input id="ap" type="password" maxlength="72" ${make ? 'placeholder="At least 8 characters" ' : ''}autocomplete="${make ? 'new-password' : 'current-password'}"></label></div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${make ? 'Create account' : 'Log in'}</button></form></section>`;
+  return `<section class="auth in ${make ? 'join' : ''}"><div class="shot"></div><button type="button" class="doorback" data-act="door" data-v=""><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>Back</button><form id="authf" novalidate><h1>${make ? 'Create account' : 'Log in'}</h1><div class="wf"><label for="ae">Email<input id="ae" type="email" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(state.typedE || '')}"></label><label for="ap">Password<input id="ap" type="password" maxlength="72" ${make ? 'placeholder="At least 8 characters" ' : ''}autocomplete="${make ? 'new-password' : 'current-password'}"></label>${make ? '<label for="ai">Invite code<input id="ai" maxlength="30" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="From whoever invited you"></label>' : ''}</div><p id="welerr" role="alert"></p><button class="btn go" id="ago">${make ? 'Create account' : 'Log in'}</button></form></section>`;
 }
 
 export const whileWorking = async (label, f) => {
@@ -95,10 +95,12 @@ export async function submitLogin() {
   const make = state.door === 'new';
   if (make ? p.length < 8 : !p)
     return say(make ? 'Use at least 8 characters for your password.' : 'Enter your password.');
+  const invite = make ? $('#ai').value.trim() : '';
+  if (make && !invite) return say('Enter your invite code.');
   say('');
   b.disabled = true;
   b.textContent = 'One moment';
-  const bad = await enter(make, e, p);
+  const bad = await enter(make, e, p, invite);
   if (!bad) {
     save('golf.known', true);
     return location.reload();

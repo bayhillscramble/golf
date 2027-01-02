@@ -1283,6 +1283,10 @@ html:has(body:not(.door)) #nav {
 .door .auth.in .shot {
   height: 46%;
 }
+/* The longer form keeps clear of the picture */
+.door .auth.join .shot {
+  height: calc(100% - env(safe-area-inset-bottom, 0px) - 480px);
+}
 
 /* ---------- Home ---------- */
 

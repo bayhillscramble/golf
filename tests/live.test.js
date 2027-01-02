@@ -1,5 +1,5 @@
 // A live round on the real server: every player has an account and a phone of their own.
-// Makes its own accounts and deletes them when it is done. node tests/live.test.js <stroke|scramble|teams|best|alt>
+// Makes its own accounts and deletes them when it is done. INVITE=<the invite code> node tests/live.test.js <stroke|scramble|teams|best|alt>
 const crypto = require('node:crypto');
 const { suite, setStep } = require('./support/app.js');
 
@@ -34,6 +34,7 @@ suite(
       await page.click('text=Create account');
       await page.fill('#ae', `livecheck${run}-${name.toLowerCase()}@example.com`);
       await page.fill('#ap', password);
+      await page.fill('#ai', process.env.INVITE || '');
       await page.click('#ago');
       await page.waitForSelector('#welf');
       phones[k] = page;

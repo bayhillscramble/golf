@@ -39,10 +39,14 @@ const readablePhone = (phone) => '+' + phone.replace(/^1(\d{3})(\d{3})(\d{4})$/,
 /** What the account was made with: an email address, or a phone number. */
 export const email = user?.email || (user?.phone ? readablePhone(user.phone) : '');
 
-/** Logs in, or makes an account. Returns a message to show, or nothing when it worked. */
-export async function enter(isNew, address, password) {
+/** Logs in, or makes an account with an invite code. Returns a message to show, or nothing when it worked. */
+export async function enter(isNew, address, password, invite) {
   const details = { email: address, password };
-  const { data, error } = await caught(isNew ? sb.auth.signUp(details) : sb.auth.signInWithPassword(details));
+  const { data, error } = await caught(
+    isNew ? sb.auth.signUp({ ...details, options: { data: { invite } } }) : sb.auth.signInWithPassword(details),
+  );
+  // The database turns away a wrong code, which arrives here as a failure to save the account
+  if (isNew && error?.status === 500) return 'That invite code isn’t right.';
   if (error) return ENTER[error.code] || (error.status >= 400 ? 'That didn’t work. Try again.' : OFFLINE);
   if (!data.session) return 'Check your email to confirm your account, then log in.';
 }

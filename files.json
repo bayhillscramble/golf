@@ -1,7 +1,7 @@
 {
- "made": 1798844561805,
+ "made": 1798853874205,
  "files": {
-  "css/app.css": "7b549f834fa18593fe9e12d661fa799e2d5eb37d8f6b718073378d91a793e581",
+  "css/app.css": "7b364b363313c847f34a5d79576d59425c9d8f42d1c1489354e7e9d3f7f7a035",
   "fonts/libre-franklin.woff2": "e9605961d5853f616baf077ae59690e86b9fa6a9c3734f17d6c7f5e3d5e69fe8",
   "img/animals.webp": "3b19fea87538cbfc356e0ab44519399393fe37b41ffbc5740bf042b89a346939",
   "img/bay.jpg": "f2d2aa9c55493119b0a845ec6c63a9586236130b9db12b2ac6ce9c76ce45af22",
@@ -14,7 +14,7 @@
   "index.html": "8a34fe2a8a6d9c6d446e74567ab569ae03f23ebfc026cfcd94c339834f6ca10d",
   "js/actions.js": "102e6d8557ba2a8d60dbc8fb07cc2d4a726e5ee8ca90cf883ebc8c5d465408e1",
   "js/birdie.js": "4b664f7710a43baa27542e373ae8ff47db3f885000cc31eb6960d8451af7ac4c",
-  "js/cloud/account.js": "3598eb521a943002334c6fef76c7cec5c5df64bf57f4a9e74dc2d6fc5e067e86",
+  "js/cloud/account.js": "5eda19c43184dbad9e9772930982972286ef6df81d4b88bf85b455ece6e90a13",
   "js/cloud/client.js": "1bca861ee05c13f60b17659e231cea3336e193706f1c9c9ff8e483f90bbdffe1",
   "js/cloud/clubhouse.js": "a406c20dc2e875a0499e2957610c59ee4da29754f2cb2852518f6133298b5f1a",
   "js/cloud/docs.js": "b60c537feb9430ea684783d61240899bb0e0aaf1ea2a8fd163dedcc9f59fc8ec",
@@ -52,7 +52,7 @@
   "js/setup.js": "19f0f9bb056cceaee170181c189885d576408ec6ea71f8627139c3b806bcd259",
   "js/sheets.js": "d494057df3d0ff92ae4880dbf730793ec30c815286eb24483ad1a3c1bf260bd9",
   "js/shots.js": "3623c5a44a1d86c476acfead28d77e62120107dfd5ca8f18f732bbbe4852124f",
-  "js/signin.js": "2ce1f9cb12b9eb39ab5d65a4b93cb2d696d2f8f66deca6bccef3e59339f3c301",
+  "js/signin.js": "67bd0474552168d2aa4958331e22506408c3276c288a6298db0946d764c4e39c",
   "js/state.js": "38d2f99214d850eb7f0a2e0abc70d447e057cccdf7df57c26aa2f533fa2155eb",
   "js/store.js": "11468c9cbf8be1941bced8d910cc4c69336ff4d025c01fc9f9390cf63670bf2e",
   "js/team-insights.js": "782616fe847ed854d4a0be61cffc6566b5c4fe9b1f6209de8ea9f12327c19334",
