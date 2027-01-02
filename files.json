@@ -1,5 +1,5 @@
 {
- "made": 1798857073706,
+ "made": 1798858015980,
  "files": {
   "css/app.css": "a904d8a63c20d58834e956d9d2e30781c7d5b10907ef1ad5ca6cfbab5bfc815c",
   "fonts/libre-franklin.woff2": "e9605961d5853f616baf077ae59690e86b9fa6a9c3734f17d6c7f5e3d5e69fe8",
@@ -12,7 +12,7 @@
   "img/lake.jpg": "56bff17d747354959495555cb9845a552024bd625998a3a5aaa2b1779c079d73",
   "img/mark.svg": "12bc372b196dc74ee1df1945087af7b22d013b854d180ac775800a92c9a08224",
   "index.html": "8a34fe2a8a6d9c6d446e74567ab569ae03f23ebfc026cfcd94c339834f6ca10d",
-  "js/actions.js": "479fbde41683c6707e1332cda8a4c581b4e7f469fe34861d75b9a7b1ad2ab8eb",
+  "js/actions.js": "dd47a8a31cabd9c2d115833ab057a22b41dea7530bd01b0fb37c2bd0a370e821",
   "js/birdie.js": "4b664f7710a43baa27542e373ae8ff47db3f885000cc31eb6960d8451af7ac4c",
   "js/cloud/account.js": "5eda19c43184dbad9e9772930982972286ef6df81d4b88bf85b455ece6e90a13",
   "js/cloud/client.js": "1bca861ee05c13f60b17659e231cea3336e193706f1c9c9ff8e483f90bbdffe1",
@@ -42,7 +42,7 @@
   "js/penalties.js": "f671a0a7b60f8c7ee4f5e0301eb1b392cdf6788ab8ed6e1ab728e80debe8c4d1",
   "js/photo-views.js": "e158b3615fd60bafe2cb43af1be02de9977f5c2bfcdefe65632bee0864cf101a",
   "js/pictures.js": "a334555c7726cbf8ab7387d659c847c7fad100a77047455c0c9a4c98edd06e73",
-  "js/play.js": "e09bf9003bc0762893096d9f82017a5b9476b8ff5bf933e85798e0d894fda12f",
+  "js/play.js": "5795a061f625d887a39e3965ca9e388893260ebe8e4787c0cf46103364cd54b5",
   "js/recover.js": "afeab16845bb58c3d79981c4dde038352a71c819c53b79842bb8170fcc35596f",
   "js/round-detail.js": "06d00a642ce75704450b0cfcce4a555953198ecbaa447e4b6b26aca16cfeca0e",
   "js/rounds.js": "3875efcc2a9e56db6b86d88350c2d1df41231e46c2096c2c0021cb8d67fefee8",

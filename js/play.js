@@ -86,18 +86,24 @@ export function playView() {
   const hm = mapOf(r.courseId, a, h.par);
   const names = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double', 3: 'Triple' };
   const word = (v) => (v === 1 ? 'Ace' : names[v - h.par] || `${v - h.par} over`);
+  // A hole starts at par, and that's what Next hole saves. Someone scoring on their own phone is left blank here
+  const par = r.status === 'live' && sc == null && (!other || !r.live);
+  const full = h.score ?? (par ? h.par : null);
   const step = (act, label, v, def, min, max, sub) => {
     const at = v ?? def;
+    const given = act === 'score' && par;
     const b = (n, k, name, sign) =>
       `<button data-act="${act}" data-v="${n}" data-k="${act}${k}" aria-label="${label}, ${name}" ${n > max || (n !== '' && n < min) ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14${sign}"/></svg></button>`;
-    return `<div class="step ${v == null ? 'un' : ''}" data-s="${act}" data-now="${v ?? ''}" data-def="${def}"><h3>${label}</h3><div>${b(v === min ? '' : at - 1, 'less', 'one less', '')}<button class="sv" ${v == null ? `data-act="${act}" data-v="${def}"` : 'aria-disabled="true"'} data-k="${act}set" aria-label="${label} ${v ?? `not set. Tap for ${def}`}">${at}</button>${b(at + 1, 'more', 'one more', 'M12 5v14')}</div><small>${sub}</small></div>`;
+    return `<div class="step ${given ? 'par' : v == null ? 'un' : ''}" data-s="${act}" data-now="${v ?? ''}" data-def="${def}"><h3>${label}</h3><div>${b(v === min ? '' : at - 1, 'less', 'one less', '')}<button class="sv" ${v == null ? `data-act="${act}" data-v="${def}"` : 'aria-disabled="true"'} data-k="${act}set" aria-label="${label} ${v ?? (given ? `${def}, par` : `not set. Tap for ${def}`)}">${at}</button>${b(at + 1, 'more', 'one more', 'M12 5v14')}</div><small>${sub}</small></div>`;
   };
   const nextP = vs
-    ? !r.live && sc != null && (other ? h.score : h.foe) == null
+    ? !r.live && (sc != null || par) && (other ? h.score : h.foe) == null
       ? { id: other ? 'me' : 'foe', name: 'Them' }
       : null
-    : best && (!r.live || other) && sc != null
-      ? [...r.team.slice(r.team.findIndex((p) => p.id === who) + 1), ...r.team].find((p) => ballAt(h, p.id) == null)
+    : best && (!r.live || other) && (sc != null || par)
+      ? [...r.team.slice(r.team.findIndex((p) => p.id === who) + 1), ...r.team].find(
+          (p) => p.id !== who && ballAt(h, p.id) == null,
+        )
       : null;
   const mv = r.live && !done && movedOn(r, i, best);
   if (r.live && !done) Live.here(i);
@@ -114,7 +120,7 @@ export function playView() {
     .join('')}</div>
   <div class="hname"><button data-act="hole" data-v="${i - 1}" data-k="prev" aria-label="Previous hole" ${i ? '' : 'disabled'}>${arrowIcon(-1)}</button><div><h1>Hole ${a + 1}</h1><p>${[`Par ${h.par}`, far.length > 1 && far[0] < far.at(-1) ? `${far[0]}–${far.at(-1)} yd` : yd && `${yd} yards`, si && `Handicap ${si}`].filter(Boolean).join('<i></i>')}</p></div><button data-act="hole" data-v="${i + 1}" data-k="fwd" aria-label="Next hole" ${last ? 'disabled' : ''}>${arrowIcon(1)}</button></div></div>
   ${best || vs ? whoRow(r, i, who) : ''}${moved || `<p class="hnote">${other ? shotsNote(r, i, who) : plan ? `<b>${scr ? 'Your average' : 'Expected score'} ${plan[i].toFixed(1)}</b>` : ''}${note && !other && !tip ? `<span>${note}</span>` : ''}</p>`}
-  <div class="steps ${other ? 'one' : ''}">${step('score', vs && other ? 'Their score' : other ? `${esc(nameOf(r, who))}’s score` : best ? 'Your score' : scr ? 'Team score' : 'Score', typeof sc === 'number' ? sc : null, h.par, 1, 20, typeof sc === 'number' ? word(sc) : 'Tap for par')}${other ? '' : step('putts', 'Putts', h.putts, h.score == null ? 2 : Math.min(2, h.score - 1), 0, h.score == null ? 9 : h.score - 1, h.putts == null ? 'Tap to set' : h.putts === 0 ? 'Holed out' : h.putts === 1 ? 'One putt' : `${['', '', 'Two', 'Three', 'Four'][h.putts] || h.putts} putts`)}</div>
+  <div class="steps ${other ? 'one' : ''}">${step('score', vs && other ? 'Their score' : other ? `${esc(nameOf(r, who))}’s score` : best ? 'Your score' : scr ? 'Team score' : 'Score', typeof sc === 'number' ? sc : null, h.par, 1, 20, typeof sc === 'number' ? word(sc) : par ? 'Par' : 'Tap for par')}${other ? '' : step('putts', 'Putts', h.putts, full == null ? 2 : Math.min(2, full - 1), 0, full == null ? 9 : full - 1, h.putts == null ? 'Tap to set' : h.putts === 0 ? 'Holed out' : h.putts === 1 ? 'One putt' : `${['', '', 'Two', 'Three', 'Four'][h.putts] || h.putts} putts`)}</div>
   ${
     other
       ? otherBall(r, i, who)
@@ -129,7 +135,7 @@ export function playView() {
           .join('')}</select></label>`
   }<label class="${h.sand ? 'on' : ''}"><span>Sand</span><select id="psand"><option value="">None</option><option value="saved" ${h.sand === 'saved' ? 'selected' : ''} ${h.putts > 1 ? 'disabled' : ''}>Up &amp; down</option><option value="missed" ${h.sand === 'missed' ? 'selected' : ''}>Not saved</option></select></label><button class="${h.pen ? 'on' : ''}" data-act="pens" data-k="pens"><span>Penalties</span><b>${penaltyText(h)}</b></button>${camBtn(r, i)}</div>`
   }
-  <div class="hfoot">${nextP ? `<button class="btn go" data-act="who" data-v="${esc(nextP.id)}" data-k="nextp">${nextP.id === 'me' ? 'Your score next' : nextP.id === 'foe' ? 'Their score next' : `${esc(nextP.name)}’s score next`}</button>` : last ? `<button class="btn go" data-act="finish" data-k="next">${done ? 'Save changes' : 'Finish round'}</button>` : `<button class="btn go" data-act="hole" data-v="${i + 1}" data-k="next">Next hole</button>`}</div></div>`;
+  <div class="hfoot">${nextP ? `<button class="btn go" data-act="nextplayer" data-v="${esc(nextP.id)}" data-k="nextp">${nextP.id === 'me' ? 'Your score next' : nextP.id === 'foe' ? 'Their score next' : `${esc(nextP.name)}’s score next`}</button>` : last ? `<button class="btn go" data-act="lasthole" data-k="next">${done ? 'Save changes' : 'Finish round'}</button>` : `<button class="btn go" data-act="nexthole" data-v="${i + 1}" data-k="next">Next hole</button>`}</div></div>`;
   state.moved = mv ? mv.top + mv.sub : null;
   return html;
 }

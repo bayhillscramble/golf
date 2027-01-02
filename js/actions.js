@@ -81,6 +81,13 @@ import {
   weatherSheet,
 } from './weather.js';
 
+/** Saves the par a hole starts at, when nobody has changed it. */
+const savePar = () => {
+  const step = $('#hole .step.par');
+  if (step) actions.score(step.dataset.def);
+};
+const started = (h) => !!(h.tee || h.app || h.putts != null || h.pen || h.dist || h.sand || h.by?.some(Boolean));
+
 const liking = new Set(); // posts whose like is on its way; another tap waits for the answer
 
 export const actions = {
@@ -399,10 +406,23 @@ export const actions = {
     markPressed('units', v);
     render();
   },
+  nextplayer: (v) => {
+    savePar();
+    actions.who(v);
+  },
+  nexthole: (v) => {
+    savePar();
+    actions.hole(v);
+  },
+  lasthole: () => {
+    savePar();
+    finish();
+  },
   hole: (v) => {
     if (dialog.open) dialog.close();
     const r = currentRound();
     const from = state.hole;
+    if (+v === from + 1 && started(r.holes[from])) savePar(); // the arrow only looks ahead, unless this hole has been filled in
     state.hole = +v;
     state.who = state.shot = null;
     render(true);
