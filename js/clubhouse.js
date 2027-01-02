@@ -309,14 +309,16 @@ export function dropPost(id) {
 // Finished rounds post by themselves once someone has said yes. Without a signal they wait here and go up later
 export const dueKey = () => 'golf.topost.' + uid;
 
+export function postWhenReady(id) {
+  save(dueKey(), [...new Set([...load(dueKey(), []), id])]);
+  clubPull(true);
+}
+
 export function autoPost(id) {
   if (!canPost(everyRow(roundHistory()).find((x) => x.r.id === id))) return;
   const on = profile().club;
   if (on === false) return;
-  const send = () => {
-    save(dueKey(), [...new Set([...load(dueKey(), []), id])]);
-    clubPull(true);
-  };
+  const send = () => postWhenReady(id);
   if (on) return send();
   setTimeout(
     () => {

@@ -1,5 +1,5 @@
 {
- "made": 1798858015980,
+ "made": 1798909045120,
  "files": {
   "css/app.css": "a904d8a63c20d58834e956d9d2e30781c7d5b10907ef1ad5ca6cfbab5bfc815c",
   "fonts/libre-franklin.woff2": "e9605961d5853f616baf077ae59690e86b9fa6a9c3734f17d6c7f5e3d5e69fe8",
@@ -21,7 +21,7 @@
   "js/cloud/live.js": "afd8680bb1ad5f5de302de521d4427a177991299c0a30183fda7182e8091aa4c",
   "js/cloud/open-meteo.js": "49e14a1980ea50c12b62402558378fc17d4c28d50ee34518c88909db44164e93",
   "js/cloud/photos.js": "d81878f477c6f216b800abf0e93a04ea8c7ff9ca7fbc66d3e6ba2b88108e0ea2",
-  "js/clubhouse.js": "7729745c759b6fef05514bd8e506fe303b28862dde0eeb44de1f0e8391ebb18e",
+  "js/clubhouse.js": "8b5b5d4b15bf1c5c66b4278cd132c2e64b0e53cad7287950dabdb19d6284e013",
   "js/data/maps.js": "8076074a5fbdb18a845b6124b2ec5729a2a785fe38a95d9464e1711f6b4dde81",
   "js/data/starters.js": "ea9f204372d879098f40f5d1404954348ecb28f31d99493a0de964e76141b6bb",
   "js/dom.js": "f763df45099eadff792003fc2058c4f7432bfa658ba1a6127c93601dd2507677",
@@ -29,7 +29,7 @@
   "js/expected.js": "703b0d55271ec6b9e41fb8af72d5c27694dcd15d94f846e2f7f7f0fa8617cfa8",
   "js/format.js": "9cb543666f824a0ea510173898419c801d7973c473b86908fcf55dcc5deda53d",
   "js/golf.js": "e159cf5feff95a723f3d50a12934f8fabc94ba53e68cd91b485823e20e3deeab",
-  "js/golfers.js": "8c4afc5d43c2ed8e34699e25706572853dd7a70c17e37d439c046818e4419709",
+  "js/golfers.js": "ffd18394f13adc3edbb6ff1fc9631b7a14e6c0f87aa55a9f185e8afee40adce2",
   "js/hole-photos.js": "79da6994d54f3c560989897ffccc18529e6f47cd847dd580e103e7fb89f52e3c",
   "js/hole-plan.js": "716fb4b07dfe762dc80cfa0430b835b6074a0c6b2cbca7fc43efc44ec3318396",
   "js/home.js": "1bb339892f34d40bfef65c2554ad26b040ddfdfe744fd406ba0f9d3515c70d65",

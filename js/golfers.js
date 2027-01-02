@@ -1,6 +1,7 @@
 // Everyone with an account: their finished rounds, so anyone can open anyone's insights.
 // A round someone else scored counts for each player in it who has an account.
 import * as G from './golf.js';
+import { postWhenReady } from './clubhouse.js';
 import { load, rpc, save, uid } from './cloud/client.js';
 import { pictureCache, savePictureCache, validPicture } from './pictures.js';
 import { refresh } from './screen.js';
@@ -172,9 +173,9 @@ function takeMine() {
   const me = people.find((p) => p.id === uid);
   if (!me || Store.state !== 'ready') return;
   const have = new Set([...rounds().map((r) => r.id), ...(profile().dropped || [])]);
-  scoredFor(me)
-    .filter((r) => !have.has(r.id))
-    .forEach((r) => saveDoc('rounds', r));
+  const fresh = scoredFor(me).filter((r) => !have.has(r.id));
+  fresh.forEach((r) => saveDoc('rounds', r));
+  if (profile().club) fresh.forEach((r) => postWhenReady(r.id)); // they've said yes to posting what they finish
 }
 
 export async function pullGolfers() {

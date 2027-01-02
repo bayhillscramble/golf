@@ -78,7 +78,7 @@ suite('golfers', async ({ open, ok, equal, out }) => {
       { id: ME, name: 'Cam', hcp: 14, rounds: [] },
       { id: RICH, name: 'Rich', hcp: 10, rounds: [theirs] },
     ];
-    const page = await open({ docs: docsOf([], { startHcp: 14 }), golfers, hash: '#rounds' });
+    const page = await open({ docs: docsOf([], { startHcp: 14, club: true }), golfers, hash: '#rounds' });
     await page.click('main a.row');
     await page.waitForSelector('table.card');
     await page.waitForTimeout(900);
@@ -86,6 +86,12 @@ suite('golfers', async ({ open, ok, equal, out }) => {
     const mine = (await page.docs())[key];
     equal([mine.from, mine.tee, mine.rating, mine.holes[8].score, mine.holes[0].o[RICH]], 'Rich,White,31,3,5', 'kept');
     ok(!mine.notes, 'without the scorer’s notes');
+    const posts = await page.evaluate(() => JSON.parse(localStorage.posts || '[]'));
+    equal(
+      posts.map((p) => p.score),
+      '39',
+      'and posted, for someone who posts their rounds',
+    );
     await page.click('[data-act=remove]');
     await page.waitForTimeout(900);
     await page.restart(null, '#rounds');
