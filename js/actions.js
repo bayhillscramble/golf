@@ -265,7 +265,7 @@ export const actions = {
     render();
   },
   clubauto: (v, el) => {
-    const on = !profile().club;
+    const on = profile().club === false;
     setProfile({ club: on });
     el.setAttribute('aria-checked', on);
     if (!on) save(dueKey(), null);

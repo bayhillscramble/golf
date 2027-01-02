@@ -5553,3 +5553,51 @@ main .pickm {
 .hnote.tip {
   margin-bottom: -6px;
 }
+
+/* A best ball team in the Clubhouse */
+.pals {
+  display: flex !important;
+}
+.pals .av + .av {
+  margin-left: -14px;
+  box-shadow: 0 0 0 2px #fff;
+}
+.ph:has(.pals) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+#dlg .balls {
+  margin-block: 0 16px;
+  border-top: 0;
+}
+.balls .ps {
+  display: grid;
+  line-height: 1.2;
+  text-align: right;
+}
+.balls .ps b {
+  font-size: 20px;
+}
+table.teamc {
+  width: 100%;
+  margin-bottom: 16px;
+}
+table.teamc td:first-child,
+table.teamc th:first-child {
+  width: 58px;
+  padding-left: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+table.teamc td {
+  color: var(--mut);
+}
+table.teamc td.won,
+table.teamc td.tot,
+table.teamc td:first-child {
+  color: var(--ink);
+  font-weight: 650;
+}
+table.teamc .team1 td {
+  background: var(--paper);
+}

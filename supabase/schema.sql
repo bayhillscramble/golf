@@ -258,7 +258,7 @@ create table public.posts (
   marks smallint[] check (cardinality(marks) in (9, 18)),
   tag text check (tag in ('ace', 'eagle', 'best', 'expected', 'birdies')), -- what was worth calling out, with its number
   val numeric(4, 1),
-  more jsonb check (more is null or (jsonb_typeof(more) = 'object' and length(more::text) < 700)), -- pars, tees, putts, greens, fairways, penalties, weather
+  more jsonb check (more is null or (jsonb_typeof(more) = 'object' and length(more::text) < 1500)), -- pars, a best ball team's scores, tees, putts, greens, fairways, penalties, weather
   created_at timestamptz not null default now(),
   unique (user_id, round)
 );
@@ -291,18 +291,33 @@ alter table public.reports enable row level security;
 alter table public.hides enable row level security;
 revoke all on public.posts, public.cheers, public.reports, public.hides from anon, authenticated;
 
+-- The round a post is about. A copy kept for someone else in the round has their id on the end
+create function private.round_of(round text) returns text language sql immutable set search_path = '' as
+$$ select regexp_replace(round, '-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$', '') $$;
+revoke all on function private.round_of(text) from public, anon, authenticated;
+-- Whether two people's posts are the same card: one ball played by a team, or a best ball side that lists them both
+create function private.same_card(p public.posts, q public.posts) returns boolean language sql immutable set search_path = '' as $$
+  select p.user_id <> q.user_id and p.game = q.game and private.round_of(p.round) = private.round_of(q.round)
+    and case when p.game = 'best' then q.more -> 'balls' @> jsonb_build_array(jsonb_build_object('n', p.name)) and p.more -> 'balls' @> jsonb_build_array(jsonb_build_object('n', q.name))
+      else p.marks is not distinct from q.marks end
+$$;
+revoke all on function private.same_card(public.posts, public.posts) from public, anon, authenticated;
 create function public.club_feed(before timestamptz default null, lim int default 20)
 returns table (id uuid, name text, course text, score smallint, over smallint, holes smallint, game text, played date, marks smallint[], tag text, val numeric, more jsonb, created_at timestamptz, mine boolean, round text, cheers int, cheered boolean, pic text)
 language sql stable security definer set search_path = '' as $$
-  select p.id, p.name, p.course, p.score, p.over, p.holes, p.game, p.played, p.marks, p.tag, p.val, p.more, p.created_at, p.user_id = auth.uid(), case when p.user_id = auth.uid() then p.round end,
+  select p.id, p.name, p.course, p.score, p.over, p.holes, p.game, p.played, p.marks, p.tag, p.val,
+    -- whoever finished last has everyone's scores
+    p.more || coalesce((select jsonb_build_object('balls', q.more -> 'balls') from public.posts q where p.game = 'best' and q.created_at > p.created_at and private.same_card(p, q) order by q.created_at desc limit 1), '{}'),
+    p.created_at, p.user_id = auth.uid(), case when p.user_id = auth.uid() then p.round end,
     (select count(*)::int from public.cheers c where c.post_id = p.id), exists (select 1 from public.cheers c where c.post_id = p.id and c.user_id = auth.uid()),
     (select x.pic from public.pics x where x.user_id = p.user_id)
   from public.posts p
   where auth.uid() is not null and (club_feed.before is null or p.created_at < club_feed.before)
+    and private.is_test(p.user_id) = private.is_test(auth.uid())
     and (p.user_id = auth.uid() or (not exists (select 1 from public.hides h where h.user_id = auth.uid() and h.hidden = p.user_id)
       and (select count(*) from public.reports r where r.post_id = p.id) < 3
-      -- one ball, one card: when teammates all post the same live round, show yours, or else the first
-      and not (p.game in ('scramble', 'alt') and exists (select 1 from public.posts q where q.round = p.round and q.game = p.game and q.user_id <> p.user_id
+      -- one card for a team: when teammates all post the same round, show yours, or else the first
+      and not (p.game in ('scramble', 'alt', 'best') and exists (select 1 from public.posts q where private.same_card(p, q)
         and (q.user_id = auth.uid() or (q.created_at, q.id) < (p.created_at, p.id))))))
   order by p.created_at desc limit least(greatest(coalesce(lim, 20), 1), 50)
 $$;

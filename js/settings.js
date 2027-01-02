@@ -22,7 +22,7 @@ export function settings() {
     p.units || 'us',
     'Units',
   )}
-  <h3>Clubhouse</h3><div class="group"><button class="item" data-act="clubauto" role="switch" aria-checked="${!!p.club}"><span class="grow">Post rounds I finish</span><i class="sw"></i></button></div><p class="foot2">Everyone with an account can see your finished rounds in Insights either way.</p>
+  <h3>Clubhouse</h3><div class="group"><button class="item" data-act="clubauto" role="switch" aria-checked="${p.club !== false}"><span class="grow">Post rounds I finish</span><i class="sw"></i></button></div><p class="foot2">Everyone with an account can see your finished rounds in Insights either way.</p>
   <h3>Account</h3><div class="group"><div class="item"><span class="grow">${esc(email)}</span></div><button class="item add" data-act="signout">Log out</button><button class="item del" data-act="delme">Delete account</button></div>
   <h3>More</h3><div class="group"><button class="item" data-act="how"><span class="grow">How the numbers work</span>${CHEVRON}</button></div></div>`);
 }

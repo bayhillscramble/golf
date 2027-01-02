@@ -7,11 +7,12 @@ import { esc, mark } from './draw.js';
 import { formatDay, signed, timeAgo, weatherText } from './format.js';
 import { CHEVRON, factGrid } from './markup.js';
 import { myPicture, nameNumber, pictureBadge, validPicture } from './pictures.js';
-import { view } from './screen.js';
 import { openSheet, sheetHeader } from './sheets.js';
+import { ballsOf, teamCard, teamFaces, teamNames, teamOf } from './team-post.js';
 import {
   GAMES,
   TEAMC,
+  ballAt,
   completeRounds,
   everyRow,
   findRound,
@@ -19,7 +20,6 @@ import {
   oneBall,
   profile,
   roundHistory,
-  setProfile,
   state,
 } from './state.js';
 import { Store } from './store.js';
@@ -73,9 +73,11 @@ export const postOf = (x) => {
   const { r, t } = x;
   const [tag, val] = callout(x);
   const H = r.holes;
+  const name = (profile().name || 'Golfer').slice(0, 24);
+  const balls = ballsOf(r, name, ballAt);
   return {
     round: r.id,
-    name: (profile().name || 'Golfer').slice(0, 24),
+    name,
     course: r.course.slice(0, 60),
     score: t.score,
     over: t.over,
@@ -87,6 +89,7 @@ export const postOf = (x) => {
     val: val == null ? null : Math.round(val * 10) / 10,
     more: {
       ...(H ? { pars: H.map((h) => h.par) } : {}),
+      ...(balls ? { balls } : {}),
       ...(r.nine === 'back' ? { from: 10 } : {}),
       tee: (r.tee || '').slice(0, 30),
       putts: t.putts,
@@ -124,14 +127,18 @@ function holeScores({ marks, more }) {
   return `<span class="hs" aria-hidden="true">${marks.map((m, i) => `<i class="${look(m)}">${+pars[i] + m}</i>`).join('')}</span>`;
 }
 
-export function postCard(p) {
+export function postCard(post) {
+  const team = teamOf(post);
+  const p = team || post;
   // the whole card opens the round
-  return `<article class="post"><button class="pb" data-act="seepost" data-v="${esc(p.id)}" data-k="post${esc(p.id)}"><span class="ph">${faceOf(p)}<span><b>${postBy(p)}</b><small>${p.eg ? 'Example' : timeAgo(p.created_at)}</small></span><span class="ps"><b>${p.score}</b><small>${p.over ? signed(p.over) : 'Even'}</small></span></span>
+  return `<article class="post"><button class="pb" data-act="seepost" data-v="${esc(p.id)}" data-k="post${esc(p.id)}"><span class="ph">${team ? teamFaces(team) : faceOf(p)}<span><b>${team ? teamNames(team) : postBy(p)}</b><small>${p.eg ? 'Example' : timeAgo(p.created_at)}</small></span><span class="ps"><b>${p.score}</b><small>${p.over ? signed(p.over) : 'Even'}</small></span></span>
   <span class="pt">${tagOf(p)}<span>${p.game ? GAMES[p.game] + ', ' : ''}${esc(p.course)}${p.holes === 9 ? ', 9 holes' : ''}</span></span>
   ${holeScores(p)}</button>${p.eg || (p.mine && !p.cheers) ? '' : `<footer>${p.mine ? `<span class="cheer">${THUMB}<b>${p.cheers}</b></span>` : cheerBtn(p)}</footer>`}</article>`;
 }
 
-export function postFull(p) {
+export function postFull(post) {
+  const team = teamOf(post);
+  const p = team || post;
   // everything a post shares, and nothing else
   const m = p.more && typeof p.more === 'object' ? p.more : {};
   const M = p.marks;
@@ -153,7 +160,7 @@ export function postFull(p) {
   ].filter((f) => f[1] != null);
   const wx =
     m.wx && typeof m.wx === 'object' ? weatherText({ temp: +m.wx.temp, wind: +m.wx.wind, rain: m.wx.rain }) : '';
-  return `<div class="pf"><div class="num">${p.score}</div><p class="pov">${p.over ? `${Math.abs(p.over)} ${p.over < 0 ? 'under' : 'over'} par` : 'Even with par'}</p>${tagOf(p)}<h2 class="pfc">${esc(p.course)}</h2><p>${[p.game ? GAMES[p.game] : '', m.tee ? esc(m.tee) + ' tees' : '', p.played ? formatDay(p.played) : ''].filter(Boolean).join(', ')}${wx ? `<br>${esc(wx)}` : ''}</p></div>
+  return `<div class="pf"><div class="num">${p.score}</div><p class="pov">${p.over ? `${Math.abs(p.over)} ${p.over < 0 ? 'under' : 'over'} par` : 'Even with par'}</p>${tagOf(p)}<h2 class="pfc">${esc(p.course)}</h2><p>${[p.game ? GAMES[p.game] : '', m.tee && !team ? esc(m.tee) + ' tees' : '', p.played ? formatDay(p.played) : ''].filter(Boolean).join(', ')}${wx ? `<br>${esc(wx)}` : ''}</p></div>
   ${
     M
       ? `<div class="group mixrow">${[
@@ -165,14 +172,22 @@ export function postFull(p) {
           .map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`)
           .join('')}</div>`
       : ''
-  }${P ? half(0, 9, off ? 'In' : 'Out') + half(9, 18, 'In') : ''}${facts.length ? `<div class="group pfx">${factGrid(facts)}</div>` : ''}`;
+  }${team ? teamCard(team) : P ? half(0, 9, off ? 'In' : 'Out') + half(9, 18, 'In') : ''}${facts.length && !team ? `<div class="group pfx">${factGrid(facts)}</div>` : ''}`;
 }
 
 export function postOpen(id) {
   const p = [...clubhouse.L, ...EXAMPLES].find((p) => p.id === id);
   if (!p) return;
+  const team = teamOf(p);
+  const title = team
+    ? team.players.length > 2
+      ? 'Best ball'
+      : teamNames(team)
+    : p.mine
+      ? 'Your round'
+      : `${esc(p.name)}’s round`;
   openSheet(
-    `${sheetHeader('<span></span>', p.mine ? 'Your round' : `${esc(p.name)}’s round`, '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">${p.eg ? '<p class="foot2 mid">Example round</p>' : ''}${postFull(p)}${p.eg ? '' : p.mine ? `<button class="btn wide" data-act="unpost" data-v="${esc(p.round)}">Take it down</button>` : `<div class="pact">${cheerBtn(p)}<button class="more" data-act="report" data-v="${esc(p.id)}">Report</button></div>`}</div>`,
+    `${sheetHeader('<span></span>', title, '<button class="tbtn strong" data-act="close">Done</button>')}<div class="sheet">${p.eg ? '<p class="foot2 mid">Example round</p>' : ''}${postFull(p)}${p.eg ? '' : p.mine ? `<button class="btn wide" data-act="unpost" data-v="${esc(p.round)}">Take it down</button>` : `<div class="pact">${cheerBtn(p)}<button class="more" data-act="report" data-v="${esc(p.id)}">Report</button></div>`}</div>`,
   );
 }
 
@@ -306,7 +321,7 @@ export function dropPost(id) {
   setTimeout(() => clubPull(true), 6000);
 }
 
-// Finished rounds post by themselves once someone has said yes. Without a signal they wait here and go up later
+// Finished rounds post by themselves unless someone turns that off in Settings. Without a signal they wait here and go up later
 export const dueKey = () => 'golf.topost.' + uid;
 
 export function postWhenReady(id) {
@@ -314,30 +329,11 @@ export function postWhenReady(id) {
   clubPull(true);
 }
 
+/** Whether this person's finished rounds go up by themselves. */
+export const posts = () => profile().club !== false;
+
 export function autoPost(id) {
-  if (!canPost(everyRow(roundHistory()).find((x) => x.r.id === id))) return;
-  const on = profile().club;
-  if (on === false) return;
-  const send = () => postWhenReady(id);
-  if (on) return send();
-  setTimeout(
-    () => {
-      if (dialog.open || view() !== 'round-' + id) return;
-      openSheet(
-        `<h2 class="mid">Post your rounds?</h2><p class="mid mt-10 mb-18">Each round you finish goes in the Clubhouse, where everyone can like it. You can change this in Settings.</p><div class="acts"><button class="btn go" data-i="1">Post my rounds</button><button class="btn" data-i="0">Don’t post them</button></div>`,
-      );
-      dialog.querySelectorAll('[data-i]').forEach(
-        (b) =>
-          (b.onclick = () => {
-            const yes = b.dataset.i === '1';
-            dialog.close();
-            setProfile({ club: yes });
-            if (yes) send();
-          }),
-      );
-    },
-    $('#cheer') ? 2100 : 500,
-  ); // after a birdie on the last hole has had its moment
+  if (posts() && canPost(everyRow(roundHistory()).find((x) => x.r.id === id))) postWhenReady(id);
 }
 
 export async function clubPost() {

@@ -244,7 +244,6 @@ suite('team games', async ({ open, ok, equal, out }) => {
     const round = docs.find((d) => d.courseId === 'cbayhillch' && d.holesN === 18);
     equal([round.par, round.status, round.holes.length], '72,done,18', 'saved as eighteen');
     equal(docs.find((d) => d.id === 'cbayhillch').pars.length, 9, 'the course itself is unchanged');
-    await page.click('text=Don’t post them');
     await game(page, 'solo');
     equal(await page.locator('[data-act=nine]').count(), 3, 'other courses keep their three choices');
   }

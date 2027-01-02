@@ -130,9 +130,6 @@ suite('clubhouse', async ({ open, ok, equal }) => {
   async function sharing() {
     const page = await open({ docs: { ...seed, ...finished('a1') } });
     await finish(page);
-    await page.waitForSelector('text=Post your rounds?');
-    ok(!(await page.evaluate(() => window.calls)).includes('club_post'), 'nothing goes up before yes');
-    await page.click('text=Post my rounds');
     await page.waitForSelector('#toast >> text=Posted');
     await page.click('#toast button');
     await page.waitForTimeout(400);
@@ -140,7 +137,7 @@ suite('clubhouse', async ({ open, ok, equal }) => {
     await nextRound(page, finished('a2'));
     await finish(page);
     await page.waitForSelector('#toast >> text=Posted');
-    equal(await page.locator('dialog[open]').count(), 0, 'only asked once');
+    equal(await page.locator('dialog[open]').count(), 0, 'without asking');
     await nextRound(page, finished('a3'));
     await offline(page, true);
     await finish(page);
@@ -161,14 +158,37 @@ suite('clubhouse', async ({ open, ok, equal }) => {
 
   async function keepingPrivate() {
     const page = await open({ docs: { ...seed, ...finished('b1') } });
-    await finish(page);
-    await page.click('text=Don’t post them');
-    await page.waitForTimeout(900);
-    await nextRound(page, finished('b2'));
+    await page.click('[data-act=settings]');
+    await page.click('dialog [data-act=clubauto]');
+    await page.click('dialog [data-act=close]');
     await finish(page);
     await page.waitForTimeout(1000);
     equal((await mine(page)).length, 0, 'nothing is posted');
-    equal(await page.locator('dialog[open]').count(), 0, 'and is not asked again');
+    equal(await page.locator('dialog[open]').count(), 0, 'or asked about');
+  }
+
+  // A best ball round is one card for the team, with everyone's scores inside
+  async function bestBall() {
+    const pars = [4, 3, 4, 5, 5, 4, 3, 4, 4];
+    const balls = [
+      { n: 'Ann', t: 'Yellow', s: [6, 5, 5, 6, 5, 5, 5, 5, 3] },
+      { n: 'Ben', t: 'White', s: [6, 5, 4, 9, 6, 6, 5, 6, 6] },
+    ];
+    const marks = balls[0].s.map((v, i) => v - pars[i]);
+    const team = post(1, { name: 'Ann', game: 'best', holes: 9, score: 45, over: 9, marks, more: { pars, balls } });
+    const page = await open({
+      docs: seed,
+      posts: [
+        team,
+        { ...team, id: 'odd', created_at: '2026-12-01T00:00:00Z', more: { pars, balls: [{ n: 7 }, null] } },
+      ],
+    });
+    const card = page.locator('.posts .post >> nth=0');
+    ok(/Ann and Ben/.test(await card.textContent()), 'both names');
+    equal(await card.locator('.ps b').textContent(), 44, 'the team’s score');
+    await card.locator('.pb').click();
+    equal(await page.locator('.balls .ps b').allTextContents(), '45,53', 'each player’s own score');
+    equal(await page.locator('.teamc .team1 .tot').textContent(), 44, 'and the ball that counted');
   }
 
   // People pick their tees, but courses are ours: no way to add or remove one, and new ones arrive by themselves
@@ -185,5 +205,5 @@ suite('clubhouse', async ({ open, ok, equal }) => {
     }
   }
 
-  await Promise.all([reading(), examples(), sharing(), keepingPrivate(), courses()]);
+  await Promise.all([reading(), examples(), sharing(), keepingPrivate(), bestBall(), courses()]);
 });
